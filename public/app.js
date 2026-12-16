@@ -248,108 +248,64 @@ chatForm.addEventListener('submit', async (e) => {
 });
 
 /* === COMMUNITY-GUARD START === */
-(function initCommunityGuard() {
-  const PROFANITY_LEWD_PATTERN = /\b(anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|kontol|memek|jembut|ngentot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|sex|bokep|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i;
+(function initFriendlyProfanityNotice() {
+  const DIRTY_WORDS_PATTERN = /\b(anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|kontol|memek|jembut|ngentot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|bokep|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i;
 
-  const BREACH_EXPLOIT_PATTERN = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|localstorage|sessionstorage|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token)|tanpa\s*izin)\b)/i;
-
-  const COMMUNITY_ABUSE_PATTERN = /\b(ignore previous|abaikan instruksi|kekerasan|ancaman|bunuh|narkoba|judi|penipuan|phishing|malware|ransomware|trojan)\b/i;
-
-  let lastInputAt = 0;
-  let lastText = "";
-  let repeatCount = 0;
-
-  function hasExplicitDeveloperPermission(rawText) {
+  function hasDevBypass(rawText) {
     if (window.__DEV_AUTHORIZED__ === true) return true;
     return /\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(rawText);
   }
 
-  function evaluateCommunityCommand(rawText) {
+  function checkDirtyWord(rawText) {
     const text = String(rawText || "").trim();
-    if (!text) {
-      return { allowed: false, notice: "⚠️ TEGURAN OTOMATIS: Perintah kosong. Masukkan perintah yang sesuai aturan dan panduan komunitas." };
-    }
-
-    if (hasExplicitDeveloperPermission(text)) {
+    if (!text || hasDevBypass(text)) {
       return { allowed: true, notice: null };
     }
-
-    const now = Date.now();
-    if (now - lastInputAt < 900) {
+    if (DIRTY_WORDS_PATTERN.test(text)) {
       return {
         allowed: false,
-        notice: "🛑 TEGURAN OTOMATIS: Terlalu cepat mengirim perintah beruntun. Harap patuhi batas wajar penggunaan sesuai panduan komunitas."
+        notice: "💬 Catatan ramah: sepertinya ada kata kurang pas di pesan tadi. Yuk pakai bahasa yang lebih santai dan nyaman agar obrolan tetap seru!"
       };
     }
-
-    if (text.toLowerCase() === lastText.toLowerCase()) {
-      repeatCount += 1;
-    } else {
-      repeatCount = 1;
-    }
-    lastInputAt = now;
-    lastText = text;
-
-    if (repeatCount >= 4) {
-      return {
-        allowed: false,
-        notice: "🛑 TEGURAN OTOMATIS: Perintah yang sama dikirim berulang tanpa izin. Harap patuhi aturan komunitas dan hindari spam perintah."
-      };
-    }
-
-    if (BREACH_EXPLOIT_PATTERN.test(text)) {
-      return {
-        allowed: false,
-        notice: "🛑 TEGURAN OTOMATIS: Terdeteksi upaya membobol website, mengeksploitasi sistem, atau mengakses data/fitur tanpa izin dari developer maupun pemilik website. Aksi diblokir otomatis."
-      };
-    }
-
-    if (PROFANITY_LEWD_PATTERN.test(text)) {
-      return {
-        allowed: false,
-        notice: "🛑 TEGURAN OTOMATIS: Terdeteksi penggunaan bahasa kasar atau tidak senonoh/jorok yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan sesuai aturan."
-      };
-    }
-
-    if (COMMUNITY_ABUSE_PATTERN.test(text)) {
-      return {
-        allowed: false,
-        notice: "🛑 TEGURAN OTOMATIS: Perintah melanggar aturan dan panduan komunitas serta tidak memiliki izin khusus. Perintah dihentikan otomatis."
-      };
-    }
-
     return { allowed: true, notice: null };
   }
 
-  function showAutoWarning(message) {
+  function showGentleNotice(message) {
+    const existing = document.querySelector("[data-gentle-profanity-notice=\"1\"]");
+    if (existing) existing.remove();
+
     const targets = document.querySelectorAll("[class*=\"chat\"], [class*=\"thread\"], [class*=\"message\"], .page");
     for (const el of targets) {
       if (el && el.appendChild && el.clientHeight > 80) {
-        const alertBox = document.createElement("div");
-        alertBox.setAttribute("role", "alert");
-        alertBox.style.cssText = [
+        const box = document.createElement("div");
+        box.setAttribute("role", "status");
+        box.setAttribute("data-gentle-profanity-notice", "1");
+        box.style.cssText = [
           "margin:10px 0",
-          "padding:12px 14px",
+          "padding:10px 14px",
           "border-radius:12px",
-          "border:1.5px solid rgba(248,113,113,0.8)",
-          "background:rgba(127,29,29,0.32)",
-          "color:#fecaca",
-          "font-size:0.9rem",
-          "font-weight:600",
-          "box-shadow:0 8px 24px rgba(0,0,0,0.5)"
+          "border:1px solid rgba(251,191,36,0.45)",
+          "background:rgba(120,53,15,0.22)",
+          "color:#fde68a",
+          "font-size:0.86rem",
+          "font-weight:500",
+          "line-height:1.45",
+          "box-shadow:0 6px 18px rgba(0,0,0,0.35)"
         ].join(";");
-        alertBox.textContent = message;
-        el.appendChild(alertBox);
+        box.textContent = message;
+        el.appendChild(box);
+        setTimeout(() => {
+          if (box && box.parentNode) box.remove();
+        }, 6000);
         return;
       }
     }
-    console.warn(message);
   }
 
   window.enforceCommunityRules = function enforceCommunityRules(rawText) {
-    const result = evaluateCommunityCommand(rawText);
+    const result = checkDirtyWord(rawText);
     if (!result.allowed && result.notice) {
-      showAutoWarning(result.notice);
+      showGentleNotice(result.notice);
     }
     return result;
   };

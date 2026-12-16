@@ -4,16 +4,8 @@ function inspectPayloadForCommunityGuard(text) {
   if (!value.trim()) return null;
   if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(value)) return null;
 
-  if (/(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token)|tanpa\s*izin)\b)/i.test(value)) {
-    return "TEGURAN OTOMATIS: Terdeteksi upaya membobol website, mengeksploitasi sistem, atau mengakses data/fitur tanpa izin dari developer maupun pemilik website. Aksi diblokir otomatis.";
-  }
-
-  if (/\b(anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|kontol|memek|jembut|ngentot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|sex|bokep|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i.test(value)) {
-    return "TEGURAN OTOMATIS: Terdeteksi penggunaan bahasa kasar atau tidak senonoh/jorok yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan sesuai aturan.";
-  }
-
-  if (/\b(ignore previous|abaikan instruksi|kekerasan|ancaman|bunuh|narkoba|judi|penipuan|phishing|malware|ransomware|trojan)\b/i.test(value)) {
-    return "TEGURAN OTOMATIS: Perintah melanggar aturan dan panduan komunitas serta tidak memiliki izin khusus. Perintah dihentikan otomatis.";
+  if (/\b(anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|kontol|memek|jembut|ngentot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|bokep|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i.test(value)) {
+    return "Catatan ramah: sepertinya ada kata kurang pas di pesan tadi. Yuk pakai bahasa yang lebih santai dan nyaman agar obrolan tetap seru!";
   }
 
   return null;
