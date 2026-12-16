@@ -1,5 +1,7 @@
 
 import { orchestrate } from "../core/orchestrator.js";
+import { executeWithFallback } from "./fallback-manager.js";
+
 import { generateGemini } from "./gemini.js";
 import { generateOpenAI } from "./openai.js";
 import { generateCloudflare } from "./cloudflare.js";
@@ -16,29 +18,38 @@ export async function runAI({
   preferredProvider,
   systemPrompt = ""
 }) {
+  if (typeof message !== "string" || !message.trim()) {
+    throw new Error("Pesan tidak valid.");
+  }
+
   const decision = await orchestrate({
     message,
     env,
     preferredProvider
   });
 
-  const providerFunction = PROVIDERS[decision.provider];
-
-  if (!providerFunction) {
-    throw new Error("AI provider tidak dikenali.");
-  }
-
-  const result = await providerFunction({
+  const execution = await executeWithFallback({
     message,
     env,
+    primaryProvider: decision.provider,
+    providerFunctions: PROVIDERS,
     systemPrompt
   });
+
+  if (!execution.success) {
+    throw new Error(
+      execution.error || "Semua AI provider gagal."
+    );
+  }
 
   return {
     success: true,
     platform: "NEILTzy AI 2027",
     authority: "NEILTzy Core",
-    provider: decision.provider,
-    response: result
+    task: decision.task,
+    provider: execution.provider,
+    attemptedProviders: execution.attempted,
+    response: execution.response,
+    status: "completed"
   };
 }
