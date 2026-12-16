@@ -990,6 +990,7 @@ chatForm.addEventListener('submit', async (e) => {
 (function initGuestQuotaFlow() {
   const GUEST_MSG_LIMIT = 10;
   const GUEST_SESSION_LIMIT = 3;
+  const LOGGED_IN_SESSION_CHAR_LIMIT = 150000;
   const GUEST_STORAGE_KEY = "neiltzy_guest_ephemeral_state";
 
   function isLoggedIn() {
@@ -1027,7 +1028,7 @@ chatForm.addEventListener('submit', async (e) => {
   window.addEventListener("pagehide", clearGuestEphemeralData);
   window.addEventListener("beforeunload", clearGuestEphemeralData);
 
-  function openLoginPrompt() {
+  function openLoginPrompt(customTitle, customMessage) {
     let backdrop = document.getElementById("guestLoginModalBackdrop");
     if (!backdrop) {
       backdrop = document.createElement("div");
@@ -1035,8 +1036,8 @@ chatForm.addEventListener('submit', async (e) => {
       backdrop.className = "guest-login-modal-backdrop";
       backdrop.innerHTML = `
         <div class="guest-login-modal" role="dialog" aria-modal="true">
-          <h3>Kelonggaran Mode Tamu Habis</h3>
-          <p>Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota lebih besar.</p>
+          <h3 id="guestModalTitle"></h3>
+          <p id="guestModalDesc"></p>
           <div class="guest-login-modal-actions">
             <button type="button" class="guest-btn-secondary" id="guestModalCloseBtn">Tutup</button>
             <button type="button" class="guest-btn-primary" id="guestModalLoginBtn">Login Sekarang</button>
@@ -1063,6 +1064,12 @@ chatForm.addEventListener('submit', async (e) => {
         }
       });
     }
+
+    backdrop.querySelector("#guestModalTitle").textContent =
+      customTitle || "Kelonggaran Mode Tamu Habis";
+    backdrop.querySelector("#guestModalDesc").textContent =
+      customMessage ||
+      "Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota 150.000 karakter per sesi.";
     backdrop.classList.add("is-open");
   }
 
@@ -1092,22 +1099,55 @@ chatForm.addEventListener('submit', async (e) => {
     const btn = banner.querySelector("#guestBannerLoginBtn");
     if (btn && !btn.dataset.bound) {
       btn.dataset.bound = "1";
-      btn.addEventListener("click", openLoginPrompt);
+      btn.addEventListener("click", () => openLoginPrompt());
     }
   }
 
-  function guardGuestSubmit(event) {
-    if (isLoggedIn()) return;
-    const st = getGuestState();
-    if (st.messagesUsed >= GUEST_MSG_LIMIT || st.sessionsUsed > GUEST_SESSION_LIMIT) {
-      event.preventDefault();
-      event.stopPropagation();
-      openLoginPrompt();
+  function getCurrentInputLength(form) {
+    const input =
+      (form && form.querySelector("textarea, input[type='text'], [contenteditable='true']")) ||
+      document.querySelector("#chatInput, textarea, input[type='text']");
+    if (!input) return 0;
+    if (input.isContentEditable) return (input.textContent || "").trim().length;
+    return (input.value || "").trim().length;
+  }
+
+  function guardSubmit(event) {
+    const form = event.currentTarget || document.querySelector("#chatForm, form.chat-form, form");
+    if (!isLoggedIn()) {
+      const st = getGuestState();
+      if (st.messagesUsed >= GUEST_MSG_LIMIT || st.sessionsUsed > GUEST_SESSION_LIMIT) {
+        event.preventDefault();
+        event.stopPropagation();
+        openLoginPrompt();
+        return;
+      }
+      st.messagesUsed += 1;
+      saveGuestState(st);
+      renderBanner();
       return;
     }
-    st.messagesUsed += 1;
-    saveGuestState(st);
-    renderBanner();
+
+    const activeSessionId =
+      window.__NEILTZY_ACTIVE_SESSION__ ||
+      localStorage.getItem("neiltzy_active_session") ||
+      "default_session";
+    const key = "neiltzy_user_session_chars_" + activeSessionId;
+    const usedChars = Number(sessionStorage.getItem(key) || "0");
+    const nextChars = getCurrentInputLength(form);
+
+    if (usedChars + nextChars > LOGGED_IN_SESSION_CHAR_LIMIT) {
+      event.preventDefault();
+      event.stopPropagation();
+      const sisa = Math.max(0, LOGGED_IN_SESSION_CHAR_LIMIT - usedChars);
+      alert(
+        "Batas 150.000 karakter pada sesi ini telah tercapai (sisa " +
+          sisa.toLocaleString() +
+          " karakter). Silakan mulai sesi obrolan baru."
+      );
+      return;
+    }
+    sessionStorage.setItem(key, String(usedChars + nextChars));
   }
 
   function bindGuestGuard() {
@@ -1115,7 +1155,7 @@ chatForm.addEventListener('submit', async (e) => {
     const form = document.querySelector("#chatForm, form.chat-form, form");
     if (form && !form.dataset.guestGuardBound) {
       form.dataset.guestGuardBound = "1";
-      form.addEventListener("submit", guardGuestSubmit, true);
+      form.addEventListener("submit", guardSubmit, true);
     }
   }
 
