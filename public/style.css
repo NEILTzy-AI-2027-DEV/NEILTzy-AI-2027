@@ -518,13 +518,17 @@ body::before {
   padding-top: 0 !important;
   gap: 14px;
 }
+.page {
+  padding-top: 0 !important;
+  gap: 18px;
+}
 
 .hero {
   position: relative;
   overflow: hidden;
   width: 100%;
   aspect-ratio: 16 / 9;
-  min-height: 185px;
+  min-height: 180px;
   margin-top: 0 !important;
   padding: 16px;
   border-radius: 16px;
@@ -535,8 +539,8 @@ body::before {
   justify-content: center;
   gap: 8px;
   transform-origin: top center;
-  transform: scale(1.06);
-  margin-bottom: 12px;
+  transform: scale(1.04);
+  margin-bottom: 32px;
   background-color: #050a14;
   background-image:
     linear-gradient(180deg, rgba(5, 10, 20, 0.22) 0%, rgba(5, 10, 20, 0.42) 100%),
