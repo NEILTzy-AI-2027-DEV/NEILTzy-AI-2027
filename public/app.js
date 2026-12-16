@@ -477,7 +477,7 @@ chatForm.addEventListener('submit', async (e) => {
             <span>Daftarkan Gmail</span>
           </button>
         </div>
-        <form class="neltzy-gmail-row" id="neltzyGmailForm">
+        <form id="neltzyGmailForm" hidden>
           <input
             type="email"
             class="neltzy-gmail-input"
@@ -487,7 +487,7 @@ chatForm.addEventListener('submit', async (e) => {
           />
           <button type="submit" class="neltzy-gmail-submit">Kirim</button>
         </form>
-        <div id="neltzyGmailStatus" style="font-size:0.86rem;color:#34d399;text-align:left;"></div>
+        <div id="neltzyGmailStatus" hidden style="font-size:0.86rem;color:#34d399;text-align:left;"></div>
       </div>
     </div>
 
@@ -509,8 +509,8 @@ chatForm.addEventListener('submit', async (e) => {
 
   if (toggleBtn && formEl && inputEl) {
     toggleBtn.addEventListener("click", () => {
-      formEl.classList.toggle("active");
-      if (formEl.classList.contains("active")) inputEl.focus();
+      formEl.hidden = !formEl.hidden;
+      if (!formEl.hidden) inputEl.focus();
     });
   }
 
@@ -522,6 +522,12 @@ chatForm.addEventListener('submit', async (e) => {
       try {
         localStorage.setItem("neltzy_feedback_gmail", email);
       } catch (_) {}
+      statusEl.textContent = "Terima kasih! Gmail tercatat: " + email;
+      statusEl.hidden = false;
+      formEl.hidden = true;
+      inputEl.value = "";
+    });
+  } catch (_) {}
       statusEl.textContent = "Terima kasih! Gmail tercatat: " + email;
       formEl.classList.remove("active");
       inputEl.value = "";
