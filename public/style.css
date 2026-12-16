@@ -1066,3 +1066,20 @@ html, body {
   flex-shrink: 0 !important;
 }
 /* === FOOTER-BADGE-CLEAN END === */
+
+/* === FOOTER-GOOGLE-PNG START === */
+.neltzy-google-png-icon {
+  display: block !important;
+  width: 17px !important;
+  height: 17px !important;
+  object-fit: contain !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+/* === FOOTER-GOOGLE-PNG END === */
