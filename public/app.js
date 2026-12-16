@@ -73,7 +73,7 @@ function renderFormattedBody(container, rawText) {
     if (block.startsWith("```") && block.endsWith("```")) {
       const firstNewline = block.indexOf("\n");
       const lang = firstNewline > 3 ? block.slice(3, firstNewline).trim() : "";
-      const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\r?\n/, "");
+      const inner = block.slice(3, -3).replace(/^(?:[a-zA-Z0-9_-]+)?\r?\n/, "");
 
       const wrapper = document.createElement("div");
       wrapper.className = "neiltzy-codeblock";

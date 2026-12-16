@@ -20,7 +20,8 @@ export async function generateCloudflare({
         role: "user",
         content: message
       }
-    ]
+    ],
+    max_tokens: 4096
   });
 
   const response =
