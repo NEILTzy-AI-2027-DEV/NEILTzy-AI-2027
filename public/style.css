@@ -819,3 +819,23 @@ button[type="submit"],
   text-align: center;
 }
 /* === FOOTER-TWO-COL END === */
+
+/* === FOOTER-BOTTOM-LAYER START === */
+html, body {
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.neltzy-bottom-layer {
+  display: block !important;
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin-top: 120px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 0 14px 140px 14px !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+/* === FOOTER-BOTTOM-LAYER END === */

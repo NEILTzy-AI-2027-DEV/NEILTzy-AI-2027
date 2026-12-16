@@ -522,3 +522,20 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === FOOTER-TWO-COL-JS END === */
+
+/* === ENSURE-BOTTOM-LAYER START === */
+(function moveFooterToBottomLayer() {
+  function placeAtBottom() {
+    const layer = document.getElementById("neltzyBottomLayer");
+    if (layer && document.body) {
+      document.body.appendChild(layer);
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", placeAtBottom);
+  } else {
+    placeAtBottom();
+  }
+  setTimeout(placeAtBottom, 400);
+})();
+/* === ENSURE-BOTTOM-LAYER END === */
