@@ -1,41 +1,101 @@
-
 import { handleCors } from "./middleware/cors.js";
-import { handleChat } from "./api/chat.js";
+import { requireUser } from "./middleware/auth-guard.js";
+import { securityHeaders } from "./middleware/security.js";
+
 import { handleAuth } from "./api/auth.js";
+import { handleChat } from "./api/chat.js";
 import { handleMemory } from "./api/memory.js";
+import { handleConversations } from "./api/conversations.js";
+import { handleMessages } from "./api/messages.js";
+
+function secure(response) {
+  return securityHeaders(response);
+}
 
 const app = {
   async fetch(request, env, ctx) {
-    const cors = handleCors(request);
-    if (cors) return cors;
+    try {
+      const corsResponse = handleCors(request);
 
-    const url = new URL(request.url);
+      if (corsResponse) {
+        return secure(corsResponse);
+      }
 
-    if (url.pathname === "/api/health") {
-      return Response.json({
-        success: true,
-        platform: "NEILTzy AI 2027",
-        status: "online"
-      });
+      const url = new URL(request.url);
+      const path = url.pathname;
+      let response;
+
+      if (path === "/api/health" && request.method === "GET") {
+        response = Response.json({
+          success: true,
+          platform: "NEILTzy AI 2027",
+          worker: "running"
+        });
+
+      } else if (
+        path === "/api/auth" ||
+        path.startsWith("/api/auth/")
+      ) {
+        response = await handleAuth(request, env);
+
+      } else if (
+        path === "/api/chat" ||
+        path.startsWith("/api/chat/")
+      ) {
+        response = await handleChat(request, env, ctx);
+
+      } else if (
+        path === "/api/memory" ||
+        path.startsWith("/api/memory/")
+      ) {
+        response = await handleMemory(request, env);
+
+      } else if (
+        path === "/api/conversations" ||
+        path.startsWith("/api/conversations/")
+      ) {
+        const auth = await requireUser(request, env);
+
+        response = auth.authorized
+          ? await handleConversations(request, env, auth.userId)
+          : auth.response;
+
+      } else if (
+        path === "/api/messages" ||
+        path.startsWith("/api/messages/")
+      ) {
+        const auth = await requireUser(request, env);
+
+        response = auth.authorized
+          ? await handleMessages(request, env, auth.userId)
+          : auth.response;
+
+      } else {
+        response = Response.json(
+          {
+            success: false,
+            error: "Endpoint tidak ditemukan."
+          },
+          { status: 404 }
+        );
+      }
+
+      return secure(response);
+
+    } catch (error) {
+      console.error("NEILTzy Worker Error:", error);
+
+      return secure(
+        Response.json(
+          {
+            success: false,
+            error: "Internal server error",
+            platform: "NEILTzy AI 2027"
+          },
+          { status: 500 }
+        )
+      );
     }
-
-    if (url.pathname.startsWith("/api/auth")) {
-      return handleAuth(request, env);
-    }
-
-    if (url.pathname.startsWith("/api/chat")) {
-      return handleChat(request, env, ctx);
-    }
-
-    if (url.pathname.startsWith("/api/memory")) {
-      return handleMemory(request, env);
-    }
-
-    return Response.json({
-      success: true,
-      platform: "NEILTzy AI 2027",
-      message: "NEILTzy Core is ready."
-    });
   }
 };
 
