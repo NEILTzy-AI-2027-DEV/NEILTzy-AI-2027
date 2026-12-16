@@ -1,55 +1,28 @@
 
 import { getProviderConfig } from "../config.js";
-
-function analyzeTask(message) {
-  const text = message.toLowerCase();
-
-  const categories = [
-    {
-      name: "coding",
-      keywords: ["kode", "coding", "program", "javascript", "python", "debug", "error"]
-    },
-    {
-      name: "reasoning",
-      keywords: ["analisis", "mengapa", "alasan", "bandingkan", "evaluasi", "strategi"]
-    },
-    {
-      name: "creative",
-      keywords: ["buatkan", "desain", "ide", "cerita", "kreatif", "konten"]
-    },
-    {
-      name: "general",
-      keywords: []
-    }
-  ];
-
-  const category = categories.find((item) =>
-    item.keywords.some((keyword) => text.includes(keyword))
-  );
-
-  return {
-    category: category?.name || "general",
-    complexity:
-      message.length > 1500 ? "high" :
-      message.length > 500 ? "medium" : "normal"
-  };
-}
+import { classifyTask } from "./task-classifier.js";
 
 function selectProvider(providers, preferredProvider, task) {
   const taskPreference = {
     coding: ["openai", "gemini", "cloudflare"],
+    research: ["openai", "gemini", "cloudflare"],
     reasoning: ["openai", "gemini", "cloudflare"],
     creative: ["gemini", "openai", "cloudflare"],
+    conversation: ["gemini", "openai", "cloudflare"],
     general: ["gemini", "openai", "cloudflare"]
   };
 
+  const category = task.category || "general";
+  const defaultOrder =
+    taskPreference[category] || taskPreference.general;
+
   const order = preferredProvider
-    ? [preferredProvider, ...(taskPreference[task.category] || [])]
-    : taskPreference[task.category];
+    ? [preferredProvider, ...defaultOrder]
+    : defaultOrder;
 
   return [...new Set(order)].find(
-    (provider) => providers[provider]
-  );
+    (provider) => Boolean(providers[provider])
+  ) || null;
 }
 
 export async function orchestrate({
@@ -57,13 +30,17 @@ export async function orchestrate({
   env,
   preferredProvider
 }) {
-  if (!message || typeof message !== "string") {
+  if (typeof message !== "string" || !message.trim()) {
     throw new Error("Pesan tidak valid.");
   }
 
-  const task = analyzeTask(message);
+  // NEILTzy Core mengklasifikasikan tugas.
+  const task = classifyTask(message);
+
+  // Membaca konfigurasi provider yang tersedia.
   const providers = getProviderConfig(env);
 
+  // NEILTzy Core menentukan provider yang digunakan.
   const selected = selectProvider(
     providers,
     preferredProvider,
@@ -82,7 +59,7 @@ export async function orchestrate({
     message,
     decision: {
       analyzed: true,
-      strategy: "provider_delegation",
+      strategy: "task_based_provider_selection",
       finalAuthority: "NEILTzy Core"
     },
     status: "provider_selected"
