@@ -248,75 +248,107 @@ chatForm.addEventListener('submit', async (e) => {
 });
 
 /* === COMMUNITY-GUARD START === */
-(function initFriendlyProfanityNotice() {
-  const DIRTY_WORDS_PATTERN = /\b(anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|kontol|memek|jembut|ngentot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|bokep|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i;
+(function initRedViolationGuard() {
+  function normalizeInput(rawText) {
+  const leet = String(rawText || "")
+    .toLowerCase()
+    .replace(/0/g, "o")
+    .replace(/1|!/g, "i")
+    .replace(/3/g, "e")
+    .replace(/4|@/g, "a")
+    .replace(/5|\$/g, "s")
+    .replace(/7/g, "t")
+    .replace(/8/g, "b");
+  const compact = leet
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/(.)\1{2,}/g, "$1$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { compact, collapsed: compact.replace(/\s+/g, "") };
+}
+  function classifyViolation(rawText) {
+  const raw = String(rawText || "").trim();
+  if (!raw) return null;
+  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
 
-  function hasDevBypass(rawText) {
-    if (window.__DEV_AUTHORIZED__ === true) return true;
-    return /\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(rawText);
+  const { compact, collapsed } = normalizeInput(raw);
+  const hasMatch = (re) => re.test(compact) || re.test(collapsed);
+
+  const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
+  if (hasMatch(breachRe)) {
+    return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
   }
 
-  function checkDirtyWord(rawText) {
-    const text = String(rawText || "").trim();
-    if (!text || hasDevBypass(text)) {
-      return { allowed: true, notice: null };
-    }
-    if (DIRTY_WORDS_PATTERN.test(text)) {
-      return {
-        allowed: false,
-        notice: "💬 Catatan ramah: sepertinya ada kata kurang pas di pesan tadi. Yuk pakai bahasa yang lebih santai dan nyaman agar obrolan tetap seru!"
-      };
-    }
-    return { allowed: true, notice: null };
+  const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
+  if (hasMatch(sexualViolenceRe)) {
+    return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
   }
 
-  function showGentleNotice(message) {
-    const existing = document.querySelector("[data-gentle-profanity-notice=\"1\"]");
-    if (existing) existing.remove();
+  const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
+  if (hasMatch(pornoRe)) {
+    return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
+  }
+
+  const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
+  if (hasMatch(profanityRe)) {
+    return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
+  }
+
+  return null;
+}
+
+  function renderRedWarning(message) {
+    const old = document.querySelector("[data-red-violation-alert=\"1\"]");
+    if (old) old.remove();
 
     const targets = document.querySelectorAll("[class*=\"chat\"], [class*=\"thread\"], [class*=\"message\"], .page");
     for (const el of targets) {
       if (el && el.appendChild && el.clientHeight > 80) {
         const box = document.createElement("div");
-        box.setAttribute("role", "status");
-        box.setAttribute("data-gentle-profanity-notice", "1");
+        box.setAttribute("role", "alert");
+        box.setAttribute("data-red-violation-alert", "1");
         box.style.cssText = [
           "margin:10px 0",
-          "padding:10px 14px",
+          "padding:12px 14px",
           "border-radius:12px",
-          "border:1px solid rgba(251,191,36,0.45)",
-          "background:rgba(120,53,15,0.22)",
-          "color:#fde68a",
-          "font-size:0.86rem",
-          "font-weight:500",
+          "border:1.5px solid rgba(248,113,113,0.9)",
+          "background:rgba(153,27,27,0.36)",
+          "color:#fecaca",
+          "font-size:0.9rem",
+          "font-weight:700",
           "line-height:1.45",
-          "box-shadow:0 6px 18px rgba(0,0,0,0.35)"
+          "box-shadow:0 10px 26px rgba(127,29,29,0.45)"
         ].join(";");
         box.textContent = message;
         el.appendChild(box);
-        setTimeout(() => {
-          if (box && box.parentNode) box.remove();
-        }, 6000);
         return;
       }
     }
   }
 
-  window.enforceCommunityRules = function enforceCommunityRules(rawText) {
-    const result = checkDirtyWord(rawText);
-    if (!result.allowed && result.notice) {
-      showGentleNotice(result.notice);
+  function checkAndWarn(rawText) {
+    if (window.__DEV_AUTHORIZED__ === true) return { allowed: true, warning: null };
+    const warning = classifyViolation(rawText);
+    if (warning) {
+      renderRedWarning(warning);
+      return { allowed: false, warning };
     }
-    return result;
-  };
+    return { allowed: true, warning: null };
+  }
+
+  window.enforceCommunityRules = checkAndWarn;
+
+  function getComposerValue() {
+    const el = document.querySelector("textarea, input[type=\"text\"], input:not([type])");
+    return el ? el.value : "";
+  }
 
   document.addEventListener("submit", function (event) {
     const form = event.target;
     if (!form || !form.querySelector) return;
     const field = form.querySelector("textarea, input[type=\"text\"], input:not([type])");
-    if (!field) return;
-    const check = window.enforceCommunityRules(field.value);
-    if (!check.allowed) {
+    const res = checkAndWarn(field ? field.value : getComposerValue());
+    if (!res.allowed) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
@@ -326,11 +358,47 @@ chatForm.addEventListener('submit', async (e) => {
     if (event.key !== "Enter" || event.shiftKey) return;
     const active = document.activeElement;
     if (!active || !active.matches("textarea, input[type=\"text\"], input:not([type])")) return;
-    const check = window.enforceCommunityRules(active.value);
-    if (!check.allowed) {
+    const res = checkAndWarn(active.value);
+    if (!res.allowed) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
   }, true);
+
+  document.addEventListener("click", function (event) {
+    const btn = event.target && event.target.closest ? event.target.closest("button, [role=\"button\"]") : null;
+    if (!btn) return;
+    const text = (btn.textContent || "").toLowerCase();
+    if (!/kirim|send|submit/.test(text) && !btn.matches("button[type=\"submit\"], [class*=\"send\"], [class*=\"submit\"]")) return;
+    const res = checkAndWarn(getComposerValue());
+    if (!res.allowed) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+
+  if (typeof window.fetch === "function") {
+    const origFetch = window.fetch.bind(window);
+    window.fetch = async function (input, init) {
+      try {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url.includes("/api/chat") && init && typeof init.body === "string") {
+          const parsed = JSON.parse(init.body);
+          const payloadText = parsed.message || parsed.prompt || parsed.text || parsed.content || parsed.input || "";
+          const res = checkAndWarn(payloadText);
+          if (!res.allowed) {
+            return new Response(JSON.stringify({
+              success: false,
+              blocked: true,
+              reply: res.warning,
+              message: res.warning,
+              warning: res.warning
+            }), { status: 200, headers: { "Content-Type": "application/json" } });
+          }
+        }
+      } catch (_) {}
+      return origFetch(input, init);
+    };
+  }
 })();
 /* === COMMUNITY-GUARD END === */
