@@ -1281,3 +1281,35 @@ chatForm.addEventListener('submit', async (e) => {
   }
   setTimeout(initTopHeroImage, 500);
 })();
+
+(() => {
+  const TITLE_IMG_URL = "/images/hero.jpg";
+  const TITLE_IMG_POS = "center";
+  const TITLE_IMG_SIZE = "cover";
+
+  function applyCroppedTitleBg() {
+    const hero =
+      document.querySelector(".neiltzy-hero-sharp-bg, .hero, .hero-banner, .workspace-hero, [data-hero]") ||
+      document.querySelector("main > section, main > div");
+    const titleEl =
+      (hero && hero.querySelector("h1, [data-title-bg], .workspace-title-bg")) ||
+      document.querySelector("h1");
+    if (!titleEl) return;
+
+    titleEl.style.position = "relative";
+    titleEl.style.display = "inline-block";
+    titleEl.style.padding = "8px 14px";
+    titleEl.style.borderRadius = "10px";
+    titleEl.style.overflow = "hidden";
+    titleEl.style.backgroundImage = `linear-gradient(rgba(5, 12, 16, 0.58), rgba(5, 12, 16, 0.68)), url("${TITLE_IMG_URL}")`;
+    titleEl.style.backgroundSize = TITLE_IMG_SIZE;
+    titleEl.style.backgroundPosition = TITLE_IMG_POS;
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyCroppedTitleBg);
+  } else {
+    applyCroppedTitleBg();
+  }
+  setTimeout(applyCroppedTitleBg, 500);
+})();
