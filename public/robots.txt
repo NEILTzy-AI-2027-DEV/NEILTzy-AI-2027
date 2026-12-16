@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://neiltzy-ai-2027.workers.dev/sitemap.xml
