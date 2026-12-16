@@ -1350,3 +1350,38 @@ chatForm.addEventListener('submit', async (e) => {
   }
   setTimeout(resetHeroToDefault, 500);
 })();
+
+(() => {
+  const BG_IMG_URL = "/images/hero.jpg";
+  // Geser posisi gambar latar (X% Y%), misal: "center center", "50% 20%", "30% 50%"
+  const BG_POSITION = "center center";
+  // Ukuran latar: "cover", "contain", atau persentase seperti "100% auto"
+  const BG_SIZE = "cover";
+
+  function applyHeroBoxBackground() {
+    const cleanPatch = document.getElementById("neiltzy-left-hero-patch");
+    if (cleanPatch) cleanPatch.remove();
+    const cleanImg = document.getElementById("neiltzy-clean-hero-img");
+    if (cleanImg) cleanImg.remove();
+
+    const heroBox =
+      document.querySelector(".neiltzy-hero-sharp-bg, .hero, .hero-banner, .workspace-hero, [data-hero]") ||
+      document.querySelector("main > section, main > div");
+    if (!heroBox) return;
+
+    window.__NEILTZY_HERO_BG_URL__ = BG_IMG_URL;
+    window.__NEILTZY_TOP_HERO_IMG_URL__ = BG_IMG_URL;
+
+    heroBox.style.backgroundImage = `url("${BG_IMG_URL}")`;
+    heroBox.style.backgroundSize = BG_SIZE;
+    heroBox.style.backgroundPosition = BG_POSITION;
+    heroBox.style.backgroundRepeat = "no-repeat";
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyHeroBoxBackground);
+  } else {
+    applyHeroBoxBackground();
+  }
+  setTimeout(applyHeroBoxBackground, 500);
+})();
