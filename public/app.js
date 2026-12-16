@@ -1313,3 +1313,40 @@ chatForm.addEventListener('submit', async (e) => {
   }
   setTimeout(applyCroppedTitleBg, 500);
 })();
+
+(() => {
+  const DEFAULT_HERO_IMG = "/images/hero.jpg";
+
+  function resetHeroToDefault() {
+    window.__NEILTZY_HERO_BG_URL__ = DEFAULT_HERO_IMG;
+    window.__NEILTZY_TOP_HERO_IMG_URL__ = DEFAULT_HERO_IMG;
+
+    const heroBox =
+      document.querySelector(".neiltzy-hero-sharp-bg, .hero, .hero-banner, .workspace-hero, [data-hero]") ||
+      document.querySelector("main > section, main > div");
+    if (!heroBox) return;
+
+    const img = heroBox.querySelector("img");
+    if (img) {
+      img.src = DEFAULT_HERO_IMG;
+      img.style.width = "";
+      img.style.objectFit = "cover";
+      img.style.objectPosition = "center";
+      img.style.transform = "";
+      img.style.filter = "";
+    }
+
+    heroBox.style.backgroundImage = `url("${DEFAULT_HERO_IMG}")`;
+    heroBox.style.backgroundSize = "cover";
+    heroBox.style.backgroundPosition = "center";
+    heroBox.style.backgroundRepeat = "no-repeat";
+    heroBox.style.filter = "";
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", resetHeroToDefault);
+  } else {
+    resetHeroToDefault();
+  }
+  setTimeout(resetHeroToDefault, 500);
+})();
