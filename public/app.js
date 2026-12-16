@@ -405,10 +405,9 @@ chatForm.addEventListener('submit', async (e) => {
 
 /* === FOOTER-TWO-COL-JS START === */
 (function initNeltzyBottomFooter() {
-  // Samakan warna hijau pada kata AI di judul hero jika ada
   const heroHeading = document.querySelector(".hero h1");
   if (heroHeading && !heroHeading.dataset.aiColored) {
-    heroHeading.innerHTML = heroHeading.innerHTML.replace(/AI/g, "<span class=\"neltzy-ai-accent\">AI</span>");
+    heroHeading.innerHTML = heroHeading.innerHTML.replace(/\bAI\b/g, "<span class=\"neltzy-ai-accent\">AI</span>");
     heroHeading.dataset.aiColored = "1";
   }
 
@@ -454,9 +453,9 @@ chatForm.addEventListener('submit', async (e) => {
             onerror="this.style.display='none';const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='inline-flex';"
           />
           <span id="neltzyMarkFallback" style="display:inline-flex;align-items:center;" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
-              <path d="M20 12H36V44L72 12H88L48 48L88 88H72L36 56V88H20V12Z" fill="#ffffff"/>
-              <path d="M32 22L58 46L32 70V58L45 46L32 34V22Z" fill="#020617"/>
+            <svg width="36" height="30" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" fill="none">
+              <polygon points="18,12 34,12 34,42 78,12 96,12 46,48 96,88 78,88 34,56 34,88 18,88" fill="#ffffff"/>
+              <polygon points="40,24 64,46 40,68 40,56 51,46 40,36" fill="#000000"/>
             </svg>
           </span>
         </div>
@@ -470,17 +469,25 @@ chatForm.addEventListener('submit', async (e) => {
         </div>
       </div>
 
-      <div class="neltzy-info-box">
-        <p class="neltzy-info-text">Untuk info lebih lanjut</p>
-        <button type="button" class="neltzy-gmail-btn" id="neltzyOpenGmailBtn">
-          <span>✉</span>
-          <span>Daftarkan Gmail</span>
-        </button>
-        <form class="neltzy-gmail-form" id="neltzyGmailForm">
-          <input type="email" class="neltzy-gmail-input" id="neltzyGmailInput" placeholder="nama@gmail.com" required />
-          <button type="submit" class="neltzy-gmail-btn">Simpan</button>
+      <div class="neltzy-feedback-box">
+        <div class="neltzy-feedback-header">
+          <p class="neltzy-feedback-label">Untuk kritik dan saran :</p>
+          <button type="button" class="neltzy-gmail-right-btn" id="neltzyToggleGmailBtn" aria-label="Gmail">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ea4335" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Gmail</span>
+          </button>
+        </div>
+        <form class="neltzy-gmail-row" id="neltzyGmailForm">
+          <input
+            type="email"
+            class="neltzy-gmail-input"
+            id="neltzyGmailInput"
+            placeholder="Masukkan alamat Gmail kamu..."
+            required
+          />
+          <button type="submit" class="neltzy-gmail-submit">Kirim</button>
         </form>
-        <div id="neltzyGmailStatus" style="font-size:0.8rem;color:#6ee7b7;"></div>
+        <div id="neltzyGmailStatus" style="font-size:0.8rem;color:#34d399;"></div>
       </div>
     </div>
 
@@ -495,13 +502,13 @@ chatForm.addEventListener('submit', async (e) => {
   bottomLayer.appendChild(footer);
   document.body.appendChild(bottomLayer);
 
-  const openBtn = document.getElementById("neltzyOpenGmailBtn");
+  const toggleBtn = document.getElementById("neltzyToggleGmailBtn");
   const formEl = document.getElementById("neltzyGmailForm");
   const inputEl = document.getElementById("neltzyGmailInput");
   const statusEl = document.getElementById("neltzyGmailStatus");
 
-  if (openBtn && formEl && inputEl) {
-    openBtn.addEventListener("click", () => {
+  if (toggleBtn && formEl && inputEl) {
+    toggleBtn.addEventListener("click", () => {
       formEl.classList.toggle("active");
       if (formEl.classList.contains("active")) inputEl.focus();
     });
@@ -513,29 +520,12 @@ chatForm.addEventListener('submit', async (e) => {
       const email = String(inputEl.value || "").trim();
       if (!email) return;
       try {
-        localStorage.setItem("neltzy_registered_gmail", email);
+        localStorage.setItem("neltzy_feedback_gmail", email);
       } catch (_) {}
-      statusEl.textContent = "Gmail terdaftar: " + email;
+      statusEl.textContent = "Terima kasih! Gmail tercatat: " + email;
       formEl.classList.remove("active");
       inputEl.value = "";
     });
   }
 })();
 /* === FOOTER-TWO-COL-JS END === */
-
-/* === ENSURE-BOTTOM-LAYER START === */
-(function moveFooterToBottomLayer() {
-  function placeAtBottom() {
-    const layer = document.getElementById("neltzyBottomLayer");
-    if (layer && document.body) {
-      document.body.appendChild(layer);
-    }
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", placeAtBottom);
-  } else {
-    placeAtBottom();
-  }
-  setTimeout(placeAtBottom, 400);
-})();
-/* === ENSURE-BOTTOM-LAYER END === */
