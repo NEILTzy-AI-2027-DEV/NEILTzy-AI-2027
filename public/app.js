@@ -1,120 +1,181 @@
+const chatForm = document.getElementById('chatForm');
+const promptInput = document.getElementById('promptInput');
+const sendBtn = document.getElementById('sendBtn');
+const messagesEl = document.getElementById('messages');
+const providerSelect = document.getElementById('providerSelect');
+const statusBadge = document.getElementById('statusBadge');
+const activeModeLabel = document.getElementById('activeModeLabel');
+const clearThreadBtn = document.getElementById('clearThreadBtn');
+const resetTopBtn = document.getElementById('resetTopBtn');
+const modeTabs = document.querySelectorAll('.mode-tab');
 
-const API_BASE = "";
+let mode = 'chat';
+let sending = false;
+let conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 
-const messageInput = document.getElementById("messageInput");
-const sendButton = document.getElementById("sendButton");
-const messages = document.getElementById("messages");
-const welcome = document.getElementById("welcome");
-const providerSelect = document.getElementById("providerSelect");
-const newChat = document.getElementById("newChat");
-const menuToggle = document.getElementById("menuToggle");
-const sidebar = document.getElementById("sidebar");
+const modeLabels = {
+  chat: 'Percakapan Aktif • Chat Utama',
+  prompt: 'Percakapan Aktif • Prompt Generator',
+  debug: 'Percakapan Aktif • Uji & Debug'
+};
 
-let isSending = false;
-
-function addMessage(content, role) {
-  const element = document.createElement("div");
-
-  element.className = `message ${role}`;
-  element.textContent = content;
-
-  messages.appendChild(element);
-
-  const chatArea = document.getElementById("chatArea");
-  chatArea.scrollTop = chatArea.scrollHeight;
-
-  return element;
+function setStatus(text, state = '') {
+  statusBadge.textContent = text;
+  statusBadge.className = `status-pill ${state}`.trim();
 }
 
-async function sendMessage() {
-  const message = messageInput.value.trim();
+function appendInlineFormatted(parent, text) {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
+  for (const part of tokens) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      parent.appendChild(strong);
+    } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      const code = document.createElement('code');
+      code.textContent = part.slice(1, -1);
+      parent.appendChild(code);
+    } else {
+      parent.appendChild(document.createTextNode(part));
+    }
+  }
+}
 
-  if (!message || isSending) return;
+function renderFormattedBody(container, rawText) {
+  container.textContent = '';
+  const blocks = String(rawText).split(/(```[\s\S]*?```)/g).filter(Boolean);
 
-  isSending = true;
-  sendButton.disabled = true;
-  sendButton.textContent = "Sending...";
+  for (const block of blocks) {
+    if (block.startsWith('```') && block.endsWith('```')) {
+      const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, '');
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = inner;
+      pre.appendChild(code);
+      container.appendChild(pre);
+    } else {
+      const lines = block.split('\n');
+      let currentLines = [];
 
-  welcome.style.display = "none";
+      const flushParagraph = () => {
+        if (!currentLines.length) return;
+        const p = document.createElement('p');
+        currentLines.forEach((line, idx) => {
+          if (idx > 0) p.appendChild(document.createElement('br'));
+          appendInlineFormatted(p, line);
+        });
+        container.appendChild(p);
+        currentLines = [];
+      };
 
-  addMessage(message, "user");
+      for (const line of lines) {
+        if (line.trim() === '') {
+          flushParagraph();
+        } else {
+          currentLines.push(line);
+        }
+      }
+      flushParagraph();
+    }
+  }
+}
 
-  messageInput.value = "";
+function addMsg(role, text, metaText, isErr = false) {
+  const box = document.createElement('div');
+  box.className = `msg ${role}${isErr ? ' error' : ''}`;
 
-  const loading = addMessage("NEILTzy sedang berpikir...", "assistant");
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  meta.textContent = metaText;
+
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+  renderFormattedBody(body, text);
+
+  box.append(meta, body);
+  messagesEl.appendChild(box);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return box;
+}
+
+function resetSession() {
+  conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  messagesEl.textContent = '';
+  addMsg('ai', 'Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.', 'NEILTzy AI 2027 • Sesi Baru');
+  setStatus('Siap');
+}
+
+modeTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    modeTabs.forEach((t) => t.classList.remove('active'));
+    tab.classList.add('active');
+    mode = tab.dataset.mode || 'chat';
+    activeModeLabel.textContent = modeLabels[mode] || modeLabels.chat;
+    promptInput.focus();
+  });
+});
+
+clearThreadBtn.addEventListener('click', resetSession);
+resetTopBtn.addEventListener('click', resetSession);
+
+promptInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    if (!sending) chatForm.requestSubmit();
+  }
+});
+
+chatForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (sending) return;
+  const text = promptInput.value.trim();
+  if (!text) return;
+
+  sending = true;
+  sendBtn.disabled = true;
+  setStatus('Memproses...', 'busy');
+
+  addMsg('user', text, `Kamu • ${mode.toUpperCase()}`);
+  promptInput.value = '';
+
+  const pending = addMsg('ai', 'Sedang menyusun balasan...', `NEILTzy AI • ${providerSelect.value}`);
 
   try {
-    const response = await fetch(`${API_BASE}/api/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message,
-        provider: providerSelect.value || undefined
+        message: text,
+        mode,
+        provider: providerSelect.value,
+        conversationId
       })
     });
 
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.error || "Permintaan gagal.");
+    const raw = await res.text();
+    let data = {};
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = { reply: raw };
     }
+    pending.remove();
 
-    loading.textContent = data.response;
-
-  } catch (error) {
-    loading.textContent =
-      `Terjadi kesalahan: ${error.message}`;
-
-    console.error("NEILTzy Chat Error:", error);
-
+    if (!res.ok) {
+      addMsg('ai', data.error || data.message || `Error HTTP ${res.status}`, 'Sistem • Peringatan', true);
+      setStatus('Error', 'error');
+    } else {
+      const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
+      addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
+      setStatus('Siap');
+    }
+  } catch {
+    pending.remove();
+    addMsg('ai', 'Gagal menghubungi /api/chat. Periksa status deployment Worker.', 'Jaringan • Error', true);
+    setStatus('Offline', 'error');
   } finally {
-    isSending = false;
-    sendButton.disabled = false;
-    sendButton.textContent = "Send ↑";
-    messageInput.focus();
+    sending = false;
+    sendBtn.disabled = false;
+    promptInput.focus();
   }
-}
-
-sendButton.addEventListener("click", sendMessage);
-
-messageInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    sendMessage();
-  }
-});
-
-newChat.addEventListener("click", () => {
-  messages.replaceChildren();
-  welcome.style.display = "block";
-  messageInput.value = "";
-  messageInput.focus();
-});
-
-document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    messageInput.value = button.dataset.prompt;
-    messageInput.focus();
-  });
-});
-
-menuToggle.addEventListener("click", () => {
-  sidebar.classList.toggle("open");
-});
-
-document.querySelectorAll(".nav-item").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach(item => {
-      item.classList.remove("active");
-    });
-
-    button.classList.add("active");
-    sidebar.classList.remove("open");
-  });
-});
-
-document.getElementById("loginButton").addEventListener("click", () => {
-  alert("Modul login NEILTzy akan diaktifkan setelah integrasi autentikasi selesai.");
 });
