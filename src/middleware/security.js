@@ -6,18 +6,7 @@ export function securityHeaders(response) {
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-
-  headers.set(
-    "Content-Security-Policy",
-    "default-src 'self'; " +
-    "script-src 'self'; " +
-    "style-src 'self'; " +
-    "img-src 'self' data:; " +
-    "connect-src 'self' https:; " +
-    "object-src 'none'; " +
-    "base-uri 'self'; " +
-    "frame-ancestors 'none'"
-  );
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
 
   return new Response(response.body, {
     status: response.status,
@@ -26,20 +15,18 @@ export function securityHeaders(response) {
   });
 }
 
-export function validateRequestSize(request, maxBytes = 20000) {
-  const contentLength = Number(
-    request.headers.get("Content-Length") || 0
-  );
+export function validateRequestSize(request, maxBytes = 1024 * 1024) {
+  const contentLength = request.headers.get("Content-Length");
 
-  if (contentLength > maxBytes) {
-    return Response.json(
-      {
-        success: false,
-        error: "Ukuran permintaan terlalu besar."
-      },
-      { status: 413 }
-    );
+  if (contentLength === null) {
+    return true;
   }
 
-  return null;
+  const size = Number(contentLength);
+
+  if (!Number.isSafeInteger(size) || size < 0) {
+    return false;
+  }
+
+  return size <= maxBytes;
 }
