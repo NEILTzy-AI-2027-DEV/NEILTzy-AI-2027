@@ -41,55 +41,122 @@ function appendInlineFormatted(parent, text) {
   }
 }
 
+function appendFormattedLine(parent, line) {
+  const boldPrefixMatch = line.match(/^\*\*([^*]+)\*\*:\s*(.*)$/);
+  if (boldPrefixMatch) {
+    const strong = document.createElement("strong");
+    strong.textContent = boldPrefixMatch[1].trim();
+    parent.appendChild(strong);
+    parent.appendChild(document.createTextNode(": "));
+    appendInlineFormatted(parent, boldPrefixMatch[2]);
+    return;
+  }
+
+  const plainPrefixMatch = line.match(/^([A-Za-z0-9\u00C0-\u024F _/-]{2,32}):\s+(.+)$/);
+  if (plainPrefixMatch && !line.startsWith("http")) {
+    const strong = document.createElement("strong");
+    strong.textContent = plainPrefixMatch[1].trim();
+    parent.appendChild(strong);
+    parent.appendChild(document.createTextNode(": "));
+    appendInlineFormatted(parent, plainPrefixMatch[2]);
+    return;
+  }
+
+  appendInlineFormatted(parent, line);
+}
+
 function renderFormattedBody(container, rawText) {
-  container.textContent = '';
+  container.textContent = "";
   const blocks = String(rawText).split(/(```[\s\S]*?```)/g).filter(Boolean);
 
   for (const block of blocks) {
-    if (block.startsWith('```') && block.endsWith('```')) {
-      const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, '');
-      const pre = document.createElement('pre');
-      const code = document.createElement('code');
+    if (block.startsWith("```") && block.endsWith("```")) {
+      const firstNewline = block.indexOf("\n");
+      const lang = firstNewline > 3 ? block.slice(3, firstNewline).trim() : "";
+      const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\r?\n/, "");
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "neiltzy-codeblock";
+
+      const header = document.createElement("div");
+      header.className = "neiltzy-codeblock-header";
+      const langLabel = document.createElement("span");
+      langLabel.textContent = lang || "Code";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.textContent = "Salin";
+      copyBtn.addEventListener("click", () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(inner).catch(() => {});
+        }
+      });
+      header.append(langLabel, copyBtn);
+
+      const pre = document.createElement("pre");
+      const code = document.createElement("code");
       code.textContent = inner;
       pre.appendChild(code);
-      container.appendChild(pre);
+
+      wrapper.append(header, pre);
+      container.appendChild(wrapper);
     } else {
-      const lines = block.split('\n');
+      const lines = block.split("\n");
       let currentLines = [];
+      let currentList = null;
 
       const flushParagraph = () => {
         if (!currentLines.length) return;
-        const p = document.createElement('p');
+        const p = document.createElement("p");
         currentLines.forEach((line, idx) => {
-          if (idx > 0) p.appendChild(document.createElement('br'));
-          appendInlineFormatted(p, line);
+          if (idx > 0) p.appendChild(document.createElement("br"));
+          appendFormattedLine(p, line);
         });
         container.appendChild(p);
         currentLines = [];
       };
 
+      const flushList = () => {
+        if (currentList) {
+          container.appendChild(currentList);
+          currentList = null;
+        }
+      };
+
       for (const line of lines) {
-        if (line.trim() === '') {
+        const bulletMatch = line.match(/^\s*[-*•]\s+(.*)$/);
+        if (bulletMatch) {
           flushParagraph();
+          if (!currentList) {
+            currentList = document.createElement("ul");
+          }
+          const li = document.createElement("li");
+          appendFormattedLine(li, bulletMatch[1]);
+          currentList.appendChild(li);
+        } else if (line.trim() === "") {
+          flushParagraph();
+          flushList();
         } else {
+          flushList();
           currentLines.push(line);
         }
       }
+
       flushParagraph();
+      flushList();
     }
   }
 }
 
 function addMsg(role, text, metaText, isErr = false) {
-  const box = document.createElement('div');
-  box.className = `msg ${role}${isErr ? ' error' : ''}`;
+  const box = document.createElement("div");
+  box.className = `msg ${role}${isErr ? " error" : ""}`;
 
-  const meta = document.createElement('div');
-  meta.className = 'msg-meta';
+  const meta = document.createElement("div");
+  meta.className = "msg-meta";
   meta.textContent = metaText;
 
-  const body = document.createElement('div');
-  body.className = 'msg-body';
+  const body = document.createElement("div");
+  body.className = role === "ai" ? "msg-body neiltzy-message" : "msg-body";
   renderFormattedBody(body, text);
 
   box.append(meta, body);
