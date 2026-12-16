@@ -1138,199 +1138,27 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === GUEST-QUOTA-JS END === */
-/* === CHAT-RESIZE-JS START === */
-(function initChatResizableLayout() {
-  const STORAGE_KEY = "neiltzy_chat_resize_prefs_v2";
-  const MAX_RESIZE_HEIGHT = 1600;
-
-  function findChatContainer() {
-    const banner = document.getElementById("guestQuotaBanner");
-    if (banner && banner.nextElementSibling) {
-      return banner.nextElementSibling;
-    }
-    return (
-      document.getElementById("chatContainer") ||
-      document.getElementById("chatMessages") ||
-      document.getElementById("messages") ||
-      document.querySelector(".chat-messages, .messages, .chat-container, .chat-box, .chat-panel, [data-chat-container]")
+/* === MESSAGE-SCROLL-EXTEND-JS START === */
+(function extendMessageScrollZone() {
+  function applyScrollExtension() {
+    const candidates = Array.from(
+      document.querySelectorAll(
+        "#messages, #chatMessages, .messages, .chat-messages, [data-messages]"
+      )
     );
-  }
+    const target =
+      candidates.find((el) => el.scrollHeight > el.clientHeight) || candidates[0];
 
-  function loadPrefs() {
-    try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function savePrefs(prefs) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-    } catch (_) {}
-  }
-
-  function applySize(container, prefs) {
-    if (!container) return;
-    container.classList.add("neiltzy-chat-resizable", "neiltzy-chat-unclipped");
-
-    if (prefs.unclipAll) {
-      container.style.height = "auto";
-      container.style.maxHeight = "none";
-      container.style.overflowY = "visible";
-    } else if (typeof prefs.heightPx === "number" && prefs.heightPx >= 260) {
-      container.style.height = Math.min(MAX_RESIZE_HEIGHT, prefs.heightPx) + "px";
-      container.style.maxHeight = "none";
-      container.style.overflowY = "auto";
-    } else {
-      container.style.height = Math.max(460, Math.round(window.innerHeight * 0.62)) + "px";
-      container.style.maxHeight = "none";
-      container.style.overflowY = "auto";
-    }
-
-    if (prefs.wide) {
-      container.classList.add("is-expanded-width");
-    } else {
-      container.classList.remove("is-expanded-width");
-    }
-  }
-
-  function syncActiveButtons(toolbar, prefs) {
-    const buttons = toolbar.querySelectorAll("[data-preset]");
-    buttons.forEach((btn) => {
-      const p = btn.getAttribute("data-preset");
-      let active = false;
-      if (p === "wide") active = Boolean(prefs.wide);
-      else if (p === "unclipped") active = Boolean(prefs.unclipAll);
-      else if (p === "normal") active = !prefs.unclipAll && !prefs.heightPx;
-      else if (p === "compact") active = !prefs.unclipAll && prefs.heightPx === 320;
-      else if (p === "tall") active = !prefs.unclipAll && typeof prefs.heightPx === "number" && prefs.heightPx >= Math.round(window.innerHeight * 0.85);
-      btn.classList.toggle("is-active", active);
-    });
-  }
-
-  function setupResizeControls() {
-    const container = findChatContainer();
-    if (!container) return;
-
-    const prefs = loadPrefs();
-    applySize(container, prefs);
-
-    if (!document.getElementById("neiltzyResizeToolbar") && container.parentNode) {
-      const toolbar = document.createElement("div");
-      toolbar.id = "neiltzyResizeToolbar";
-      toolbar.className = "neiltzy-resize-toolbar";
-      toolbar.innerHTML = `
-        <span>Ukuran &amp; Tinggi Chat</span>
-        <div class="neiltzy-resize-actions">
-          <button type="button" class="neiltzy-resize-btn" data-preset="compact">Kecil</button>
-          <button type="button" class="neiltzy-resize-btn" data-preset="normal">Normal</button>
-          <button type="button" class="neiltzy-resize-btn" data-preset="tall">Tinggi</button>
-          <button type="button" class="neiltzy-resize-btn" data-preset="unclipped">Penuh (Lewat Layar)</button>
-          <button type="button" class="neiltzy-resize-btn" data-preset="wide">Lebar</button>
-        </div>
-      `;
-      container.parentNode.insertBefore(toolbar, container);
-
-      toolbar.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-preset]");
-        if (!btn) return;
-        const preset = btn.getAttribute("data-preset");
-        const next = loadPrefs();
-
-        if (preset === "compact") {
-          next.heightPx = 320;
-          next.unclipAll = false;
-          next.wide = false;
-        } else if (preset === "normal") {
-          delete next.heightPx;
-          next.unclipAll = false;
-          next.wide = false;
-        } else if (preset === "tall") {
-          next.heightPx = Math.round(window.innerHeight * 0.95);
-          next.unclipAll = false;
-        } else if (preset === "unclipped") {
-          next.unclipAll = !Boolean(next.unclipAll);
-          if (next.unclipAll) delete next.heightPx;
-        } else if (preset === "wide") {
-          next.wide = !Boolean(next.wide);
-        }
-
-        savePrefs(next);
-        applySize(container, next);
-        syncActiveButtons(toolbar, next);
-      });
-
-      syncActiveButtons(toolbar, prefs);
-    }
-
-    if (!document.getElementById("neiltzyResizeHandleBottom") && container.parentNode) {
-      const handle = document.createElement("div");
-      handle.id = "neiltzyResizeHandleBottom";
-      handle.className = "neiltzy-resize-handle-bottom";
-      handle.title = "Tarik ke atas atau bawah untuk mengubah ukuran layar chat";
-      handle.setAttribute("role", "separator");
-      handle.setAttribute("aria-orientation", "horizontal");
-
-      if (container.nextSibling) {
-        container.parentNode.insertBefore(handle, container.nextSibling);
-      } else {
-        container.parentNode.appendChild(handle);
-      }
-
-      let startY = 0;
-      let startHeight = 0;
-      let dragging = false;
-
-      const onPointerMove = (e) => {
-        if (!dragging) return;
-        const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-        const deltaY = clientY - startY;
-        const nextH = Math.max(260, Math.min(MAX_RESIZE_HEIGHT, startHeight + deltaY));
-        container.style.maxHeight = "none";
-        container.style.overflowY = "auto";
-        container.style.height = nextH + "px";
-      };
-
-      const onPointerUp = () => {
-        if (!dragging) return;
-        dragging = false;
-        container.classList.remove("is-dragging");
-        window.removeEventListener("mousemove", onPointerMove);
-        window.removeEventListener("mouseup", onPointerUp);
-        window.removeEventListener("touchmove", onPointerMove);
-        window.removeEventListener("touchend", onPointerUp);
-
-        const currentH = Math.round(container.getBoundingClientRect().height);
-        const next = loadPrefs();
-        next.unclipAll = false;
-        next.heightPx = currentH;
-        savePrefs(next);
-        const toolbar = document.getElementById("neiltzyResizeToolbar");
-        if (toolbar) syncActiveButtons(toolbar, next);
-      };
-
-      const onPointerDown = (e) => {
-        dragging = true;
-        startY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
-        startHeight = Math.round(container.getBoundingClientRect().height);
-        container.classList.add("is-dragging");
-        window.addEventListener("mousemove", onPointerMove, { passive: false });
-        window.addEventListener("mouseup", onPointerUp);
-        window.addEventListener("touchmove", onPointerMove, { passive: false });
-        window.addEventListener("touchend", onPointerUp);
-      };
-
-      handle.addEventListener("mousedown", onPointerDown);
-      handle.addEventListener("touchstart", onPointerDown, { passive: true });
+    if (target) {
+      target.classList.add("neiltzy-scroll-zone-extended");
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setupResizeControls);
+    document.addEventListener("DOMContentLoaded", applyScrollExtension);
   } else {
-    setupResizeControls();
+    applyScrollExtension();
   }
-  setTimeout(setupResizeControls, 400);
+  setTimeout(applyScrollExtension, 500);
 })();
-/* === CHAT-RESIZE-JS END === */
+/* === MESSAGE-SCROLL-EXTEND-JS END === */
