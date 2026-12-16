@@ -404,19 +404,32 @@ chatForm.addEventListener('submit', async (e) => {
 /* === COMMUNITY-GUARD END === */
 
 /* === FOOTER-TWO-COL-JS START === */
-(function initNeltzyTwoColFooter() {
-  if (document.getElementById("neltzyTwoColFooter")) return;
+(function initNeltzyBottomFooter() {
+  // Samakan warna hijau pada kata AI di judul hero jika ada
+  const heroHeading = document.querySelector(".hero h1");
+  if (heroHeading && !heroHeading.dataset.aiColored) {
+    heroHeading.innerHTML = heroHeading.innerHTML.replace(/AI/g, "<span class=\"neltzy-ai-accent\">AI</span>");
+    heroHeading.dataset.aiColored = "1";
+  }
 
-  const container = document.querySelector(".page") || document.body;
+  const oldFooter = document.getElementById("neltzyTwoColFooter");
+  if (oldFooter) oldFooter.remove();
+  const oldLayer = document.getElementById("neltzyBottomLayer");
+  if (oldLayer) oldLayer.remove();
+
+  const bottomLayer = document.createElement("div");
+  bottomLayer.id = "neltzyBottomLayer";
+  bottomLayer.className = "neltzy-bottom-layer";
+
   const footer = document.createElement("footer");
   footer.id = "neltzyTwoColFooter";
   footer.className = "neltzy-footer";
 
   footer.innerHTML = `
     <div class="neltzy-footer-col" id="neltzyFooterLeft">
-      <h2 class="neltzy-brand-title">NELTzy <span>AI</span></h2>
+      <h2 class="neltzy-brand-title">NEILTzy <span class="neltzy-ai-accent">AI</span></h2>
 
-      <div class="neltzy-social-row" aria-label="Media sosial NELTzy AI">
+      <div class="neltzy-social-row" aria-label="Media sosial NEILTzy AI">
         <a class="neltzy-social-btn" href="#instagram" title="Instagram" aria-label="Instagram">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
         </a>
@@ -432,8 +445,20 @@ chatForm.addEventListener('submit', async (e) => {
       </div>
 
       <div class="neltzy-badge-row" aria-label="Logo dan platform">
-        <div class="neltzy-custom-logo-badge" title="Logo NELTzy">
-          <img src="/images/neltzy-mark.png" alt="Logo NELTzy" onerror="this.style.display='none'" />
+        <div class="neltzy-custom-logo-badge" title="Logo NEILTzy">
+          <img
+            id="neltzyCustomMarkImg"
+            src="/images/neltzy-mark.png"
+            alt="Logo NEILTzy"
+            onload="const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='none';"
+            onerror="this.style.display='none';const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='inline-flex';"
+          />
+          <span id="neltzyMarkFallback" style="display:inline-flex;align-items:center;" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
+              <path d="M20 12H36V44L72 12H88L48 48L88 88H72L36 56V88H20V12Z" fill="#ffffff"/>
+              <path d="M32 22L58 46L32 70V58L45 46L32 34V22Z" fill="#020617"/>
+            </svg>
+          </span>
         </div>
         <div class="neltzy-platform-chip" title="Google">
           <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
@@ -460,14 +485,15 @@ chatForm.addEventListener('submit', async (e) => {
     </div>
 
     <div class="neltzy-footer-col" id="neltzyFooterRight">
-      <div class="neltzy-right-slot-label">Sekat Sisi Kanan</div>
+      <div class="neltzy-right-slot-label">Iklan & Kerja Sama Developer</div>
       <div class="neltzy-right-slot-empty" id="neltzyRightSlotContent">
-        Area kosong siap diisi konten lainnya.
+        Slot khusus iklan & kerja sama antar-developer.
       </div>
     </div>
   `;
 
-  container.appendChild(footer);
+  bottomLayer.appendChild(footer);
+  document.body.appendChild(bottomLayer);
 
   const openBtn = document.getElementById("neltzyOpenGmailBtn");
   const formEl = document.getElementById("neltzyGmailForm");

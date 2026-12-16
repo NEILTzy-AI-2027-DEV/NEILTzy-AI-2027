@@ -625,9 +625,26 @@ button[type="submit"],
 }
 /* === PRO-3D-RGB-SEND END === */
 
+/* === BRAND-AI-GREEN START === */
+.neltzy-ai-accent {
+  color: #34d399 !important;
+  font-weight: 800;
+}
+/* === BRAND-AI-GREEN END === */
+
 /* === FOOTER-TWO-COL START === */
+.neltzy-bottom-layer {
+  width: 100%;
+  max-width: 1200px;
+  margin: 28px auto 24px auto;
+  padding: 0 14px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 2;
+}
+
 .neltzy-footer {
-  margin-top: 28px;
+  width: 100%;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 16px;
@@ -641,7 +658,7 @@ button[type="submit"],
 }
 
 .neltzy-footer-col {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.78);
   border: 1.5px solid rgba(186, 230, 253, 0.28);
   border-radius: 16px;
   padding: 20px;
@@ -659,10 +676,6 @@ button[type="submit"],
   letter-spacing: -0.02em;
   color: #f8fafc;
   margin: 0;
-}
-
-.neltzy-brand-title span {
-  color: #34d399;
 }
 
 .neltzy-social-row {
@@ -707,7 +720,7 @@ button[type="submit"],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .neltzy-custom-logo-badge img {
@@ -800,7 +813,7 @@ button[type="submit"],
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: #94a3b8;
   font-size: 0.84rem;
   padding: 12px;
   text-align: center;
