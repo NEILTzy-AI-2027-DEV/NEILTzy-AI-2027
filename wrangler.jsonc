@@ -1,31 +1,36 @@
-
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "neiltzy-ai-2027",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-16",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "workers_dev": true,
-  "ai": {
-    "binding": "AI"
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "neiltzy-ai-2027-db",
-      "database_id": "GANTI_DENGAN_DATABASE_ID"
-    }
-  ],
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": [
-      "/api/*"
-    ]
-  },
-  "observability": {
-    "enabled": true
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "neiltzy-ai-2027",
+	"main": "worker.js",
+	"compatibility_date": "2026-12-16",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": true,
+	"ai": {
+		"binding": "AI"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "neiltzy-ai-2027-db",
+			"database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1"
+		},
+		{
+			"binding": "neiltzy_ai_2027_db",
+			"database_name": "neiltzy-ai-2027-db",
+			"database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1",
+			"remote": true
+		}
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"run_worker_first": [
+			"/api/*"
+		]
+	},
+	"observability": {
+		"enabled": true
+	}
 }
