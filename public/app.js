@@ -402,3 +402,97 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === COMMUNITY-GUARD END === */
+
+/* === FOOTER-TWO-COL-JS START === */
+(function initNeltzyTwoColFooter() {
+  if (document.getElementById("neltzyTwoColFooter")) return;
+
+  const container = document.querySelector(".page") || document.body;
+  const footer = document.createElement("footer");
+  footer.id = "neltzyTwoColFooter";
+  footer.className = "neltzy-footer";
+
+  footer.innerHTML = `
+    <div class="neltzy-footer-col" id="neltzyFooterLeft">
+      <h2 class="neltzy-brand-title">NELTzy <span>AI</span></h2>
+
+      <div class="neltzy-social-row" aria-label="Media sosial NELTzy AI">
+        <a class="neltzy-social-btn" href="#instagram" title="Instagram" aria-label="Instagram">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="neltzy-social-btn" href="#tiktok" title="TikTok" aria-label="TikTok">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+        </a>
+        <a class="neltzy-social-btn" href="#youtube" title="YouTube" aria-label="YouTube">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10,9 15,12 10,15" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a class="neltzy-social-btn" href="#whatsapp" title="WhatsApp" aria-label="WhatsApp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </a>
+      </div>
+
+      <div class="neltzy-badge-row" aria-label="Logo dan platform">
+        <div class="neltzy-custom-logo-badge" title="Logo NELTzy">
+          <img src="/images/neltzy-mark.png" alt="Logo NELTzy" onerror="this.style.display='none'" />
+        </div>
+        <div class="neltzy-platform-chip" title="Google">
+          <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+          <span>Google</span>
+        </div>
+        <div class="neltzy-platform-chip" title="AI Platform">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+          <span>AI Platform</span>
+        </div>
+      </div>
+
+      <div class="neltzy-info-box">
+        <p class="neltzy-info-text">Untuk info lebih lanjut</p>
+        <button type="button" class="neltzy-gmail-btn" id="neltzyOpenGmailBtn">
+          <span>✉</span>
+          <span>Daftarkan Gmail</span>
+        </button>
+        <form class="neltzy-gmail-form" id="neltzyGmailForm">
+          <input type="email" class="neltzy-gmail-input" id="neltzyGmailInput" placeholder="nama@gmail.com" required />
+          <button type="submit" class="neltzy-gmail-btn">Simpan</button>
+        </form>
+        <div id="neltzyGmailStatus" style="font-size:0.8rem;color:#6ee7b7;"></div>
+      </div>
+    </div>
+
+    <div class="neltzy-footer-col" id="neltzyFooterRight">
+      <div class="neltzy-right-slot-label">Sekat Sisi Kanan</div>
+      <div class="neltzy-right-slot-empty" id="neltzyRightSlotContent">
+        Area kosong siap diisi konten lainnya.
+      </div>
+    </div>
+  `;
+
+  container.appendChild(footer);
+
+  const openBtn = document.getElementById("neltzyOpenGmailBtn");
+  const formEl = document.getElementById("neltzyGmailForm");
+  const inputEl = document.getElementById("neltzyGmailInput");
+  const statusEl = document.getElementById("neltzyGmailStatus");
+
+  if (openBtn && formEl && inputEl) {
+    openBtn.addEventListener("click", () => {
+      formEl.classList.toggle("active");
+      if (formEl.classList.contains("active")) inputEl.focus();
+    });
+  }
+
+  if (formEl && inputEl && statusEl) {
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = String(inputEl.value || "").trim();
+      if (!email) return;
+      try {
+        localStorage.setItem("neltzy_registered_gmail", email);
+      } catch (_) {}
+      statusEl.textContent = "Gmail terdaftar: " + email;
+      formEl.classList.remove("active");
+      inputEl.value = "";
+    });
+  }
+})();
+/* === FOOTER-TWO-COL-JS END === */

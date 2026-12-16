@@ -624,3 +624,185 @@ button[type="submit"],
   animation: rgbBorderSpin 3.2s linear infinite !important;
 }
 /* === PRO-3D-RGB-SEND END === */
+
+/* === FOOTER-TWO-COL START === */
+.neltzy-footer {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 768px) {
+  .neltzy-footer {
+    grid-template-columns: 1fr;
+  }
+}
+
+.neltzy-footer-col {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1.5px solid rgba(186, 230, 253, 0.28);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.neltzy-brand-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+  margin: 0;
+}
+
+.neltzy-brand-title span {
+  color: #34d399;
+}
+
+.neltzy-social-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.neltzy-social-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 232, 240, 0.35);
+  background: rgba(30, 41, 59, 0.7);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.neltzy-social-btn:hover {
+  transform: translateY(-2px);
+  border-color: #34d399;
+}
+
+.neltzy-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.neltzy-custom-logo-badge {
+  height: 40px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(226, 232, 240, 0.28);
+  background: #020617;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.neltzy-custom-logo-badge img {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.neltzy-platform-chip {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(226, 232, 240, 0.25);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.neltzy-info-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.neltzy-info-text {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+}
+
+.neltzy-gmail-btn {
+  width: fit-content;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.neltzy-gmail-btn:hover {
+  background: #2563eb;
+}
+
+.neltzy-gmail-form {
+  display: none;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.neltzy-gmail-form.active {
+  display: flex;
+}
+
+.neltzy-gmail-input {
+  flex: 1 1 180px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(2, 6, 23, 0.85);
+  color: #f8fafc;
+  font-size: 0.85rem;
+}
+
+.neltzy-right-slot-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.neltzy-right-slot-empty {
+  flex: 1;
+  min-height: 120px;
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 0.84rem;
+  padding: 12px;
+  text-align: center;
+}
+/* === FOOTER-TWO-COL END === */
