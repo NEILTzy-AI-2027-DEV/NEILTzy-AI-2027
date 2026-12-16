@@ -579,116 +579,87 @@ chatForm.addEventListener('submit', async (e) => {
 /* === PROMO-SLIDER-JS START === */
 (function initPromoSlider() {
   const slides = [
-    {
-      src: "/images/slides1.png",
-      alt: "Auto • Smart Fallback: Calculate",
-      title: "Auto • Smart Fallback: Calculate",
-      desc: "Mekanisme pengalihan otomatis yang cerdas untuk perhitungan dan respons stabil."
-    },
-    {
-      src: "/images/slides2.png",
-      alt: "Gemini Engine",
-      title: "Gemini Engine",
-      desc: "Penalaran dan analisis kompleks untuk kebutuhan Coding."
-    },
-    {
-      src: "/images/slides3.png",
-      alt: "OpenAI Engine",
-      title: "OpenAI Engine",
-      desc: "Fleksibilitas pilihan model sesuai skenario kerja."
-    },
-    {
-      src: "/images/slides4.png",
-      alt: "Cloudflare AI",
-      title: "Cloudflare AI",
-      desc: "Terintegrasi langsung dengan infrastruktur edge Cloudflare."
-    }
+    { src: "/images/slides1.png", alt: "Auto • Smart Fallback: Calculate", title: "Auto • Smart Fallback: Calculate", desc: "Mekanisme pengalihan otomatis yang cerdas untuk perhitungan dan respons stabil." },
+    { src: "/images/slides2.png", alt: "Gemini Engine", title: "Gemini Engine", desc: "Penalaran dan analisis kompleks untuk kebutuhan Coding." },
+    { src: "/images/slides3.png", alt: "OpenAI Engine", title: "OpenAI Engine", desc: "Fleksibilitas pilihan model sesuai skenario kerja." },
+    { src: "/images/slides4.png", alt: "Cloudflare AI", title: "Cloudflare AI", desc: "Terintegrasi langsung dengan infrastruktur edge Cloudflare." }
   ];
 
   function mountSlider() {
     if (document.getElementById("neltzyPromoSlider")) return;
-
-    const anchor =
-      document.querySelector("section.info-grid") ||
-      document.getElementById("messages") ||
-      document.querySelector("main");
+    const anchor = document.querySelector("section.info-grid") || document.getElementById("messages") || document.querySelector("main");
     if (!anchor || !anchor.parentNode) return;
 
     const section = document.createElement("section");
     section.id = "neltzyPromoSlider";
     section.setAttribute("aria-label", "Promo Slider Fitur AI");
-    section.style.cssText =
-      "margin:16px 0;padding:12px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 28px rgba(0,0,0,0.28);";
+    section.style.cssText = "margin:16px 0;padding:12px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 28px rgba(0,0,0,0.28);";
+
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:1.15fr 0.85fr;gap:12px;align-items:stretch;";
 
     const stage = document.createElement("div");
-    stage.style.cssText =
-      "position:relative;overflow:hidden;border-radius:12px;aspect-ratio:16/9;max-height:280px;background:#090d16;";
+    stage.style.cssText = "position:relative;overflow:hidden;border-radius:12px;aspect-ratio:16/9;background:#090d16;";
 
     const track = document.createElement("div");
-    track.style.cssText =
-      "display:flex;height:100%;transition:transform 0.35s ease;touch-action:pan-y;";
+    track.style.cssText = "display:flex;height:100%;transition:transform 0.35s ease;touch-action:pan-y;";
 
     slides.forEach((item) => {
       const slide = document.createElement("div");
-      slide.style.cssText = "min-width:100%;height:100%;position:relative;";
-
+      slide.style.cssText = "min-width:100%;height:100%;";
       const img = document.createElement("img");
       img.src = item.src;
       img.alt = item.alt;
       img.loading = "lazy";
-      img.style.cssText =
-        "width:100%;height:100%;object-fit:cover;display:block;";
-
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
       slide.appendChild(img);
       track.appendChild(slide);
     });
 
     const prevBtn = document.createElement("button");
     prevBtn.type = "button";
-    prevBtn.setAttribute("aria-label", "Slide sebelumnya");
     prevBtn.textContent = "‹";
-    prevBtn.style.cssText =
-      "position:absolute;left:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
+    prevBtn.style.cssText = "position:absolute;left:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
-    nextBtn.setAttribute("aria-label", "Slide berikutnya");
     nextBtn.textContent = "›";
-    nextBtn.style.cssText =
-      "position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
+    nextBtn.style.cssText = "position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
     stage.appendChild(track);
     stage.appendChild(prevBtn);
     stage.appendChild(nextBtn);
 
-    const footerBar = document.createElement("div");
-    footerBar.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;";
+    const animBox = document.createElement("div");
+    animBox.style.cssText = "position:relative;overflow:hidden;border-radius:12px;background:#090d16;border:1px solid rgba(52,211,153,0.28);min-height:120px;";
+    const animMedia = document.createElement("img");
+    animMedia.src = "/images/eaf9d218-6c69-478f-874b-688e8f3bca85.gif";
+    animMedia.alt = "Animasi NeilTzy AI";
+    animMedia.loading = "lazy";
+    animMedia.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+    animBox.appendChild(animMedia);
 
+    grid.appendChild(stage);
+    grid.appendChild(animBox);
+
+    const footerBar = document.createElement("div");
+    footerBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;";
     const captionWrap = document.createElement("div");
     captionWrap.style.cssText = "min-width:0;flex:1;";
-
     const titleEl = document.createElement("div");
-    titleEl.style.cssText =
-      "font-weight:700;font-size:14px;color:#f8fafc;";
-
+    titleEl.style.cssText = "font-weight:700;font-size:14px;color:#f8fafc;";
     const descEl = document.createElement("div");
-    descEl.style.cssText =
-      "font-size:12px;color:#cbd5e1;margin-top:2px;";
-
+    descEl.style.cssText = "font-size:12px;color:#cbd5e1;margin-top:2px;";
     captionWrap.appendChild(titleEl);
     captionWrap.appendChild(descEl);
 
     const dotsWrap = document.createElement("div");
     dotsWrap.style.cssText = "display:flex;gap:6px;align-items:center;";
-
     let index = 0;
     const dots = slides.map((_, idx) => {
       const dot = document.createElement("button");
       dot.type = "button";
-      dot.setAttribute("aria-label", `Ke slide ${idx + 1}`);
-      dot.style.cssText =
-        "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
+      dot.style.cssText = "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
       dot.addEventListener("click", () => goTo(idx));
       dotsWrap.appendChild(dot);
       return dot;
@@ -709,32 +680,10 @@ chatForm.addEventListener('submit', async (e) => {
     prevBtn.addEventListener("click", () => goTo(index - 1));
     nextBtn.addEventListener("click", () => goTo(index + 1));
 
-    let startX = 0;
-    track.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches && e.touches[0]) startX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    track.addEventListener(
-      "touchend",
-      (e) => {
-        if (!e.changedTouches || !e.changedTouches[0]) return;
-        const diff = e.changedTouches[0].clientX - startX;
-        if (Math.abs(diff) > 36) {
-          goTo(diff < 0 ? index + 1 : index - 1);
-        }
-      },
-      { passive: true }
-    );
-
     footerBar.appendChild(captionWrap);
     footerBar.appendChild(dotsWrap);
-
-    section.appendChild(stage);
+    section.appendChild(grid);
     section.appendChild(footerBar);
-
     anchor.insertAdjacentElement("afterend", section);
     goTo(0);
   }
