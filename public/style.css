@@ -851,19 +851,23 @@ html, body {
 }
 
 .neltzy-feedback-box,
-.neltzy-feedback-header,
-.neltzy-feedback-label {
-  border: none !important;
+.neltzy-feedback-box *,
+.neltzy-info-box,
+.neltzy-info-box * {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
   outline: none !important;
   box-shadow: none !important;
-  background: transparent !important;
-  background-color: transparent !important;
 }
 
-.neltzy-feedback-box {
+.neltzy-feedback-box,
+.neltzy-info-box {
   width: 100% !important;
+  background: transparent !important;
   padding: 2px 0 0 0 !important;
-  margin: 0 !important;
+  margin: 4px 0 0 0 !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: flex-start !important;
@@ -872,6 +876,7 @@ html, body {
 
 .neltzy-feedback-header {
   width: 100% !important;
+  background: transparent !important;
   padding: 0 !important;
   margin: 0 !important;
   display: flex !important;
@@ -882,9 +887,11 @@ html, body {
   gap: 10px !important;
 }
 
-.neltzy-feedback-label {
+.neltzy-feedback-label,
+.neltzy-info-text {
   margin: 0 !important;
   padding: 0 !important;
+  background: transparent !important;
   font-size: 0.94rem !important;
   font-weight: 600 !important;
   line-height: 1.35 !important;
@@ -892,7 +899,8 @@ html, body {
   text-align: left !important;
 }
 
-.neltzy-gmail-right-btn {
+.neltzy-gmail-right-btn,
+.neltzy-gmail-btn {
   width: fit-content !important;
   padding: 7px 13px !important;
   border-radius: 8px !important;
@@ -909,7 +917,8 @@ html, body {
   box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32) !important;
 }
 
-.neltzy-gmail-right-btn:hover {
+.neltzy-gmail-right-btn:hover,
+.neltzy-gmail-btn:hover {
   filter: brightness(1.08);
 }
 
@@ -921,8 +930,6 @@ html, body {
   width: 100% !important;
   max-width: 300px !important;
   background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
   padding: 0 !important;
   margin: 2px 0 0 0 !important;
   display: flex !important;
