@@ -986,3 +986,143 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === CHAT-RESIZE-JS END === */
+/* === GUEST-QUOTA-JS START === */
+(function initGuestQuotaFlow() {
+  const GUEST_MSG_LIMIT = 10;
+  const GUEST_SESSION_LIMIT = 3;
+  const GUEST_STORAGE_KEY = "neiltzy_guest_ephemeral_state";
+
+  function isLoggedIn() {
+    return Boolean(
+      window.__NEILTZY_USER__ ||
+      localStorage.getItem("neiltzy_token") ||
+      localStorage.getItem("auth_token") ||
+      document.body.dataset.authenticated === "true"
+    );
+  }
+
+  function getGuestState() {
+    try {
+      const raw = sessionStorage.getItem(GUEST_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return { messagesUsed: 0, sessionsUsed: 1 };
+  }
+
+  function saveGuestState(state) {
+    try {
+      sessionStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function clearGuestEphemeralData() {
+    if (isLoggedIn()) return;
+    try {
+      sessionStorage.removeItem(GUEST_STORAGE_KEY);
+      const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
+      if (messagesEl) messagesEl.innerHTML = "";
+    } catch (_) {}
+  }
+
+  window.addEventListener("pagehide", clearGuestEphemeralData);
+  window.addEventListener("beforeunload", clearGuestEphemeralData);
+
+  function openLoginPrompt() {
+    let backdrop = document.getElementById("guestLoginModalBackdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "guestLoginModalBackdrop";
+      backdrop.className = "guest-login-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="guest-login-modal" role="dialog" aria-modal="true">
+          <h3>Kelonggaran Mode Tamu Habis</h3>
+          <p>Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota lebih besar.</p>
+          <div class="guest-login-modal-actions">
+            <button type="button" class="guest-btn-secondary" id="guestModalCloseBtn">Tutup</button>
+            <button type="button" class="guest-btn-primary" id="guestModalLoginBtn">Login Sekarang</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop || e.target.id === "guestModalCloseBtn") {
+          backdrop.classList.remove("is-open");
+        }
+      });
+
+      backdrop.querySelector("#guestModalLoginBtn").addEventListener("click", () => {
+        backdrop.classList.remove("is-open");
+        const loginTrigger =
+          document.querySelector("[data-open-login]") ||
+          document.querySelector("#loginBtn, .login-btn, a[href*='login']");
+        if (loginTrigger) {
+          loginTrigger.click();
+        } else {
+          window.location.href = "/login";
+        }
+      });
+    }
+    backdrop.classList.add("is-open");
+  }
+
+  function renderBanner() {
+    if (isLoggedIn()) {
+      const existing = document.getElementById("guestQuotaBanner");
+      if (existing) existing.remove();
+      return;
+    }
+    const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
+    if (!messagesEl || !messagesEl.parentNode) return;
+
+    let banner = document.getElementById("guestQuotaBanner");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "guestQuotaBanner";
+      banner.className = "guest-quota-banner";
+      messagesEl.parentNode.insertBefore(banner, messagesEl);
+    }
+
+    const st = getGuestState();
+    const sisaPesan = Math.max(0, GUEST_MSG_LIMIT - st.messagesUsed);
+    banner.innerHTML = `
+      <span>Mode Tamu: sisa <strong>${sisaPesan}</strong>/10 pesan (riwayat terhapus saat website ditutup)</span>
+      <button type="button" class="guest-quota-action" id="guestBannerLoginBtn">Login</button>
+    `;
+    const btn = banner.querySelector("#guestBannerLoginBtn");
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", openLoginPrompt);
+    }
+  }
+
+  function guardGuestSubmit(event) {
+    if (isLoggedIn()) return;
+    const st = getGuestState();
+    if (st.messagesUsed >= GUEST_MSG_LIMIT || st.sessionsUsed > GUEST_SESSION_LIMIT) {
+      event.preventDefault();
+      event.stopPropagation();
+      openLoginPrompt();
+      return;
+    }
+    st.messagesUsed += 1;
+    saveGuestState(st);
+    renderBanner();
+  }
+
+  function bindGuestGuard() {
+    renderBanner();
+    const form = document.querySelector("#chatForm, form.chat-form, form");
+    if (form && !form.dataset.guestGuardBound) {
+      form.dataset.guestGuardBound = "1";
+      form.addEventListener("submit", guardGuestSubmit, true);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindGuestGuard);
+  } else {
+    bindGuestGuard();
+  }
+})();
+/* === GUEST-QUOTA-JS END === */
