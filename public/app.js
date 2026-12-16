@@ -677,8 +677,28 @@ chatForm.addEventListener('submit', async (e) => {
       });
     }
 
-    prevBtn.addEventListener("click", () => goTo(index - 1));
-    nextBtn.addEventListener("click", () => goTo(index + 1));
+    let autoTimer = null;
+    function startAutoSlide() {
+      stopAutoSlide();
+      autoTimer = setInterval(() => goTo(index + 1), 3500);
+    }
+    function stopAutoSlide() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+
+    prevBtn.addEventListener("click", () => { goTo(index - 1); startAutoSlide(); });
+    nextBtn.addEventListener("click", () => { goTo(index + 1); startAutoSlide(); });
+    dotsWrap.addEventListener("click", () => startAutoSlide());
+    section.addEventListener("touchstart", stopAutoSlide, { passive: true });
+    section.addEventListener("touchend", startAutoSlide, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopAutoSlide();
+      else startAutoSlide();
+    });
+    startAutoSlide();
 
     footerBar.appendChild(captionWrap);
     footerBar.appendChild(dotsWrap);
