@@ -1083,3 +1083,16 @@ html, body {
   flex-shrink: 0 !important;
 }
 /* === FOOTER-GOOGLE-PNG END === */
+
+/* === TOPBAR-AI-COLOR START === */
+.neltzy-ai-accent,
+header .neltzy-ai-accent,
+nav .neltzy-ai-accent,
+.topbar .neltzy-ai-accent,
+.brand .neltzy-ai-accent,
+[class*="brand"] .neltzy-ai-accent,
+[class*="header"] .neltzy-ai-accent,
+[class*="topbar"] .neltzy-ai-accent {
+  color: #34d399 !important;
+}
+/* === TOPBAR-AI-COLOR END === */

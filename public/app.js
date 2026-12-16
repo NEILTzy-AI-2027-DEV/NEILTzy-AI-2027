@@ -551,3 +551,27 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === FOOTER-TWO-COL-JS END === */
+
+/* === TOPBAR-AI-COLOR-JS START === */
+(function syncTopbarAiColor() {
+  const candidates = document.querySelectorAll(
+    "header a, header span, header div, nav a, nav span, nav div, .topbar a, .topbar span, .topbar div, .brand a, .brand span, .brand div, [class*='brand'] a, [class*='brand'] span, [class*='header'] a, [class*='header'] span"
+  );
+
+  candidates.forEach((el) => {
+    if (el.closest("#neltzyTwoColFooter") || el.closest(".hero")) return;
+    if (el.children.length > 0) return;
+    const raw = el.textContent || "";
+    if (/\bNEILTzy\s+AI\b/.test(raw) && !el.dataset.topbarAiSynced) {
+      el.innerHTML = raw.replace(
+        /\bNEILTzy\s+AI\b/g,
+        'NEILTzy <span class="neltzy-ai-accent" style="color:#34d399 !important;">AI</span>'
+      );
+      el.dataset.topbarAiSynced = "1";
+    } else if (/^AI$/.test(raw.trim()) && el.parentElement && /NEILTzy/i.test(el.parentElement.textContent || "")) {
+      el.classList.add("neltzy-ai-accent");
+      el.style.setProperty("color", "#34d399", "important");
+    }
+  });
+})();
+/* === TOPBAR-AI-COLOR-JS END === */
