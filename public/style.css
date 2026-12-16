@@ -1244,57 +1244,7 @@ nav .neltzy-ai-accent,
   }
 }
 /* === HERO-COLOR-GRADING END === */
-/* === CHAT-RESIZE-STYLE START === */
-#messages,
-.messages {
-  min-height: 220px;
-  max-height: 46vh;
-  overflow-y: auto !important;
-  resize: vertical;
-  scroll-behavior: smooth;
-  transition: max-height 0.25s ease, height 0.25s ease;
-}
 
-body.chat-expanded #messages,
-body.chat-expanded .messages {
-  max-height: 76vh !important;
-  min-height: 60vh !important;
-}
-
-body.chat-fullscreen #messages,
-body.chat-fullscreen .messages {
-  max-height: 80vh !important;
-  min-height: 74vh !important;
-}
-
-.chat-resize-toolbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
-  flex-wrap: wrap;
-}
-
-.chat-resize-btn {
-  appearance: none;
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  background: rgba(15, 23, 42, 0.85);
-  color: #e2e8f0;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.chat-resize-btn:hover,
-.chat-resize-btn.is-active {
-  background: rgba(52, 211, 153, 0.2);
-  border-color: #34d399;
-  color: #ecfdf5;
-}
-/* === CHAT-RESIZE-STYLE END === */
 /* === GUEST-QUOTA-STYLE START === */
 .guest-quota-banner {
   display: flex;
@@ -1392,3 +1342,90 @@ body.chat-fullscreen .messages {
   font-size: 13px;
 }
 /* === GUEST-QUOTA-STYLE END === */
+/* === CHAT-RESIZE-STYLE START === */
+.neiltzy-chat-resizable {
+  position: relative;
+  min-height: 260px;
+  max-height: 92vh;
+  transition: width 0.16s ease, height 0.16s ease, max-width 0.16s ease;
+}
+
+.neiltzy-chat-resizable.is-dragging {
+  transition: none !important;
+  user-select: none;
+}
+
+.neiltzy-chat-resizable.is-expanded-width {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.neiltzy-resize-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 11px;
+  color: #94a3b8;
+  flex-wrap: wrap;
+}
+
+.neiltzy-resize-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.neiltzy-resize-btn {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.75);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.neiltzy-resize-btn.is-active,
+.neiltzy-resize-btn:hover {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(16, 185, 129, 0.2);
+  color: #ecfdf5;
+}
+
+.neiltzy-resize-handle-bottom {
+  width: 100%;
+  height: 12px;
+  margin-top: 6px;
+  border-radius: 999px;
+  cursor: ns-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+.neiltzy-resize-handle-bottom::after {
+  content: "";
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.neiltzy-resize-handle-bottom:hover,
+.neiltzy-resize-handle-bottom:active {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(16, 185, 129, 0.14);
+}
+/* === CHAT-RESIZE-STYLE END === */

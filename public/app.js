@@ -923,69 +923,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === PROMO-SLIDER-JS END === */
-/* === CHAT-RESIZE-JS START === */
-(function initChatResizeControls() {
-  function mountControls() {
-    if (document.getElementById("chatResizeToolbar")) return;
-    const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
-    if (!messagesEl || !messagesEl.parentNode) return;
 
-    const toolbar = document.createElement("div");
-    toolbar.id = "chatResizeToolbar";
-    toolbar.className = "chat-resize-toolbar";
-
-    const btnNormal = document.createElement("button");
-    btnNormal.type = "button";
-    btnNormal.className = "chat-resize-btn is-active";
-    btnNormal.textContent = "Normal";
-
-    const btnExpand = document.createElement("button");
-    btnExpand.type = "button";
-    btnExpand.className = "chat-resize-btn";
-    btnExpand.textContent = "Perluas";
-
-    const btnFull = document.createElement("button");
-    btnFull.type = "button";
-    btnFull.className = "chat-resize-btn";
-    btnFull.textContent = "Layar Luas";
-
-    function setMode(mode) {
-      document.body.classList.remove("chat-expanded", "chat-fullscreen");
-      [btnNormal, btnExpand, btnFull].forEach((b) => b.classList.remove("is-active"));
-      if (mode === "expand") {
-        document.body.classList.add("chat-expanded");
-        btnExpand.classList.add("is-active");
-      } else if (mode === "full") {
-        document.body.classList.add("chat-fullscreen");
-        btnFull.classList.add("is-active");
-        messagesEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        btnNormal.classList.add("is-active");
-      }
-      localStorage.setItem("neiltzy_chat_size", mode);
-    }
-
-    btnNormal.addEventListener("click", () => setMode("normal"));
-    btnExpand.addEventListener("click", () => setMode("expand"));
-    btnFull.addEventListener("click", () => setMode("full"));
-
-    toolbar.appendChild(btnNormal);
-    toolbar.appendChild(btnExpand);
-    toolbar.appendChild(btnFull);
-
-    messagesEl.parentNode.insertBefore(toolbar, messagesEl);
-
-    const saved = localStorage.getItem("neiltzy_chat_size");
-    if (saved === "expand" || saved === "full") setMode(saved);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountControls);
-  } else {
-    mountControls();
-  }
-})();
-/* === CHAT-RESIZE-JS END === */
 /* === GUEST-QUOTA-JS START === */
 (function initGuestQuotaFlow() {
   const GUEST_MSG_LIMIT = 10;
@@ -1200,3 +1138,174 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === GUEST-QUOTA-JS END === */
+/* === CHAT-RESIZE-JS START === */
+(function initChatResizableLayout() {
+  const STORAGE_KEY = "neiltzy_chat_resize_prefs_v1";
+
+  function findChatContainer() {
+    return (
+      document.getElementById("chatContainer") ||
+      document.querySelector(".chat-container, .chat-box, .chat-panel, .chat-wrapper, [data-chat-container]") ||
+      (document.getElementById("messages") && document.getElementById("messages").parentElement) ||
+      (document.querySelector(".messages") && document.querySelector(".messages").parentElement)
+    );
+  }
+
+  function loadPrefs() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function savePrefs(prefs) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
+
+  function applySize(container, prefs) {
+    if (!container) return;
+    container.classList.add("neiltzy-chat-resizable");
+
+    if (typeof prefs.heightPx === "number" && prefs.heightPx >= 260) {
+      const maxH = Math.round(window.innerHeight * 0.92);
+      container.style.height = Math.min(prefs.heightPx, maxH) + "px";
+    } else {
+      container.style.height = "";
+    }
+
+    if (prefs.wide) {
+      container.classList.add("is-expanded-width");
+    } else {
+      container.classList.remove("is-expanded-width");
+    }
+  }
+
+  function setupResizeControls() {
+    const container = findChatContainer();
+    if (!container) return;
+
+    const prefs = loadPrefs();
+    applySize(container, prefs);
+
+    if (!document.getElementById("neiltzyResizeToolbar") && container.parentNode) {
+      const toolbar = document.createElement("div");
+      toolbar.id = "neiltzyResizeToolbar";
+      toolbar.className = "neiltzy-resize-toolbar";
+      toolbar.innerHTML = `
+        <span>Ukuran Layar Chat</span>
+        <div class="neiltzy-resize-actions">
+          <button type="button" class="neiltzy-resize-btn" data-preset="compact">Kecil</button>
+          <button type="button" class="neiltzy-resize-btn" data-preset="normal">Normal</button>
+          <button type="button" class="neiltzy-resize-btn" data-preset="tall">Tinggi</button>
+          <button type="button" class="neiltzy-resize-btn" data-preset="wide">Lebar</button>
+        </div>
+      `;
+      container.parentNode.insertBefore(toolbar, container);
+
+      toolbar.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-preset]");
+        if (!btn) return;
+        const preset = btn.getAttribute("data-preset");
+        const next = loadPrefs();
+
+        if (preset === "compact") {
+          next.heightPx = 340;
+          next.wide = false;
+        } else if (preset === "normal") {
+          delete next.heightPx;
+          next.wide = false;
+        } else if (preset === "tall") {
+          next.heightPx = Math.round(window.innerHeight * 0.78);
+        } else if (preset === "wide") {
+          next.wide = !Boolean(next.wide);
+        }
+
+        savePrefs(next);
+        applySize(container, next);
+        syncActiveButtons(toolbar, next);
+      });
+
+      syncActiveButtons(toolbar, prefs);
+    }
+
+    if (!document.getElementById("neiltzyResizeHandleBottom") && container.parentNode) {
+      const handle = document.createElement("div");
+      handle.id = "neiltzyResizeHandleBottom";
+      handle.className = "neiltzy-resize-handle-bottom";
+      handle.title = "Tarik ke atas atau bawah untuk mengubah ukuran layar chat";
+      handle.setAttribute("role", "separator");
+      handle.setAttribute("aria-orientation", "horizontal");
+
+      if (container.nextSibling) {
+        container.parentNode.insertBefore(handle, container.nextSibling);
+      } else {
+        container.parentNode.appendChild(handle);
+      }
+
+      let startY = 0;
+      let startHeight = 0;
+      let dragging = false;
+
+      const onPointerMove = (e) => {
+        if (!dragging) return;
+        const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        const deltaY = clientY - startY;
+        const maxH = Math.round(window.innerHeight * 0.92);
+        const nextH = Math.max(260, Math.min(maxH, startHeight + deltaY));
+        container.style.height = nextH + "px";
+      };
+
+      const onPointerUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        container.classList.remove("is-dragging");
+        window.removeEventListener("mousemove", onPointerMove);
+        window.removeEventListener("mouseup", onPointerUp);
+        window.removeEventListener("touchmove", onPointerMove);
+        window.removeEventListener("touchend", onPointerUp);
+
+        const currentH = Math.round(container.getBoundingClientRect().height);
+        const next = loadPrefs();
+        next.heightPx = currentH;
+        savePrefs(next);
+      };
+
+      const onPointerDown = (e) => {
+        dragging = true;
+        startY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        startHeight = Math.round(container.getBoundingClientRect().height);
+        container.classList.add("is-dragging");
+        window.addEventListener("mousemove", onPointerMove, { passive: false });
+        window.addEventListener("mouseup", onPointerUp);
+        window.addEventListener("touchmove", onPointerMove, { passive: false });
+        window.addEventListener("touchend", onPointerUp);
+      };
+
+      handle.addEventListener("mousedown", onPointerDown);
+      handle.addEventListener("touchstart", onPointerDown, { passive: true });
+    }
+  }
+
+  function syncActiveButtons(toolbar, prefs) {
+    const buttons = toolbar.querySelectorAll("[data-preset]");
+    buttons.forEach((btn) => {
+      const p = btn.getAttribute("data-preset");
+      let active = false;
+      if (p === "wide") active = Boolean(prefs.wide);
+      else if (p === "normal") active = !prefs.heightPx;
+      else if (p === "compact") active = prefs.heightPx === 340;
+      else if (p === "tall") active = typeof prefs.heightPx === "number" && prefs.heightPx >= Math.round(window.innerHeight * 0.72);
+      btn.classList.toggle("is-active", active);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupResizeControls);
+  } else {
+    setupResizeControls();
+  }
+})();
+/* === CHAT-RESIZE-JS END === */
