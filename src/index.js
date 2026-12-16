@@ -1,5 +1,5 @@
 /* === WORKER-COMMUNITY-GUARD START === */
-function normalizeInput(rawText) {
+function normalizeWorkerText(rawText) {
   const leet = String(rawText || "")
     .toLowerCase()
     .replace(/0/g, "o")
@@ -16,34 +16,18 @@ function normalizeInput(rawText) {
     .trim();
   return { compact, collapsed: compact.replace(/\s+/g, "") };
 }
-function classifyViolation(rawText) {
-  const raw = String(rawText || "").trim();
-  if (!raw) return null;
-  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
 
-  const { compact, collapsed } = normalizeInput(raw);
-  const hasMatch = (re) => re.test(compact) || re.test(collapsed);
+function inspectPayloadForCommunityGuard(text) {
+  const value = String(text || "");
+  if (!value.trim()) return null;
+  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(value)) return null;
 
-  const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
-  if (hasMatch(breachRe)) {
-    return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
+  const { compact, collapsed } = normalizeWorkerText(value);
+  const pattern = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|kontol|memek|jembut|ngentot|entot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|bokep|penis|vagina|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i;
+
+  if (pattern.test(compact) || pattern.test(collapsed)) {
+    return "Catatan ramah: sepertinya ada kata kotor atau kurang senonoh di pesan tadi. Yuk pakai bahasa yang lebih santai dan nyaman agar obrolan tetap seru!";
   }
-
-  const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
-  if (hasMatch(sexualViolenceRe)) {
-    return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
-  }
-
-  const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
-  if (hasMatch(pornoRe)) {
-    return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
-  }
-
-  const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
-  if (hasMatch(profanityRe)) {
-    return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
-  }
-
   return null;
 }
 
@@ -61,7 +45,7 @@ async function checkRequestCommunityGuard(request) {
     };
     walk(data);
     for (const item of collected) {
-      const warning = classifyViolation(item);
+      const warning = inspectPayloadForCommunityGuard(item);
       if (warning) return warning;
     }
   } catch (_) {}
