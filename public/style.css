@@ -1349,3 +1349,100 @@ nav .neltzy-ai-accent,
   overflow-y: auto !important;
 }
 /* === MESSAGE-SCROLL-EXTEND END === */
+/* === SAFE-CHAT-RESIZE-START === */
+.neiltzy-safe-scroll-box {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 360px;
+  max-height: 1500px;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  transition: height 0.12s ease;
+}
+
+.neiltzy-safe-scroll-box.is-resizing {
+  transition: none !important;
+  user-select: none;
+}
+
+.neiltzy-safe-resize-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  margin: 4px 0;
+  border-radius: 2px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.neiltzy-safe-resize-btns {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.neiltzy-safe-resize-btn {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.neiltzy-safe-resize-btn.is-active,
+.neiltzy-safe-resize-btn:hover {
+  border-color: #34d399;
+  background: rgba(16, 185, 129, 0.22);
+  color: #ecfdf5;
+}
+
+.neiltzy-safe-drag-handle {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 10px;
+  margin: 3px 0 6px;
+  border-radius: 2px;
+  cursor: ns-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.neiltzy-safe-drag-handle::after {
+  content: "";
+  width: 28px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(148, 163, 184, 0.55);
+}
+
+.neiltzy-safe-drag-handle:hover,
+.neiltzy-safe-drag-handle:active {
+  border-color: rgba(52, 211, 153, 0.7);
+  background: rgba(16, 185, 129, 0.12);
+}
+/* === SAFE-CHAT-RESIZE-END === */
