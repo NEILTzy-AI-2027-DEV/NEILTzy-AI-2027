@@ -1009,32 +1009,52 @@ html, body {
 }
 /* === FOOTER-FRAMELESS-LOGO END === */
 
-/* === FOOTER-URL-LOGOS START === */
+/* === FOOTER-BADGE-CLEAN START === */
 .neltzy-badge-row {
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
   flex-wrap: wrap !important;
-  gap: 10px !important;
+  gap: 8px !important;
 }
 
-.neltzy-platform-chip {
+.neltzy-custom-logo-badge {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
-  gap: 7px !important;
-  padding: 6px 11px !important;
-  border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.72) !important;
-  border: 1px solid rgba(148, 163, 184, 0.24) !important;
-  color: #e2e8f0 !important;
-  font-size: 0.84rem !important;
-  font-weight: 600 !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
 }
 
-.neltzy-url-logo-img {
+.neltzy-custom-logo-badge img,
+#neltzyCustomMarkImg {
   display: block !important;
-  width: 18px !important;
+  width: auto !important;
   height: 18px !important;
+  max-width: 56px !important;
+  object-fit: contain !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.neltzy-ai-url-icon {
+  display: block !important;
+  width: 17px !important;
+  height: 17px !important;
   object-fit: contain !important;
   border: none !important;
   outline: none !important;
@@ -1045,4 +1065,4 @@ html, body {
   margin: 0 !important;
   flex-shrink: 0 !important;
 }
-/* === FOOTER-URL-LOGOS END === */
+/* === FOOTER-BADGE-CLEAN END === */

@@ -444,50 +444,42 @@ chatForm.addEventListener('submit', async (e) => {
       </div>
 
       <div class="neltzy-badge-row" aria-label="Logo dan platform">
-        <div class="neltzy-custom-logo-badge" title="Logo NEILTzy">
+        <div class="neltzy-custom-logo-badge" title="NEILTzy">
           <img
             id="neltzyCustomMarkImg"
-            src="/images/neltzy-mark.png"
-            alt="Logo NEILTzy"
+            src="/images/20250915_165244.png"
+            alt=""
             onload="const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='none';"
-            onerror="this.style.display='none';const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='inline-flex';"
+            onerror="this.remove();const fb=document.getElementById('neltzyMarkFallback');if(fb)fb.style.display='inline-flex';"
           />
           <span id="neltzyMarkFallback" style="display:inline-flex;align-items:center;" aria-hidden="true">
-            <svg width="36" height="30" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" fill="none">
+            <svg width="18" height="18" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid meet" fill="none">
               <polygon points="18,12 34,12 34,42 78,12 96,12 46,48 96,88 78,88 34,56 34,88 18,88" fill="#ffffff"/>
-              <polygon points="40,24 64,46 40,68 40,56 51,46 40,36" fill="#000000"/>
+              <polygon points="40,24 64,46 40,68 40,56 51,46 40,36" fill="#34d399"/>
             </svg>
           </span>
         </div>
         <div class="neltzy-platform-chip" title="Google">
-          <img
-            class="neltzy-url-logo-img"
-            src="https://www.gstatic.com/images/branding/product/1x/googleg_48dp.png"
-            alt="Google"
-            loading="lazy"
-            referrerpolicy="no-referrer"
-            onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
-          />
-          <span style="display:none;align-items:center;" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
-          </span>
+          <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
           <span>Google</span>
         </div>
         <div class="neltzy-platform-chip" title="AI Platform">
           <img
-            class="neltzy-url-logo-img"
-            src="https://www.gstatic.com/images/branding/product/2x/vertex_ai_48dp.png"
-            alt="AI Platform"
+            class="neltzy-ai-url-icon"
+            src="https://www.gstatic.com/images/branding/product/2x/gemini_48dp.png"
+            alt=""
             loading="lazy"
             referrerpolicy="no-referrer"
-            onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
+            onerror="this.remove();if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
           />
           <span style="display:none;align-items:center;" aria-hidden="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.1"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
           </span>
           <span>AI Platform</span>
         </div>
       </div>
+
+      
 
       <div class="neltzy-feedback-box">
         <div class="neltzy-feedback-header">
