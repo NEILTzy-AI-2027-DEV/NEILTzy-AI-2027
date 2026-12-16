@@ -1127,24 +1127,29 @@ nav .neltzy-ai-accent,
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  border-radius: 18px;
 }
 
 .hero img,
 .hero > .hero-bg {
-  filter: contrast(1.1) saturate(1.24) brightness(1.04);
-  -webkit-filter: contrast(1.1) saturate(1.24) brightness(1.04);
+  filter: contrast(1.14) saturate(1.28) brightness(1.05);
+  -webkit-filter: contrast(1.14) saturate(1.28) brightness(1.05);
   image-rendering: -webkit-optimize-contrast;
-  transform: translateZ(0);
+  image-rendering: crisp-edges;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 
-/* Vignette tipis di tepi luar agar bagian tengah & detail tetap tajam dan hidup */
+/* Kedalaman tepi modern 4K tanpa menutupi detail tengah */
 .hero::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  box-shadow: inset 0 0 48px rgba(2, 6, 23, 0.36);
+  box-shadow:
+    inset 0 0 56px rgba(2, 6, 23, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .hero > * {
