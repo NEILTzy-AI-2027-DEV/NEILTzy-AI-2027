@@ -469,14 +469,12 @@ chatForm.addEventListener('submit', async (e) => {
         </div>
       </div>
 
-      <div class="neltzy-feedback-box">
-        <div class="neltzy-feedback-header">
-          <p class="neltzy-feedback-label">Berikan Kritik &amp; Saran Kalian 👉</p>
-          <button type="button" class="neltzy-gmail-right-btn" id="neltzyToggleGmailBtn">
-            <span>✉</span>
-            <span>Daftarkan Gmail</span>
-          </button>
-        </div>
+      <div class="neltzy-info-box">
+        <p class="neltzy-info-text">Untuk info lebih lanjut</p>
+        <button type="button" class="neltzy-gmail-btn" id="neltzyOpenGmailBtn">
+          <span>✉</span>
+          <span>Daftarkan Gmail</span>
+        </button>
         <form id="neltzyGmailForm" hidden>
           <input
             type="email"
@@ -485,16 +483,16 @@ chatForm.addEventListener('submit', async (e) => {
             placeholder="nama@gmail.com"
             required
           />
-          <button type="submit" class="neltzy-gmail-submit">Kirim</button>
+          <button type="submit" class="neltzy-gmail-submit">Simpan</button>
         </form>
-        <div id="neltzyGmailStatus" hidden style="font-size:0.86rem;color:#34d399;text-align:left;"></div>
+        <div id="neltzyGmailStatus" hidden style="font-size:0.82rem;color:#6ee7b7;text-align:left;"></div>
       </div>
     </div>
 
     <div class="neltzy-footer-col" id="neltzyFooterRight">
-      <div class="neltzy-right-slot-label">Iklan & Kerja Sama Developer</div>
+      <div class="neltzy-right-slot-label">Iklan &amp; Kerja Sama Developer</div>
       <div class="neltzy-right-slot-empty" id="neltzyRightSlotContent">
-        Slot khusus iklan & kerja sama antar-developer.
+        Slot khusus iklan &amp; kerja sama antar-developer.
       </div>
     </div>
   `;
@@ -502,13 +500,13 @@ chatForm.addEventListener('submit', async (e) => {
   bottomLayer.appendChild(footer);
   document.body.appendChild(bottomLayer);
 
-  const toggleBtn = document.getElementById("neltzyToggleGmailBtn");
+  const openBtn = document.getElementById("neltzyOpenGmailBtn");
   const formEl = document.getElementById("neltzyGmailForm");
   const inputEl = document.getElementById("neltzyGmailInput");
   const statusEl = document.getElementById("neltzyGmailStatus");
 
-  if (toggleBtn && formEl && inputEl) {
-    toggleBtn.addEventListener("click", () => {
+  if (openBtn && formEl && inputEl) {
+    openBtn.addEventListener("click", () => {
       formEl.hidden = !formEl.hidden;
       if (!formEl.hidden) inputEl.focus();
     });
@@ -520,16 +518,11 @@ chatForm.addEventListener('submit', async (e) => {
       const email = String(inputEl.value || "").trim();
       if (!email) return;
       try {
-        localStorage.setItem("neltzy_feedback_gmail", email);
+        localStorage.setItem("neltzy_registered_gmail", email);
       } catch (_) {}
-      statusEl.textContent = "Terima kasih! Gmail tercatat: " + email;
+      statusEl.textContent = "Gmail terdaftar: " + email;
       statusEl.hidden = false;
       formEl.hidden = true;
-      inputEl.value = "";
-    });
-  } catch (_) {}
-      statusEl.textContent = "Terima kasih! Gmail tercatat: " + email;
-      formEl.classList.remove("active");
       inputEl.value = "";
     });
   }
