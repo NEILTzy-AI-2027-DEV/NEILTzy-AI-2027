@@ -1,4 +1,4 @@
-import { handleCors } from "./middleware/cors.js";
+import { handleCors, addCorsHeaders } from "./middleware/cors.js";
 import { requireUser } from "./middleware/auth-guard.js";
 import { securityHeaders } from "./middleware/security.js";
 
@@ -8,8 +8,9 @@ import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
 
-function secure(response) {
-  return securityHeaders(response);
+function secure(response, request) {
+  const corsResponse = addCorsHeaders(response, request);
+  return securityHeaders(corsResponse);
 }
 
 const app = {
@@ -18,7 +19,7 @@ const app = {
       const corsResponse = handleCors(request);
 
       if (corsResponse) {
-        return secure(corsResponse);
+        return secure(corsResponse, request);
       }
 
       const url = new URL(request.url);
@@ -80,7 +81,7 @@ const app = {
         );
       }
 
-      return secure(response);
+      return secure(response, request);
 
     } catch (error) {
       console.error("NEILTzy Worker Error:", error);
@@ -93,7 +94,8 @@ const app = {
             platform: "NEILTzy AI 2027"
           },
           { status: 500 }
-        )
+        ),
+        request
       );
     }
   }
