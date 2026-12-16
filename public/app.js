@@ -923,3 +923,66 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === PROMO-SLIDER-JS END === */
+/* === CHAT-RESIZE-JS START === */
+(function initChatResizeControls() {
+  function mountControls() {
+    if (document.getElementById("chatResizeToolbar")) return;
+    const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
+    if (!messagesEl || !messagesEl.parentNode) return;
+
+    const toolbar = document.createElement("div");
+    toolbar.id = "chatResizeToolbar";
+    toolbar.className = "chat-resize-toolbar";
+
+    const btnNormal = document.createElement("button");
+    btnNormal.type = "button";
+    btnNormal.className = "chat-resize-btn is-active";
+    btnNormal.textContent = "Normal";
+
+    const btnExpand = document.createElement("button");
+    btnExpand.type = "button";
+    btnExpand.className = "chat-resize-btn";
+    btnExpand.textContent = "Perluas";
+
+    const btnFull = document.createElement("button");
+    btnFull.type = "button";
+    btnFull.className = "chat-resize-btn";
+    btnFull.textContent = "Layar Luas";
+
+    function setMode(mode) {
+      document.body.classList.remove("chat-expanded", "chat-fullscreen");
+      [btnNormal, btnExpand, btnFull].forEach((b) => b.classList.remove("is-active"));
+      if (mode === "expand") {
+        document.body.classList.add("chat-expanded");
+        btnExpand.classList.add("is-active");
+      } else if (mode === "full") {
+        document.body.classList.add("chat-fullscreen");
+        btnFull.classList.add("is-active");
+        messagesEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        btnNormal.classList.add("is-active");
+      }
+      localStorage.setItem("neiltzy_chat_size", mode);
+    }
+
+    btnNormal.addEventListener("click", () => setMode("normal"));
+    btnExpand.addEventListener("click", () => setMode("expand"));
+    btnFull.addEventListener("click", () => setMode("full"));
+
+    toolbar.appendChild(btnNormal);
+    toolbar.appendChild(btnExpand);
+    toolbar.appendChild(btnFull);
+
+    messagesEl.parentNode.insertBefore(toolbar, messagesEl);
+
+    const saved = localStorage.getItem("neiltzy_chat_size");
+    if (saved === "expand" || saved === "full") setMode(saved);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountControls);
+  } else {
+    mountControls();
+  }
+})();
+/* === CHAT-RESIZE-JS END === */

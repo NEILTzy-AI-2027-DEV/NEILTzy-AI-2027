@@ -1244,3 +1244,54 @@ nav .neltzy-ai-accent,
   }
 }
 /* === HERO-COLOR-GRADING END === */
+/* === CHAT-RESIZE-STYLE START === */
+#messages,
+.messages {
+  min-height: 220px;
+  max-height: 46vh;
+  overflow-y: auto !important;
+  resize: vertical;
+  scroll-behavior: smooth;
+  transition: max-height 0.25s ease, height 0.25s ease;
+}
+
+body.chat-expanded #messages,
+body.chat-expanded .messages {
+  max-height: 76vh !important;
+  min-height: 60vh !important;
+}
+
+body.chat-fullscreen #messages,
+body.chat-fullscreen .messages {
+  max-height: 80vh !important;
+  min-height: 74vh !important;
+}
+
+.chat-resize-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  flex-wrap: wrap;
+}
+
+.chat-resize-btn {
+  appearance: none;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: rgba(15, 23, 42, 0.85);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.chat-resize-btn:hover,
+.chat-resize-btn.is-active {
+  background: rgba(52, 211, 153, 0.2);
+  border-color: #34d399;
+  color: #ecfdf5;
+}
+/* === CHAT-RESIZE-STYLE END === */
