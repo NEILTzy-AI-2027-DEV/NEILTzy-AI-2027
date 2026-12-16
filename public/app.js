@@ -990,8 +990,10 @@ chatForm.addEventListener('submit', async (e) => {
 (function initGuestQuotaFlow() {
   const GUEST_MSG_LIMIT = 10;
   const GUEST_SESSION_LIMIT = 3;
+  const LOGGED_IN_MAX_SESSIONS = 15;
   const LOGGED_IN_SESSION_CHAR_LIMIT = 150000;
   const GUEST_STORAGE_KEY = "neiltzy_guest_ephemeral_state";
+  const USER_SESSIONS_KEY = "neiltzy_user_sessions_list";
 
   function isLoggedIn() {
     return Boolean(
@@ -1069,7 +1071,7 @@ chatForm.addEventListener('submit', async (e) => {
       customTitle || "Kelonggaran Mode Tamu Habis";
     backdrop.querySelector("#guestModalDesc").textContent =
       customMessage ||
-      "Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota 150.000 karakter per sesi.";
+      "Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota 150.000 karakter per sesi (maksimal 15 sesi).";
     backdrop.classList.add("is-open");
   }
 
@@ -1112,6 +1114,26 @@ chatForm.addEventListener('submit', async (e) => {
     return (input.value || "").trim().length;
   }
 
+  function trackAndCheckSessionCap(sessionId) {
+    let sessions = [];
+    try {
+      sessions = JSON.parse(localStorage.getItem(USER_SESSIONS_KEY) || "[]");
+      if (!Array.isArray(sessions)) sessions = [];
+    } catch (_) {
+      sessions = [];
+    }
+    if (!sessions.includes(sessionId)) {
+      if (sessions.length >= LOGGED_IN_MAX_SESSIONS) {
+        return false;
+      }
+      sessions.push(sessionId);
+      try {
+        localStorage.setItem(USER_SESSIONS_KEY, JSON.stringify(sessions));
+      } catch (_) {}
+    }
+    return true;
+  }
+
   function guardSubmit(event) {
     const form = event.currentTarget || document.querySelector("#chatForm, form.chat-form, form");
     if (!isLoggedIn()) {
@@ -1132,6 +1154,18 @@ chatForm.addEventListener('submit', async (e) => {
       window.__NEILTZY_ACTIVE_SESSION__ ||
       localStorage.getItem("neiltzy_active_session") ||
       "default_session";
+
+    if (!trackAndCheckSessionCap(activeSessionId)) {
+      event.preventDefault();
+      event.stopPropagation();
+      alert(
+        "Batas maksimal " +
+          LOGGED_IN_MAX_SESSIONS +
+          " sesi aktif per akun telah tercapai. Hapus atau tutup sesi lama terlebih dahulu."
+      );
+      return;
+    }
+
     const key = "neiltzy_user_session_chars_" + activeSessionId;
     const usedChars = Number(sessionStorage.getItem(key) || "0");
     const nextChars = getCurrentInputLength(form);
