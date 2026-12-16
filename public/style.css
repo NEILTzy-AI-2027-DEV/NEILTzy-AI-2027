@@ -961,3 +961,88 @@ html, body {
   white-space: nowrap !important;
 }
 /* === FOOTER-GMAIL-RIGHT END === */
+
+/* === FOOTER-FRAMELESS-LOGO START === */
+.neltzy-badge-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.neltzy-custom-logo-badge {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+
+.neltzy-custom-logo-badge img#neltzyCustomMarkImg {
+  display: block !important;
+  width: auto !important;
+  height: 36px !important;
+  max-width: 120px !important;
+  object-fit: contain !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#neltzyMarkFallback {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+/* === FOOTER-FRAMELESS-LOGO END === */
+
+/* === FOOTER-URL-LOGOS START === */
+.neltzy-badge-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.neltzy-platform-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 6px 11px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+}
+
+.neltzy-url-logo-img {
+  display: block !important;
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+/* === FOOTER-URL-LOGOS END === */
