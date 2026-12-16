@@ -1122,3 +1122,33 @@ nav .neltzy-ai-accent,
     height: 240px;
   }
 }
+/* === HERO-COLOR-GRADING START === */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero img,
+.hero > .hero-bg {
+  filter: contrast(1.1) saturate(1.24) brightness(1.04);
+  -webkit-filter: contrast(1.1) saturate(1.24) brightness(1.04);
+  image-rendering: -webkit-optimize-contrast;
+  transform: translateZ(0);
+}
+
+/* Vignette tipis di tepi luar agar bagian tengah & detail tetap tajam dan hidup */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 48px rgba(2, 6, 23, 0.36);
+}
+
+.hero > * {
+  position: relative;
+  z-index: 2;
+}
+/* === HERO-COLOR-GRADING END === */
