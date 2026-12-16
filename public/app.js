@@ -590,6 +590,34 @@ chatForm.addEventListener('submit', async (e) => {
     const anchor = document.querySelector("section.info-grid") || document.getElementById("messages") || document.querySelector("main");
     if (!anchor || !anchor.parentNode) return;
 
+    
+    if (!document.getElementById("neltzySliderMotionStyle")) {
+      const st = document.createElement("style");
+      st.id = "neltzySliderMotionStyle";
+      st.textContent = `
+        @keyframes neltzyKenBurns {
+          0% { transform: scale(1) translate3d(0, 0, 0); }
+          50% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
+          100% { transform: scale(1) translate3d(0, 0, 0); }
+        }
+        @keyframes neltzyGlowPulse {
+          0%, 100% { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(52, 211, 153, 0.16); }
+          50% { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 18px rgba(52, 211, 153, 0.24); }
+        }
+        #neltzyPromoSlider {
+          animation: neltzyGlowPulse 5s ease-in-out infinite;
+        }
+        #neltzyPromoSlider .neltzy-slide-img {
+          will-change: transform;
+          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+        }
+        #neltzyPromoSlider .neltzy-slide-img.is-active {
+          animation: neltzyKenBurns 9s ease-in-out infinite;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+  
     const section = document.createElement("section");
     section.id = "neltzyPromoSlider";
     section.setAttribute("aria-label", "Promo Slider Fitur AI");
@@ -611,6 +639,7 @@ chatForm.addEventListener('submit', async (e) => {
       img.src = item.src;
       img.alt = item.alt;
       img.loading = "lazy";
+      img.className = "neltzy-slide-img";
       img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
       slide.appendChild(img);
       track.appendChild(slide);
@@ -665,11 +694,19 @@ chatForm.addEventListener('submit', async (e) => {
       return dot;
     });
 
+    const slideImgs = Array.from(track.querySelectorAll("img.neltzy-slide-img"));
     function goTo(nextIdx) {
       index = (nextIdx + slides.length) % slides.length;
       track.style.transform = `translateX(-${index * 100}%)`;
       titleEl.textContent = slides[index].title;
       descEl.textContent = slides[index].desc;
+      slideImgs.forEach((im, i) => {
+        if (i === index) im.classList.add("is-active");
+        else {
+          im.classList.remove("is-active");
+          im.style.transform = "";
+        }
+      });
       dots.forEach((d, i) => {
         const active = i === index;
         d.style.width = active ? "20px" : "8px";
