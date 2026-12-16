@@ -1140,14 +1140,19 @@ chatForm.addEventListener('submit', async (e) => {
 /* === GUEST-QUOTA-JS END === */
 /* === CHAT-RESIZE-JS START === */
 (function initChatResizableLayout() {
-  const STORAGE_KEY = "neiltzy_chat_resize_prefs_v1";
+  const STORAGE_KEY = "neiltzy_chat_resize_prefs_v2";
+  const MAX_RESIZE_HEIGHT = 1600;
 
   function findChatContainer() {
+    const banner = document.getElementById("guestQuotaBanner");
+    if (banner && banner.nextElementSibling) {
+      return banner.nextElementSibling;
+    }
     return (
       document.getElementById("chatContainer") ||
-      document.querySelector(".chat-container, .chat-box, .chat-panel, .chat-wrapper, [data-chat-container]") ||
-      (document.getElementById("messages") && document.getElementById("messages").parentElement) ||
-      (document.querySelector(".messages") && document.querySelector(".messages").parentElement)
+      document.getElementById("chatMessages") ||
+      document.getElementById("messages") ||
+      document.querySelector(".chat-messages, .messages, .chat-container, .chat-box, .chat-panel, [data-chat-container]")
     );
   }
 
@@ -1167,13 +1172,20 @@ chatForm.addEventListener('submit', async (e) => {
 
   function applySize(container, prefs) {
     if (!container) return;
-    container.classList.add("neiltzy-chat-resizable");
+    container.classList.add("neiltzy-chat-resizable", "neiltzy-chat-unclipped");
 
-    if (typeof prefs.heightPx === "number" && prefs.heightPx >= 260) {
-      const maxH = Math.round(window.innerHeight * 0.92);
-      container.style.height = Math.min(prefs.heightPx, maxH) + "px";
+    if (prefs.unclipAll) {
+      container.style.height = "auto";
+      container.style.maxHeight = "none";
+      container.style.overflowY = "visible";
+    } else if (typeof prefs.heightPx === "number" && prefs.heightPx >= 260) {
+      container.style.height = Math.min(MAX_RESIZE_HEIGHT, prefs.heightPx) + "px";
+      container.style.maxHeight = "none";
+      container.style.overflowY = "auto";
     } else {
-      container.style.height = "";
+      container.style.height = Math.max(460, Math.round(window.innerHeight * 0.62)) + "px";
+      container.style.maxHeight = "none";
+      container.style.overflowY = "auto";
     }
 
     if (prefs.wide) {
@@ -1181,6 +1193,20 @@ chatForm.addEventListener('submit', async (e) => {
     } else {
       container.classList.remove("is-expanded-width");
     }
+  }
+
+  function syncActiveButtons(toolbar, prefs) {
+    const buttons = toolbar.querySelectorAll("[data-preset]");
+    buttons.forEach((btn) => {
+      const p = btn.getAttribute("data-preset");
+      let active = false;
+      if (p === "wide") active = Boolean(prefs.wide);
+      else if (p === "unclipped") active = Boolean(prefs.unclipAll);
+      else if (p === "normal") active = !prefs.unclipAll && !prefs.heightPx;
+      else if (p === "compact") active = !prefs.unclipAll && prefs.heightPx === 320;
+      else if (p === "tall") active = !prefs.unclipAll && typeof prefs.heightPx === "number" && prefs.heightPx >= Math.round(window.innerHeight * 0.85);
+      btn.classList.toggle("is-active", active);
+    });
   }
 
   function setupResizeControls() {
@@ -1195,11 +1221,12 @@ chatForm.addEventListener('submit', async (e) => {
       toolbar.id = "neiltzyResizeToolbar";
       toolbar.className = "neiltzy-resize-toolbar";
       toolbar.innerHTML = `
-        <span>Ukuran Layar Chat</span>
+        <span>Ukuran &amp; Tinggi Chat</span>
         <div class="neiltzy-resize-actions">
           <button type="button" class="neiltzy-resize-btn" data-preset="compact">Kecil</button>
           <button type="button" class="neiltzy-resize-btn" data-preset="normal">Normal</button>
           <button type="button" class="neiltzy-resize-btn" data-preset="tall">Tinggi</button>
+          <button type="button" class="neiltzy-resize-btn" data-preset="unclipped">Penuh (Lewat Layar)</button>
           <button type="button" class="neiltzy-resize-btn" data-preset="wide">Lebar</button>
         </div>
       `;
@@ -1212,13 +1239,19 @@ chatForm.addEventListener('submit', async (e) => {
         const next = loadPrefs();
 
         if (preset === "compact") {
-          next.heightPx = 340;
+          next.heightPx = 320;
+          next.unclipAll = false;
           next.wide = false;
         } else if (preset === "normal") {
           delete next.heightPx;
+          next.unclipAll = false;
           next.wide = false;
         } else if (preset === "tall") {
-          next.heightPx = Math.round(window.innerHeight * 0.78);
+          next.heightPx = Math.round(window.innerHeight * 0.95);
+          next.unclipAll = false;
+        } else if (preset === "unclipped") {
+          next.unclipAll = !Boolean(next.unclipAll);
+          if (next.unclipAll) delete next.heightPx;
         } else if (preset === "wide") {
           next.wide = !Boolean(next.wide);
         }
@@ -1253,8 +1286,9 @@ chatForm.addEventListener('submit', async (e) => {
         if (!dragging) return;
         const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
         const deltaY = clientY - startY;
-        const maxH = Math.round(window.innerHeight * 0.92);
-        const nextH = Math.max(260, Math.min(maxH, startHeight + deltaY));
+        const nextH = Math.max(260, Math.min(MAX_RESIZE_HEIGHT, startHeight + deltaY));
+        container.style.maxHeight = "none";
+        container.style.overflowY = "auto";
         container.style.height = nextH + "px";
       };
 
@@ -1269,8 +1303,11 @@ chatForm.addEventListener('submit', async (e) => {
 
         const currentH = Math.round(container.getBoundingClientRect().height);
         const next = loadPrefs();
+        next.unclipAll = false;
         next.heightPx = currentH;
         savePrefs(next);
+        const toolbar = document.getElementById("neiltzyResizeToolbar");
+        if (toolbar) syncActiveButtons(toolbar, next);
       };
 
       const onPointerDown = (e) => {
@@ -1289,23 +1326,11 @@ chatForm.addEventListener('submit', async (e) => {
     }
   }
 
-  function syncActiveButtons(toolbar, prefs) {
-    const buttons = toolbar.querySelectorAll("[data-preset]");
-    buttons.forEach((btn) => {
-      const p = btn.getAttribute("data-preset");
-      let active = false;
-      if (p === "wide") active = Boolean(prefs.wide);
-      else if (p === "normal") active = !prefs.heightPx;
-      else if (p === "compact") active = prefs.heightPx === 340;
-      else if (p === "tall") active = typeof prefs.heightPx === "number" && prefs.heightPx >= Math.round(window.innerHeight * 0.72);
-      btn.classList.toggle("is-active", active);
-    });
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", setupResizeControls);
   } else {
     setupResizeControls();
   }
+  setTimeout(setupResizeControls, 400);
 })();
 /* === CHAT-RESIZE-JS END === */
