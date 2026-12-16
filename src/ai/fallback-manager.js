@@ -1,73 +1,87 @@
 
-import { getProvider } from "./provider-registry.js";
+import { getProviderConfig } from "../config.js";
 
-const PROVIDER_ORDER = [
+const PROVIDERS = [
   "gemini",
   "openai",
   "cloudflare"
 ];
 
-export async function runWithFallback({
+export function getFallbackProviders({
+  env,
+  primaryProvider
+}) {
+  const config = getProviderConfig(env);
+
+  return PROVIDERS.filter((provider) => {
+    return (
+      provider !== primaryProvider &&
+      Boolean(config[provider])
+    );
+  });
+}
+
+export async function executeWithFallback({
   message,
   env,
-  preferredProvider,
+  primaryProvider,
+  providerFunctions,
   systemPrompt = ""
 }) {
+  if (!message || typeof message !== "string") {
+    throw new Error("Pesan tidak valid.");
+  }
+
+  const availableProviders = getFallbackProviders({
+    env,
+    primaryProvider
+  });
+
   const order = [
-    preferredProvider,
-    ...PROVIDER_ORDER
-  ].filter(Boolean);
+    primaryProvider,
+    ...availableProviders
+  ];
 
-  const uniqueOrder = [...new Set(order)];
-  const attempts = [];
+  const attempted = [];
 
-  for (const providerName of uniqueOrder) {
-    const provider = getProvider(providerName);
+  for (const provider of order) {
+    const execute = providerFunctions[provider];
 
-    if (!provider) {
-      attempts.push({
-        provider: providerName,
-        status: "unknown_provider"
-      });
-      continue;
-    }
+    if (!execute) continue;
+
+    attempted.push(provider);
 
     try {
-      const result = await provider.generate({
+      const response = await execute({
         message,
         env,
         systemPrompt
       });
 
-      if (
-        typeof result !== "string" ||
-        !result.trim()
-      ) {
-        throw new Error("Provider returned an empty response.");
+      if (!response) {
+        throw new Error("Respons kosong.");
       }
 
       return {
         success: true,
-        authority: "NEILTzy Core",
-        provider: providerName,
-        response: result,
-        attempts
+        provider,
+        response,
+        attempted
       };
 
     } catch (error) {
       console.error(
-        `Provider ${providerName} failed:`,
-        error.message
+        `Provider ${provider} gagal:`,
+        error
       );
-
-      attempts.push({
-        provider: providerName,
-        status: "failed"
-      });
     }
   }
 
-  throw new Error(
-    "Semua AI Provider gagal memproses permintaan."
-  );
+  return {
+    success: false,
+    provider: null,
+    response: null,
+    attempted,
+    error: "Semua AI provider yang tersedia gagal."
+  };
 }
