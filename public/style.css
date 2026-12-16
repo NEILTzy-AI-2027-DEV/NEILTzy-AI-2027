@@ -1446,3 +1446,36 @@ nav .neltzy-ai-accent,
   background: rgba(16, 185, 129, 0.12);
 }
 /* === SAFE-CHAT-RESIZE-END === */
+/* === HERO-BG-SHARP-START === */
+.neiltzy-hero-sharp-bg {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.neiltzy-hero-sharp-bg img,
+.neiltzy-hero-sharp-bg canvas,
+.neiltzy-hero-sharp-bg .hero-bg,
+.neiltzy-hero-sharp-bg .banner-bg {
+  filter: contrast(1.16) saturate(1.22) brightness(0.94) !important;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+  transform: scale(1.01);
+}
+
+.neiltzy-hero-sharp-bg::after {
+  content: "";
+  position: inset(0);
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(2, 6, 23, 0.14) 0%, rgba(2, 6, 23, 0.62) 100%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.18) 0%, rgba(2, 6, 23, 0.52) 100%);
+}
+
+.neiltzy-hero-sharp-bg > * {
+  position: relative;
+  z-index: 1;
+}
+/* === HERO-BG-SHARP-END === */

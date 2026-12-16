@@ -1162,3 +1162,53 @@ chatForm.addEventListener('submit', async (e) => {
   setTimeout(applyScrollExtension, 500);
 })();
 /* === MESSAGE-SCROLL-EXTEND-JS END === */
+/* === HERO-BG-SHARP-JS-START === */
+(function applyHeroBackgroundSharpness() {
+  function enhanceHero() {
+    const headings = Array.from(document.querySelectorAll("h1, h2, .hero-title, .workspace-title"));
+    const targetHeading = headings.find((el) =>
+      /NEILTzy AI|Calculates*&s*Coding|Workspace/i.test(el.textContent || "")
+    );
+
+    let box = null;
+    if (targetHeading) {
+      let cur = targetHeading.parentElement;
+      for (let i = 0; i < 4 && cur && cur !== document.body; i++) {
+        const hasMedia = cur.querySelector("img, canvas, svg, video");
+        const rect = cur.getBoundingClientRect();
+        if (hasMedia && rect.height >= 120 && rect.height <= 650) {
+          box = cur;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+    }
+
+    if (!box) {
+      box = document.querySelector(".hero, .hero-banner, .workspace-hero, [data-hero]");
+    }
+
+    if (box) {
+      box.classList.add("neiltzy-hero-sharp-bg");
+      const customBgUrl = window.__NEILTZY_HERO_BG_URL__ || localStorage.getItem("neiltzy_hero_bg_url");
+      if (customBgUrl) {
+        const bgImg = box.querySelector("img");
+        if (bgImg) {
+          bgImg.src = customBgUrl;
+        } else {
+          box.style.backgroundImage = `url("${customBgUrl}")`;
+          box.style.backgroundSize = "cover";
+          box.style.backgroundPosition = "center";
+        }
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", enhanceHero);
+  } else {
+    enhanceHero();
+  }
+  setTimeout(enhanceHero, 400);
+})();
+/* === HERO-BG-SHARP-JS-END === */
