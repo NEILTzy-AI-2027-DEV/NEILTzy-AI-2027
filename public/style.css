@@ -845,6 +845,11 @@ html, body {
 /* === FOOTER-BOTTOM-LAYER END === */
 
 /* === FOOTER-GMAIL-RIGHT START === */
+.neltzy-footer-col {
+  align-items: flex-start !important;
+  text-align: left !important;
+}
+
 .neltzy-feedback-box,
 .neltzy-feedback-box * {
   box-sizing: border-box;
@@ -856,37 +861,44 @@ html, body {
   width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
   gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
 }
 
 .neltzy-feedback-header {
   width: 100%;
   display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  justify-content: flex-start;
   flex-wrap: wrap;
+  gap: 8px;
 }
 
 .neltzy-feedback-label {
   margin: 0;
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: #cbd5e1;
-  text-align: center;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #e2e8f0;
+  text-align: left;
   overflow-wrap: anywhere;
 }
 
 .neltzy-gmail-right-btn {
-  padding: 7px 12px;
-  border-radius: 9px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 8px;
   border: 1px solid rgba(96, 165, 250, 0.55);
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -895,21 +907,22 @@ html, body {
   gap: 6px;
   flex-shrink: 0;
   white-space: nowrap;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32);
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
 
 .neltzy-gmail-right-btn:hover {
   transform: translateY(-1px);
-  background: #2563eb;
+  filter: brightness(1.08);
 }
 
 .neltzy-gmail-row {
   display: none;
   width: 100%;
-  align-items: stretch;
-  justify-content: center;
+  max-width: 300px;
+  align-items: center;
+  justify-content: flex-start;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 .neltzy-gmail-row.active {
@@ -917,32 +930,48 @@ html, body {
 }
 
 .neltzy-gmail-input {
-  flex: 1 1 160px;
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
   padding: 8px 11px;
-  border-radius: 9px;
-  border: 1px solid rgba(148, 163, 184, 0.36);
-  background: rgba(5, 10, 20, 0.92);
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  background: rgba(5, 10, 20, 0.94);
   color: #f8fafc;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   outline: none;
 }
 
 .neltzy-gmail-input:focus {
   border-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.18);
 }
 
 .neltzy-gmail-submit {
   padding: 8px 13px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid rgba(52, 211, 153, 0.55);
   background: linear-gradient(135deg, #059669 0%, #047857 100%);
   color: #ecfdf5;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.neltzy-right-slot-label {
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.neltzy-right-slot-empty {
+  width: 100%;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding: 14px;
 }
 /* === FOOTER-GMAIL-RIGHT END === */

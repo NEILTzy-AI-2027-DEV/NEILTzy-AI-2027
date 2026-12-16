@@ -472,19 +472,22 @@ chatForm.addEventListener('submit', async (e) => {
       <div class="neltzy-feedback-box">
         <div class="neltzy-feedback-header">
           <p class="neltzy-feedback-label">Berikan Kritik &amp; Saran Kalian 👉</p>
-          <button type="button" class="neltzy-gmail-right-btn" id="neltzyToggleGmailBtn" aria-label="Gmail"><span>✉</span><span>Daftarkan Gmail</span></button>
+          <button type="button" class="neltzy-gmail-right-btn" id="neltzyToggleGmailBtn">
+            <span>✉</span>
+            <span>Daftarkan Gmail</span>
+          </button>
         </div>
         <form class="neltzy-gmail-row" id="neltzyGmailForm">
           <input
             type="email"
             class="neltzy-gmail-input"
             id="neltzyGmailInput"
-            placeholder="Masukkan alamat Gmail kamu..."
+            placeholder="nama@gmail.com"
             required
           />
           <button type="submit" class="neltzy-gmail-submit">Kirim</button>
         </form>
-        <div id="neltzyGmailStatus" style="font-size:0.8rem;color:#34d399;"></div>
+        <div id="neltzyGmailStatus" style="font-size:0.86rem;color:#34d399;text-align:left;"></div>
       </div>
     </div>
 
