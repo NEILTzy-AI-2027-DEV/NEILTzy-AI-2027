@@ -1,57 +1,68 @@
 
-const MAX_RESPONSE_LENGTH = 30000;
+import { orchestrate } from "../core/orchestrator.js";
+import { executeWithFallback } from "./fallback-manager.js";
+import { validateProviderResult } from "../core/response-validator.js";
 
-export function validateAIResponse(response) {
-  if (typeof response !== "string") {
-    return {
-      valid: false,
-      reason: "invalid_response_type"
-    };
+import { generateGemini } from "./gemini.js";
+import { generateOpenAI } from "./openai.js";
+import { generateCloudflare } from "./cloudflare.js";
+
+const PROVIDERS = {
+  gemini: generateGemini,
+  openai: generateOpenAI,
+  cloudflare: generateCloudflare
+};
+
+export async function runAI({
+  message,
+  env,
+  preferredProvider,
+  systemPrompt = ""
+}) {
+  if (typeof message !== "string" || !message.trim()) {
+    throw new Error("Pesan tidak valid.");
   }
 
-  const normalized = response.trim();
+  const decision = await orchestrate({
+    message,
+    env,
+    preferredProvider
+  });
 
-  if (!normalized) {
-    return {
-      valid: false,
-      reason: "empty_response"
-    };
+  const execution = await executeWithFallback({
+    message,
+    env,
+    primaryProvider: decision.provider,
+    providerFunctions: PROVIDERS,
+    systemPrompt
+  });
+
+  if (!execution.success) {
+    throw new Error(
+      execution.error || "Semua AI provider gagal."
+    );
   }
 
-  if (normalized.length > MAX_RESPONSE_LENGTH) {
-    return {
-      valid: false,
-      reason: "response_too_long"
-    };
-  }
-
-  return {
-    valid: true,
-    response: normalized,
-    length: normalized.length
-  };
-}
-
-export function validateProviderResult(result) {
-  if (!result || typeof result !== "object") {
-    return {
-      valid: false,
-      reason: "invalid_provider_result"
-    };
-  }
-
-  const validation = validateAIResponse(
-    result.response
-  );
+  const validation = validateProviderResult(execution);
 
   if (!validation.valid) {
-    return validation;
+    throw new Error(
+      `Respons AI tidak valid: ${validation.reason}`
+    );
   }
 
   return {
-    valid: true,
-    provider: result.provider || "unknown",
+    success: true,
+    platform: "NEILTzy AI 2027",
+    authority: "NEILTzy Core",
+    task: decision.task,
+    provider: validation.provider,
+    attemptedProviders: execution.attempted,
     response: validation.response,
-    length: validation.length
+    validation: {
+      valid: true,
+      length: validation.length
+    },
+    status: "completed"
   };
 }
