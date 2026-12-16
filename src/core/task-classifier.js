@@ -1,41 +1,32 @@
 
 const TASK_PATTERNS = {
   coding: [
-    "code",
-    "coding",
-    "program",
-    "javascript",
-    "python",
-    "html",
-    "css",
-    "debug",
-    "error"
+    "code", "kode", "coding", "program",
+    "javascript", "python", "html", "css",
+    "debug", "error", "bug", "api"
   ],
 
   research: [
-    "research",
-    "analisis",
-    "analysis",
-    "cari informasi",
-    "bandingkan",
-    "riset"
+    "research", "analisis", "analysis",
+    "cari informasi", "bandingkan",
+    "riset", "evaluasi", "penelitian"
   ],
 
   creative: [
-    "buat gambar",
-    "desain",
-    "thumbnail",
-    "cerita",
-    "animasi",
-    "video",
-    "prompt"
+    "buat gambar", "desain", "thumbnail",
+    "cerita", "animasi", "video",
+    "prompt", "ilustrasi"
   ],
 
   conversation: [
-    "halo",
-    "hai",
-    "hello",
-    "apa kabar"
+    "halo", "hai", "hello",
+    "apa kabar", "terima kasih"
+  ],
+
+  reasoning: [
+    "mengapa", "kenapa", "bagaimana",
+    "jelaskan", "hitung", "pecahkan masalah",
+    "strategi", "keputusan"
   ]
 };
 
@@ -46,27 +37,37 @@ export function classifyTask(message) {
   ) {
     return {
       type: "unknown",
-      confidence: 0
+      category: "unknown",
+      confidence: 0,
+      complexity: "unknown"
     };
   }
 
   const normalized = message.toLowerCase();
 
-  for (const [type, keywords] of Object.entries(TASK_PATTERNS)) {
+  for (const [category, keywords] of Object.entries(TASK_PATTERNS)) {
     const matched = keywords.some(keyword =>
       normalized.includes(keyword)
     );
 
     if (matched) {
       return {
-        type,
-        confidence: 0.75
+        type: category,
+        category,
+        confidence: 0.75,
+        complexity:
+          message.length > 1500 ? "high" :
+          message.length > 500 ? "medium" : "normal"
       };
     }
   }
 
   return {
     type: "general",
-    confidence: 0.5
+    category: "general",
+    confidence: 0.5,
+    complexity:
+      message.length > 1500 ? "high" :
+      message.length > 500 ? "medium" : "normal"
   };
 }
