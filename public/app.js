@@ -1212,3 +1212,72 @@ chatForm.addEventListener('submit', async (e) => {
   setTimeout(enhanceHero, 400);
 })();
 /* === HERO-BG-SHARP-JS-END === */
+
+(() => {
+  const DEFAULT_TOP_IMG = "/images/hero.jpg";
+  const TOP_IMG_STORAGE_KEY = "neiltzy_top_hero_img_url";
+  // Atur posisi & skala di sini (misal: "center top", "center 20%", "50% 30%")
+  const TOP_IMG_POS = "center top";
+  const TOP_IMG_SCALE = 1;
+
+  function getHeroBox() {
+    return (
+      document.querySelector(".neiltzy-hero-sharp-bg, .hero, .hero-banner, .workspace-hero, [data-hero]") ||
+      document.querySelector("main > section, main > div")
+    );
+  }
+
+  function getTopVisualTarget(box) {
+    if (!box) return null;
+    const img = box.querySelector("img");
+    if (img) return img;
+    const kids = Array.from(box.children).filter(
+      (el) => el.id !== "neiltzy-top-img-btn" && el.type !== "file"
+    );
+    return kids[0] || box;
+  }
+
+  function applyTopHeroImage(url, saveToStorage = false) {
+    if (!url) return;
+    const box = getHeroBox();
+    const target = getTopVisualTarget(box);
+    if (!box || !target) return;
+
+    window.__NEILTZY_TOP_HERO_IMG_URL__ = url;
+    if (saveToStorage) {
+      try {
+        localStorage.setItem(TOP_IMG_STORAGE_KEY, url);
+      } catch (e) {
+        console.warn("Gagal menyimpan gambar ke localStorage:", e);
+      }
+    }
+
+    if (target.tagName === "IMG") {
+      target.src = url;
+      target.style.width = "100%";
+      target.style.objectFit = "cover";
+      target.style.objectPosition = TOP_IMG_POS;
+      target.style.transform = `scale(${TOP_IMG_SCALE})`;
+    } else {
+      target.style.backgroundImage = `url("${url}")`;
+      target.style.backgroundSize = TOP_IMG_SCALE === 1 ? "cover" : `${TOP_IMG_SCALE * 100}% auto`;
+      target.style.backgroundRepeat = "no-repeat";
+      target.style.backgroundPosition = TOP_IMG_POS;
+    }
+  }
+
+  function initTopHeroImage() {
+    const chosen =
+      window.__NEILTZY_TOP_HERO_IMG_URL__ ||
+      localStorage.getItem(TOP_IMG_STORAGE_KEY) ||
+      DEFAULT_TOP_IMG;
+    applyTopHeroImage(chosen, false);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTopHeroImage);
+  } else {
+    initTopHeroImage();
+  }
+  setTimeout(initTopHeroImage, 500);
+})();
