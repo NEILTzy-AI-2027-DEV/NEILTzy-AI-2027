@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="NEILTzy AI - Personal Intelligence Platform">
+  <title>NEILTzy AI 2027</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+  <div class="app">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div>
+          <h2>NEILTzy</h2>
+          <span>AI PLATFORM 2027</span>
+        </div>
+      </div>
+
+      <button class="new-chat" id="newChat">
+        + New Conversation
+      </button>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav>
+        <button class="nav-item active" id="chatNav">Chat</button>
+        <button class="nav-item" id="memoryNav">Memory</button>
+        <button class="nav-item" id="settingsNav">Settings</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <span>NEILTzy Core</span>
+        <span class="online">Online</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menuToggle" aria-label="Toggle menu">☰</button>
+        <div class="top-title">NEILTzy Intelligence</div>
+        <div class="user-area" id="userArea">
+          <button id="loginButton">Login</button>
+        </div>
+      </header>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">N</div>
+          <p class="eyebrow">PERSONAL INTELLIGENCE</p>
+          <h1>Welcome to <span>NEILTzy</span></h1>
+          <p class="subtitle">
+            Your central AI intelligence platform.
+            One identity, multiple AI engines.
+          </p>
+
+          <div class="suggestions">
+            <button data-prompt="Bantu saya merencanakan proyek.">
+              Plan a project
+            </button>
+            <button data-prompt="Jelaskan ide ini secara mendalam.">
+              Explore an idea
+            </button>
+            <button data-prompt="Bantu saya menganalisis masalah.">
+              Analyze a problem
+            </button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer">
+        <div class="composer-box">
+          <textarea
+            id="messageInput"
+            placeholder="Message NEILTzy..."
+            rows="1"
+            maxlength="12000"
+          ></textarea>
+
+          <div class="composer-bottom">
+            <select id="providerSelect" aria-label="AI provider">
+              <option value="">Auto Provider</option>
+              <option value="gemini">Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="cloudflare">Cloudflare AI</option>
+            </select>
+
+            <button id="sendButton">Send ↑</button>
+          </div>
+        </div>
+
+        <p class="disclaimer">
+          NEILTzy AI can make mistakes. Verify important information.
+        </p>
+      </footer>
+    </main>
+
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
