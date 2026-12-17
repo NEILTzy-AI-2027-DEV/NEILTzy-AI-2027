@@ -19,8 +19,11 @@ const CAPABILITIES = [
   { id: "live-research", name: "Live official-source retrieval", status: "implemented", next: "Add independent source corroboration and verify search-provider availability in production." },
   { id: "public-web-search", name: "Public web search adapter", status: "partial", next: "Add BRAVE_SEARCH_API_KEY as a Cloudflare Worker secret to activate indexed public-web discovery." },
   { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
-  { id: "self-modification", name: "Controlled self modification", status: "planned", next: "Generate versioned patches, run tests in isolation, and require owner approval before merge or deploy." },
-  { id: "multimodal", name: "Image understanding & audio transcription", status: "partial", next: "Image query and Indonesian audio transcription APIs are wired to Workers AI; add UI integration, live model smoke tests, and document/video support." }
+  { id: "self-improvement-lifecycle", name: "D1 proposal lifecycle, version history, evaluation & owner approval", status: "implemented", next: "Connect verified patch execution and evidence-backed release gates; code changes remain manually controlled." },
+  { id: "self-modification", name: "Controlled self modification", status: "partial", next: "Proposal governance is implemented; automated patch generation, isolated tests, and evidence-backed merge/deploy are not connected." },
+  { id: "sandbox-adapter", name: "Safe isolated sandbox adapter", status: "partial", next: "Adapter and fail-closed route are ready; connect a real isolated provider with network disabled and resource limits." },
+  { id: "operations-monitoring", name: "D1 operational events and failure monitoring", status: "implemented", next: "Add alert delivery and scheduled retention/health checks." },
+  { id: "multimodal", name: "Image understanding & audio transcription", status: "partial", next: "Authenticated image query and Indonesian audio transcription routes are wired to Workers AI with streamed size limits and D1 outcome logs; production inference still needs a real upload smoke test." }
 ];
 
 export function isSelfImprovementRequest(message) {
@@ -32,7 +35,7 @@ export function isSelfImprovementRequest(message) {
 export function getSelfImprovementStatus() {
   return {
     core: "NEILTzy Self-Improvement Core",
-    version: "0.6.0",
+    version: "0.7.0",
     mode: "supervised",
     capabilities: CAPABILITIES.map((item) => ({ ...item })),
     autonomy: {
