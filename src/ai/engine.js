@@ -1,3 +1,4 @@
+import { evaluateResponse } from "../core/self-improvement.js";
 
 import { orchestrate } from "../core/orchestrator.js";
 import { executeWithFallback } from "./fallback-manager.js";
@@ -55,6 +56,7 @@ export async function runAI({
     attemptedProviders: execution.attempted,
     providerFailures: execution.failures || [],
     response: execution.response,
+    qualityCheck: evaluateResponse(execution.response),
     status: "completed"
   };
 }
