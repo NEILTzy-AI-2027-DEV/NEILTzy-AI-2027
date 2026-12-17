@@ -11,7 +11,10 @@ const CAPABILITIES = [
   { id: "self-evaluation", name: "Response self-evaluation", status: "partial", next: "Run structural response checks and track explicit user feedback." },
   { id: "tool-use", name: "Tool execution", status: "planned", next: "Add a permissioned tool registry with schemas, timeouts, and audit logs." },
   { id: "research", name: "Research & retrieval", status: "planned", next: "Connect a source-backed search and retrieval adapter." },
-  { id: "code-lab", name: "Code generation & testing", status: "partial", next: "Add isolated code validation and regression tests before proposing changes." },
+  { id: "programming-knowledge", name: "Programming knowledge catalog", status: "implemented", next: "Expand curated topics and connect a verified documentation retrieval provider." },
+  { id: "code-lab", name: "Code inspection & test planning", status: "partial", next: "Connect an isolated execution sandbox; current checks are static only." },
+  { id: "research-catalog", name: "Official research source catalog", status: "partial", next: "Connect live search retrieval and source verification." },
+  { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
   { id: "self-modification", name: "Controlled self modification", status: "planned", next: "Generate versioned patches, run tests in isolation, and require owner approval before merge or deploy." },
   { id: "multimodal", name: "Multimodal input/output", status: "planned", next: "Add explicit image, audio, and document adapters when providers support them." }
 ];
@@ -25,7 +28,7 @@ export function isSelfImprovementRequest(message) {
 export function getSelfImprovementStatus() {
   return {
     core: "NEILTzy Self-Improvement Core",
-    version: "0.1.0",
+    version: "0.2.0",
     mode: "supervised",
     capabilities: CAPABILITIES.map((item) => ({ ...item })),
     autonomy: {
