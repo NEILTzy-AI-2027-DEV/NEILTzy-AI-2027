@@ -106,6 +106,6 @@ test("live research context uses public search snippets when provider is configu
     ]}})
   });
   assert.match(context,/LIVE PUBLIC-WEB SEARCH RESULTS/);
-  assert.match(context,/https:\\/\\/example.org\\/paper/);
+  assert.ok(context.includes("https://example.org/paper"));
   assert.match(context,/not the entire internet/);
 });
