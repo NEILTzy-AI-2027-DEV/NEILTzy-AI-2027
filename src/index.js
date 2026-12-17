@@ -65,6 +65,15 @@ const app = {
           : auth.response;
 
       } else if (
+        path === "/api/code-lab/inspect" ||
+        path.startsWith("/api/code-lab/inspect/")
+      ) {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleCodeLab(request, env, auth.userId)
+          : auth.response;
+
+      } else if (
         path === "/api/chat" ||
         path.startsWith("/api/chat/")
       ) {
