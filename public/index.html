@@ -55,6 +55,14 @@
           required
         ></textarea>
 
+        <div class="multimodal-tools" aria-label="Lampiran gambar dan suara">
+          <button id="attachImageBtn" class="ghost-btn" type="button">＋ Gambar</button>
+          <input id="imageFileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+          <button id="attachAudioBtn" class="ghost-btn" type="button">＋ Suara</button>
+          <input id="audioFileInput" type="file" accept="audio/*" hidden />
+          <span id="multimodalFileLabel" class="multimodal-file-label">Gambar maks. 4 MB • Audio maks. 6 MB</span>
+        </div>
+
         <div class="composer-toolbar">
           <div class="toolbar-left">
             <select id="providerSelect" aria-label="Pilih Engine AI">
