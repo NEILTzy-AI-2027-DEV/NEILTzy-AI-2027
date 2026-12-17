@@ -40,7 +40,10 @@ export async function handleMultimodal(request, env, kind) {
   }
 
   const body = await readJson(request);
-  if (body.error) return json({ success: false, error: body.error }, 413);
+  if (body?.error) return json({ success: false, error: body.error }, 413);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ success: false, error: "Isi permintaan tidak valid." }, 400);
+  }
 
   try {
     if (kind === "image") {
@@ -73,7 +76,7 @@ export async function handleMultimodal(request, env, kind) {
     if (kind === "audio") {
       const audio = body.audio;
       const bytes = decodedBase64Bytes(audio);
-      const mimeType = typeof body.mimeType === "string" ? body.mimeType.toLowerCase() : "";
+      const mimeType = typeof body.mimeType === "string" ? body.mimeType.toLowerCase().split(";")[0].trim() : "";
       const allowedTypes = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/m4a", "audio/webm", "audio/ogg", "audio/flac"];
       if (!allowedTypes.includes(mimeType) || bytes <= 0) {
         return json({ success: false, error: "Format audio tidak didukung. Gunakan MP3, WAV, M4A, WebM, OGG, atau FLAC." }, 400);
