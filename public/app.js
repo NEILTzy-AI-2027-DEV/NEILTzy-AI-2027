@@ -1270,8 +1270,11 @@ chatForm.addEventListener('submit', async (e) => {
     .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
     .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
     .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
-    .nt-auth-primary{flex:1;background:#22c55e !important;background-image:none !important;color:#051309 !important;font-weight:800;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}.nt-auth-secondary{background:#17263b;color:#dcecff}
-    .nt-auth-switch{padding:10px 0;background:transparent;color:#34d399}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
+    .nt-auth-primary,.nt-auth-actions .nt-auth-switch{flex:1;min-width:0;min-height:46px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+    .nt-auth-primary{background:#22c55e !important;background-image:none !important;color:#051309 !important;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}
+    .nt-auth-secondary{background:#17263b;color:#dcecff}
+    .nt-auth-actions .nt-auth-switch{padding:12px 16px;background:linear-gradient(145deg,#172b40,#102236);border:1px solid rgba(103,232,249,.24);color:#8ee7d0}
+    .nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
     .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Mobile-only authentication polish. Desktop workspace and login remain unchanged. */
     @media (max-width:640px){
