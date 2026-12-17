@@ -1320,7 +1320,9 @@ chatForm.addEventListener('submit', async (e) => {
     if (button) button.textContent = "Keluar";
   }
   function showSignedOut() {
-    backdrop.style.display = "flex";
+    // Keep the public workspace visible; authentication is requested only
+    // when the user opens login or tries to use a protected feature.
+    backdrop.style.display = "none";
     const userLabel = document.getElementById("ntAuthUser");
     if (userLabel) userLabel.remove();
     const button = document.getElementById("authOpenBtn");
@@ -1348,7 +1350,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
   toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
   document.getElementById("ntAuthClose").addEventListener("click", () => {
-    if (localStorage.getItem(TOKEN_KEY)) backdrop.style.display = "none";
+    backdrop.style.display = "none";
   });
   document.getElementById("authOpenBtn")?.addEventListener("click", () => {
     if (localStorage.getItem(TOKEN_KEY)) {
