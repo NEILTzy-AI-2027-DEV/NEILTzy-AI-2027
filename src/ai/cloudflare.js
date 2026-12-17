@@ -23,7 +23,7 @@ export async function generateCloudflare({
           },
           { role: "user", content: message }
         ],
-        max_tokens: 4096,
+        max_tokens: 8192,
         temperature: 0.3
       });
 
