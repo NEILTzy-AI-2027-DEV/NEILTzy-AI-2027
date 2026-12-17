@@ -29,6 +29,13 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Apply idempotent D1 schema
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 execute neiltzy-ai-2027-db --remote --file=database/schema.sql
+
       - name: Deploy Worker to Cloudflare
         uses: cloudflare/wrangler-action@v4
         with:
