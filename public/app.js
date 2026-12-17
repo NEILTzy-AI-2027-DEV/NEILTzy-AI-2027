@@ -1294,11 +1294,6 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.className = "nt-auth-backdrop";
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
-    <div class="nt-auth-portal-head">
-      <div class="nt-auth-portal-brand">NEILTzy <span>AI</span></div>
-      <div class="nt-auth-portal-caption">SECURE ACCOUNT PORTAL</div>
-    </div>
-    <a class="nt-auth-back" href="#" id="ntAuthBack">← Kembali ke Workspace</a>
     <main class="nt-auth-card" aria-labelledby="ntAuthTitle">
       <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
@@ -1308,10 +1303,9 @@ chatForm.addEventListener('submit', async (e) => {
         <div class="nt-auth-error" id="ntAuthError" role="status"></div>
         <div class="nt-auth-actions">
           <button class="nt-auth-primary" id="ntAuthSubmit" type="submit">Masuk</button>
-          <button class="nt-auth-secondary" id="ntAuthClose" type="button">Tutup</button>
+          <button class="nt-auth-secondary nt-auth-switch" id="ntAuthToggle" type="button">Buat akun</button>
         </div>
       </form>
-      <button class="nt-auth-switch" id="ntAuthToggle" type="button">Belum punya akun? Daftar</button>
     </main>`;
   document.body.appendChild(backdrop);
 
@@ -1462,7 +1456,7 @@ chatForm.addEventListener('submit', async (e) => {
       ? "Daftarkan email aktif untuk mulai menggunakan ruang AI."
       : "Masuk untuk melanjutkan ke ruang kerja.";
     submit.textContent = registering ? "Daftar akun" : "Masuk";
-    toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
+    toggle.textContent = registering ? "Kembali ke Masuk" : "Buat akun";
     password.autocomplete = registering ? "new-password" : "current-password";
     // Existing accounts may have passwords shorter than the registration minimum.
     if (registering) {
@@ -1476,10 +1470,11 @@ chatForm.addEventListener('submit', async (e) => {
   }
   toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
   const closeAuthView = () => { backdrop.style.display = "none"; };
-  document.getElementById("ntAuthClose").addEventListener("click", closeAuthView);
-  document.getElementById("ntAuthBack").addEventListener("click", event => {
-    event.preventDefault();
-    closeAuthView();
+  backdrop.addEventListener("click", event => {
+    if (event.target === backdrop) closeAuthView();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && backdrop.style.display === "flex") closeAuthView();
   });
   document.getElementById("authOpenBtn")?.addEventListener("click", () => {
     if (localStorage.getItem(TOKEN_KEY)) {
