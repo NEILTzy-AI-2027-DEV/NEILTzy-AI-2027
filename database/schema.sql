@@ -192,3 +192,14 @@ CREATE INDEX IF NOT EXISTS idx_verification_status
 ON verification_runs(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_verification_created
 ON verification_runs(created_at DESC);
+
+
+-- Short-lived, single-use tickets issued only after Google identity verification.
+CREATE TABLE IF NOT EXISTS pending_google_registrations (
+  ticket_hash TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pending_google_expiry
+ON pending_google_registrations(expires_at);
