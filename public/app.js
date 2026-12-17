@@ -1429,8 +1429,13 @@ chatForm.addEventListener('submit', async (e) => {
       <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
+        <div id="ntGoogleRegisterArea" hidden style="margin:14px 0;text-align:center">
+          <p style="color:#cbd5e1;font-size:13px">Verifikasi identitas Gmail melalui Google terlebih dahulu.</p>
+          <div id="ntGoogleSignInButton" style="display:flex;justify-content:center;min-height:42px"></div>
+          <p id="ntGoogleRegisterStatus" style="color:#93c5fd;font-size:12px"></p>
+        </div>
         <input id="ntAuthEmail" type="email" autocomplete="email" placeholder="Alamat email" maxlength="254" required>
-        <input id="ntAuthPassword" type="password" autocomplete="current-password" placeholder="Kata sandi (minimal 12 karakter)" minlength="12" maxlength="128" required>
+        <input id="ntAuthPassword" type="password" autocomplete="current-password" placeholder="Kata sandi NEILTzy (minimal 12 karakter)" minlength="12" maxlength="128" required>
         <div class="nt-auth-error" id="ntAuthError" role="status"></div>
         <div class="nt-auth-actions">
           <button class="nt-auth-primary" id="ntAuthSubmit" type="submit">Masuk</button>
@@ -1581,22 +1586,108 @@ chatForm.addEventListener('submit', async (e) => {
     const button = document.getElementById("authOpenBtn");
     if (button) button.textContent = "Masuk / Daftar";
   }
+  let googleRegistrationTicket = null;
+  let googleIdentityReady = false;
+  let googleButtonReady = false;
+  const googleArea = document.getElementById("ntGoogleRegisterArea");
+  const googleButton = document.getElementById("ntGoogleSignInButton");
+  const googleStatus = document.getElementById("ntGoogleRegisterStatus");
+  let googleClientId = null;
+
+  async function setupGoogleRegistration() {
+    if (googleButtonReady || !googleArea) return;
+    googleArea.hidden = false;
+    googleStatus.textContent = "Menghubungkan verifikasi Google...";
+    try {
+      const configResponse = await fetch("/api/auth/google/config");
+      const config = await configResponse.json();
+      if (!configResponse.ok || !config.clientId) throw new Error(config.error || "Google OAuth belum dikonfigurasi di Cloudflare.");
+      googleClientId = config.clientId;
+      if (!window.google?.accounts?.id) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://accounts.google.com/gsi/client";
+          script.async = true;
+          script.defer = true;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Skrip Google gagal dimuat."));
+          document.head.appendChild(script);
+        });
+      }
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async response => {
+          googleStatus.textContent = "Memverifikasi akun Google...";
+          try {
+            const verified = await fetch("/api/auth", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "google-verify", credential: response.credential })
+            });
+            const result = await verified.json();
+            if (!verified.ok || !result.success || !result.ticket) throw new Error(result.error || "Verifikasi Google gagal.");
+            googleRegistrationTicket = result.ticket;
+            googleIdentityReady = true;
+            email.value = result.email;
+            email.readOnly = true;
+            email.hidden = false;
+            password.hidden = false;
+            password.required = true;
+            submit.hidden = false;
+            submit.disabled = false;
+            submit.textContent = "Buat Kata Sandi NEILTzy";
+            googleStatus.textContent = "Gmail terverifikasi. Sekarang buat kata sandi khusus NEILTzy.";
+            password.focus();
+          } catch (err) {
+            googleStatus.textContent = err.message || "Verifikasi gagal.";
+          }
+        }
+      });
+      googleButton.innerHTML = "";
+      window.google.accounts.id.renderButton(googleButton, {
+        type: "standard", theme: "filled_black", size: "large",
+        text: "signup_with", shape: "rectangular", width: 280
+      });
+      googleButtonReady = true;
+      googleStatus.textContent = "";
+    } catch (err) {
+      googleStatus.textContent = err.message || "Google OAuth belum siap.";
+    }
+  }
+
   function setMode(next) {
     mode = next;
     const registering = mode === "register";
+    googleRegistrationTicket = null;
+    googleIdentityReady = false;
     description.textContent = registering
-      ? "Daftarkan email aktif untuk mulai menggunakan ruang AI."
+      ? "Daftar dengan Google, lalu buat kata sandi khusus untuk login NEILTzy."
       : "Masuk untuk melanjutkan ke ruang kerja.";
-    submit.textContent = registering ? "Daftar akun" : "Masuk";
+    submit.textContent = registering ? "Buat Kata Sandi NEILTzy" : "Masuk";
     toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
     password.autocomplete = registering ? "new-password" : "current-password";
-    // Existing accounts may have passwords shorter than the registration minimum.
     if (registering) {
       password.minLength = 12;
-      password.placeholder = "Kata sandi (minimal 12 karakter)";
+      password.placeholder = "Kata sandi NEILTzy (minimal 12 karakter)";
+      password.hidden = true;
+      password.required = false;
+      email.hidden = true;
+      email.readOnly = true;
+      email.required = false;
+      submit.hidden = true;
+      googleArea.hidden = false;
+      googleStatus.textContent = "";
+      setupGoogleRegistration();
     } else {
       password.removeAttribute("minlength");
       password.placeholder = "Kata sandi";
+      password.hidden = false;
+      password.required = true;
+      email.hidden = false;
+      email.readOnly = false;
+      email.required = true;
+      submit.hidden = false;
+      googleArea.hidden = true;
     }
     error.textContent = "";
   }
@@ -1626,12 +1717,28 @@ chatForm.addEventListener('submit', async (e) => {
     try {
       const credentials = { email: email.value.trim(), password: password.value };
       if (mode === "register") {
+        if (!googleIdentityReady || !googleRegistrationTicket) {
+          throw new Error("Verifikasi akun Google terlebih dahulu.");
+        }
+        submit.textContent = "Membuat akun...";
         const registration = await fetch("/api/auth", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "register", ...credentials })
+          body: JSON.stringify({
+            action: "google-complete",
+            ticket: googleRegistrationTicket,
+            password: password.value
+          })
         });
         const result = await registration.json();
-        if (!registration.ok || !result.success) throw new Error(result.error || "Registrasi gagal.");
+        if (!registration.ok || !result.success) throw new Error(result.error || "Pembuatan akun gagal.");
+        googleRegistrationTicket = null;
+        googleIdentityReady = false;
+        password.value = "";
+        password.hidden = false;
+        email.readOnly = false;
+        setMode("login");
+        error.textContent = "Akun berhasil dibuat. Silakan masuk menggunakan Gmail dan kata sandi NEILTzy.";
+        return;
       }
       const response = await fetch("/api/auth", {
         method: "POST", headers: { "Content-Type": "application/json" },
