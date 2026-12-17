@@ -1,5 +1,5 @@
 const DEFAULT_MODEL = "gpt-6.3-astra";
-const MAX_OUTPUT_TOKENS = 4096;
+const MAX_OUTPUT_TOKENS = 8192;
 const REQUEST_TIMEOUT_MS = 45000;
 
 function extractOutputText(data) {
