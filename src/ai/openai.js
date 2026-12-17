@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = "gpt-4.1-mini";
+const DEFAULT_MODEL = "gpt-6.3-astra";
 const MAX_OUTPUT_TOKENS = 4096;
 const REQUEST_TIMEOUT_MS = 45000;
 
@@ -43,6 +43,7 @@ export async function generateOpenAI({
       },
       body: JSON.stringify({
         model,
+        reasoning: { effort: "medium" },
         instructions: systemPrompt,
         input: message,
         max_output_tokens: MAX_OUTPUT_TOKENS
