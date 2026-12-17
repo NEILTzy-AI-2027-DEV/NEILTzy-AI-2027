@@ -20,7 +20,7 @@ export const PLATFORM_CONFIG = {
     officialResearchCatalog: true,
     permissionedToolRegistry: true,
     isolatedCodeExecution: false,
-    liveGoogleSearch: false
+    liveWebSearch: true
   }
 };
 
