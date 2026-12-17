@@ -1479,3 +1479,34 @@ nav .neltzy-ai-accent,
   z-index: 1;
 }
 /* === HERO-BG-SHARP-END === */
+
+/* === DEVICE-CANVAS-SCALING START ===
+   Keep the existing desktop composition as the single layout.
+   Smaller screens scale the 980px workspace canvas proportionally.
+*/
+@media (max-width: 979px) {
+  html {
+    overflow-x: hidden;
+  }
+
+  body {
+    width: 980px;
+    max-width: none;
+    zoom: calc(100vw / 980px);
+    overflow-x: hidden;
+  }
+
+  .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .hero {
+    min-height: 460px !important;
+    padding: 290px 32px 30px !important;
+  }
+
+  .neltzy-footer {
+    grid-template-columns: 1.15fr 0.85fr !important;
+  }
+}
+/* === DEVICE-CANVAS-SCALING END === */
