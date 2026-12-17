@@ -71,7 +71,7 @@ export function evaluateResponse(response) {
   const text = typeof response === "string" ? response.trim() : "";
   const checks = {
     nonEmpty: text.length > 0,
-    noUnresolvedPlaceholder: !/\\[(?:insert|placeholder|your .* here|todo)\\]/i.test(text),
+    noUnresolvedPlaceholder: !/\[(?:insert|placeholder|your .* here|todo)\]/i.test(text),
     hasSubstance: text.length >= 24
   };
   const warnings = [];
