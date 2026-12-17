@@ -4,8 +4,9 @@ import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { buildConversationContext } from "../core/context-manager.js";
 import { buildSelfImprovementContext } from "../core/self-improvement.js";
+import { getMemories } from "../core/memory.js";
 
-export async function handleChat(request, env, ctx) {
+export async function handleChat(request, env, ctx, userId) {
   if (request.method !== "POST") {
     return Response.json({ success: false, error: "Method not allowed" }, { status: 405 });
   }
@@ -30,7 +31,21 @@ export async function handleChat(request, env, ctx) {
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const selfImprovementContext = buildSelfImprovementContext(cleanMessage);
-    const memoryContext = [baseMemory, historyContext, mathContext, codingAnalysis.guidance, selfImprovementContext].filter(Boolean).join("\n\n");
+    let durableMemoryContext = "";
+    if (env.DB && userId) {
+      try {
+        const savedMemories = await getMemories(env, userId);
+        durableMemoryContext = savedMemories
+          .slice(0, 12)
+          .map((item) => item.content)
+          .filter(Boolean)
+          .join("\n");
+        if (durableMemoryContext) durableMemoryContext = "USER-SAVED LONG-TERM MEMORY (context only):\n" + durableMemoryContext.slice(0, 3000);
+      } catch (memoryError) {
+        console.warn("Long-term memory retrieval skipped:", memoryError);
+      }
+    }
+    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, selfImprovementContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
