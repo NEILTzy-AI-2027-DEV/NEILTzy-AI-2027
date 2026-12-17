@@ -1767,3 +1767,86 @@ chatForm.addEventListener('submit', async (e) => {
   applySize(saved);
 })();
 /* === NEILTzy-SCREEN-SIZE-CONTROL END === */
+
+
+/* === NEILTzy-TRAP-EASTER-EGG START === */
+(function installNeiltzyTrapEasterEgg() {
+  const logo = document.querySelector(".neltzy-custom-logo-badge");
+  if (!logo || document.getElementById("ntTrapOverlay")) return;
+
+  let taps = 0;
+  let resetTapTimer;
+  logo.setAttribute("role", "button");
+  logo.setAttribute("tabindex", "0");
+  logo.setAttribute("aria-label", "Logo NEILTzy — tekan lima kali untuk kejutan");
+  logo.style.cursor = "pointer";
+
+  const style = document.createElement("style");
+  style.id = "ntTrapStyles";
+  style.textContent = `
+    #ntTrapOverlay { position:fixed; inset:0; z-index:99999; display:none;
+      align-items:center; justify-content:center; padding:20px;
+      background:rgba(3,8,22,.88); backdrop-filter:blur(9px); }
+    #ntTrapCard { width:min(420px,100%); padding:28px 22px; text-align:center;
+      color:#f8fbff; border:1px solid rgba(100,190,255,.55); border-radius:22px;
+      background:linear-gradient(145deg,#101d38,#07101f);
+      box-shadow:0 0 38px rgba(40,150,255,.25); animation:ntTrapPop .28s ease-out; }
+    #ntTrapFace { font-size:clamp(64px,18vw,92px); line-height:1.2;
+      animation:ntTrapWiggle .55s ease-in-out infinite alternate; }
+    #ntTrapCard h2 { margin:12px 0 8px; font-size:clamp(23px,6vw,30px); }
+    #ntTrapCard p { margin:0 0 20px; color:#c7d9f5; }
+    #ntTrapClose { border:0; border-radius:999px; padding:11px 22px;
+      color:#07101f; background:#8bd5ff; font-weight:800; cursor:pointer; }
+    @keyframes ntTrapPop { from { opacity:0; transform:scale(.88) } to { opacity:1; transform:scale(1) } }
+    @keyframes ntTrapWiggle { from { transform:rotate(-8deg) scale(.96) } to { transform:rotate(8deg) scale(1.04) } }
+    @media (prefers-reduced-motion:reduce) { #ntTrapFace { animation:none } #ntTrapCard { animation:none } }
+  `;
+  document.head.appendChild(style);
+
+  const overlay = document.createElement("div");
+  overlay.id = "ntTrapOverlay";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "ntTrapTitle");
+  overlay.innerHTML = `
+    <div id="ntTrapCard">
+      <div id="ntTrapFace" aria-hidden="true">😹</div>
+      <h2 id="ntTrapTitle">NANIIII?!</h2>
+      <p>KEPO AMAT, KING! 🤣<br>Tenang… ini cuma easter egg NEILTzy.</p>
+      <button id="ntTrapClose" type="button">Balik ke chat</button>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  function closeTrap() {
+    overlay.style.display = "none";
+    logo.focus();
+  }
+  function openTrap() {
+    overlay.style.display = "flex";
+    overlay.querySelector("#ntTrapClose").focus();
+  }
+  logo.addEventListener("click", () => {
+    taps += 1;
+    clearTimeout(resetTapTimer);
+    if (taps >= 5) {
+      taps = 0;
+      openTrap();
+    } else {
+      resetTapTimer = setTimeout(() => { taps = 0; }, 2500);
+    }
+  });
+  logo.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      logo.click();
+    }
+  });
+  overlay.querySelector("#ntTrapClose").addEventListener("click", closeTrap);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) closeTrap();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && overlay.style.display === "flex") closeTrap();
+  });
+})();
+/* === NEILTzy-TRAP-EASTER-EGG END === */
