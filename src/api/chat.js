@@ -17,7 +17,7 @@ export async function handleChat(request, env, ctx) {
     const baseMemory = typeof body.memoryContext === "string" ? body.memoryContext : "";
     const history = buildConversationContext(body.history);
     const historyContext = history.length
-      ? "RECENT CONVERSATION (chronological; use only as context):\\n" + history.map((item) => `${item.role === "assistant" ? "NEILTzy" : "User"}: ${item.content}`).join("\\n")
+      ? "RECENT CONVERSATION (chronological; use only as context):\n" + history.map((item) => `${item.role === "assistant" ? "NEILTzy" : "User"}: ${item.content}`).join("\n")
       : "";
 
     if (typeof message !== "string" || !message.trim() || message.length > 12000) {
