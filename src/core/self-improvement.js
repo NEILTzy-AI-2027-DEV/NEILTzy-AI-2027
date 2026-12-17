@@ -12,6 +12,7 @@ const CAPABILITIES = [
   { id: "tool-use", name: "Tool execution", status: "planned", next: "Add a permissioned tool registry with schemas, timeouts, and audit logs." },
   { id: "research", name: "Research & retrieval", status: "partial", next: "Connect live source-backed search and retrieval." },
   { id: "programming-knowledge", name: "Programming knowledge catalog", status: "implemented", next: "Expand curated topics and connect a verified documentation retrieval provider." },
+  { id: "knowledge-core", name: "Cross-domain Knowledge Core", status: "partial", next: "Expand reviewed domain material and connect verified, version-aware retrieval sources." },
   { id: "code-lab", name: "Code inspection & test planning", status: "partial", next: "Connect a separately isolated execution sandbox; current API only performs static inspection." },
   { id: "research-catalog", name: "Official research source catalog", status: "partial", next: "Connect live search retrieval and source verification." },
   { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
@@ -28,7 +29,7 @@ export function isSelfImprovementRequest(message) {
 export function getSelfImprovementStatus() {
   return {
     core: "NEILTzy Self-Improvement Core",
-    version: "0.2.0",
+    version: "0.3.0",
     mode: "supervised",
     capabilities: CAPABILITIES.map((item) => ({ ...item })),
     autonomy: {
@@ -65,7 +66,6 @@ export function buildSelfImprovementContext(message) {
     "Recommended development cycle: observe failure or goal → diagnose gap → propose small versioned change → implement in isolated branch → run tests and security checks → request owner approval → merge/deploy only after approval → monitor and roll back if needed."
   ].join("\n");
 }
-
 
 /**
  * Structural checks only; passing these checks does not prove factual correctness.
