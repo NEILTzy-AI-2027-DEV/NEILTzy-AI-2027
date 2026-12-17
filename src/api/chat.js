@@ -3,6 +3,7 @@ import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { buildConversationContext } from "../core/context-manager.js";
+import { buildSelfImprovementContext } from "../core/self-improvement.js";
 
 export async function handleChat(request, env, ctx) {
   if (request.method !== "POST") {
@@ -28,7 +29,8 @@ export async function handleChat(request, env, ctx) {
     const mathContext = buildVerifiedMathContext(cleanMessage);
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
-    const memoryContext = [baseMemory, historyContext, mathContext, codingAnalysis.guidance].filter(Boolean).join("\n\n");
+    const selfImprovementContext = buildSelfImprovementContext(cleanMessage);
+    const memoryContext = [baseMemory, historyContext, mathContext, codingAnalysis.guidance, selfImprovementContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
