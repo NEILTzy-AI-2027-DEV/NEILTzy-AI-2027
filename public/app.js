@@ -1277,7 +1277,7 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
     <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-      <div style="font-size:12px;letter-spacing:.14em;color:#ffffff;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span> ACCOUNT!</div>
+      <div style="font-size:12px;letter-spacing:.14em;color:#ffffff;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span style="font-size:1.04em;font-weight:900;letter-spacing:-.035em;text-transform:none">Account!</span></div>
       <h2 id="ntAuthTitle">Masuk</h2>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
