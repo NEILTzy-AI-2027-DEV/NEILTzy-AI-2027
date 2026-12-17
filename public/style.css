@@ -1978,3 +1978,30 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
     max-width: 82% !important;
   }
 }
+
+
+/* === NEILTzy SEND RGB RESTORE === */
+/* Keep the RGB ring on the actual chat submit button after later theme layers. */
+#sendBtn.submit-btn {
+  position: relative !important;
+  isolation: isolate;
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(135deg, #075b46, #064b3b) padding-box,
+    conic-gradient(from var(--rgb-angle, 0deg), #ff2a5f, #ff9f1c, #ffe600, #00f5a0, #00bbf9, #9b5de5, #ff2a5f) border-box !important;
+  color: #f0fdfa !important;
+  box-shadow: 0 0 14px rgba(0,245,160,.28), 0 6px 18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.25) !important;
+  animation: rgbBorderSpin 3.2s linear infinite !important;
+}
+#sendBtn.submit-btn:hover:not(:disabled) {
+  filter: brightness(1.12) !important;
+  transform: translateY(-2px);
+}
+#sendBtn.submit-btn:disabled {
+  opacity: .62;
+  filter: saturate(.75);
+}
+@media (prefers-reduced-motion: reduce) {
+  #sendBtn.submit-btn { animation: none !important; }
+}
+/* === END NEILTzy SEND RGB RESTORE === */
