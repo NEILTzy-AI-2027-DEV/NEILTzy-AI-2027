@@ -1614,3 +1614,177 @@ nav .neltzy-ai-accent,
 /* === END PREMIUM BANNER MOTION === */
 
 /* === END PREMIUM DEVELOPER ANNOUNCEMENT BANNER === */
+
+
+/* === NEILTzy TRUSTED 3D INTERFACE LAYER ===
+   Refined institutional-grade depth: restrained, accessible, and responsive.
+   Visual-only: existing content, assets, controls, and behavior remain unchanged.
+*/
+:root {
+  --nt-glass: rgba(13, 24, 38, 0.88);
+  --nt-edge: rgba(148, 202, 226, 0.22);
+  --nt-edge-strong: rgba(103, 232, 249, 0.38);
+  --nt-depth: 0 24px 56px rgba(0, 0, 0, 0.46), 0 5px 14px rgba(0, 0, 0, 0.28);
+  --nt-inset: inset 0 1px 0 rgba(255,255,255,.11), inset 0 -1px 0 rgba(0,0,0,.32);
+}
+
+/* A calmer, more credible digital-service backdrop */
+body {
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(14, 116, 144, .19), transparent 48%),
+    radial-gradient(ellipse at 92% 38%, rgba(5, 150, 105, .09), transparent 36%),
+    #070b12 !important;
+}
+body::before {
+  opacity: .42;
+  background-image:
+    linear-gradient(rgba(148, 197, 230, .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 197, 230, .025) 1px, transparent 1px),
+    radial-gradient(920px 520px at 50% 0%, rgba(56,189,248,.10), transparent 70%) !important;
+  background-size: 36px 36px, 36px 36px, auto !important;
+}
+.topbar {
+  background: rgba(7, 13, 22, .94) !important;
+  border-bottom: 1px solid rgba(125, 211, 252, .18) !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.045);
+}
+.brand-mark { text-shadow: 0 0 18px rgba(52,211,153,.38); }
+.brand-tag {
+  background: linear-gradient(145deg, rgba(30,49,66,.92), rgba(10,22,34,.92)) !important;
+  border-color: var(--nt-edge) !important;
+  box-shadow: var(--nt-inset);
+}
+.ghost-btn, .primary-pill {
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease;
+}
+.ghost-btn {
+  background: linear-gradient(145deg, rgba(24,39,56,.96), rgba(11,20,32,.96)) !important;
+  border-color: var(--nt-edge) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,.22), var(--nt-inset);
+}
+.primary-pill {
+  background: linear-gradient(135deg, #e8fff7, #a7f3d0) !important;
+  color: #06251a !important;
+  border-color: rgba(167,243,208,.75) !important;
+  box-shadow: 0 7px 18px rgba(16,185,129,.18), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.ghost-btn:hover, .primary-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0,0,0,.32), 0 0 18px rgba(56,189,248,.12);
+}
+.hero {
+  transform: perspective(1400px) rotateX(.35deg) translateZ(0) !important;
+  border: 1px solid rgba(125,211,252,.34) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 30px 68px rgba(0,0,0,.55), 0 8px 22px rgba(2,132,199,.12), inset 0 1px 0 rgba(255,255,255,.24) !important;
+}
+.hero h1 {
+  letter-spacing: -.045em !important;
+  text-shadow: 0 3px 18px rgba(0,0,0,.88), 0 0 22px rgba(56,189,248,.18) !important;
+}
+.hero-sub { color: #e2edf7 !important; }
+.pill {
+  background: linear-gradient(145deg, rgba(8,24,39,.88), rgba(8,16,28,.82)) !important;
+  border-color: rgba(186,230,253,.28) !important;
+  box-shadow: 0 5px 14px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.12);
+  backdrop-filter: blur(8px);
+}
+.workspace-card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(125,211,252,.34) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(155deg, rgba(19,31,47,.98), rgba(7,13,23,.98)) !important;
+  box-shadow: var(--nt-depth), var(--nt-inset) !important;
+  transform: translateZ(0);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+.workspace-card:hover {
+  border-color: rgba(103,232,249,.48) !important;
+  box-shadow: 0 30px 70px rgba(0,0,0,.54), 0 0 28px rgba(8,145,178,.10), var(--nt-inset) !important;
+}
+.mode-tabs {
+  background: linear-gradient(180deg, rgba(17,31,47,.98), rgba(9,17,28,.98)) !important;
+  border-bottom-color: rgba(148,202,226,.18) !important;
+}
+.mode-tab {
+  border-radius: 10px !important;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.mode-tab:hover { color: #f0f9ff !important; transform: translateY(-1px); }
+.mode-tab.active {
+  background: linear-gradient(145deg, rgba(8,145,178,.22), rgba(5,150,105,.17)) !important;
+  border-color: rgba(103,232,249,.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.2);
+}
+.composer { background: linear-gradient(180deg, rgba(12,22,35,.96), rgba(8,15,25,.96)); }
+.composer textarea {
+  background: linear-gradient(145deg, rgba(7,16,28,.98), rgba(15,28,43,.96)) !important;
+  border-color: rgba(148,202,226,.25) !important;
+  box-shadow: inset 0 3px 10px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.045);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.composer textarea:focus {
+  border-color: rgba(56,189,248,.72) !important;
+  box-shadow: 0 0 0 3px rgba(56,189,248,.10), inset 0 3px 10px rgba(0,0,0,.25) !important;
+}
+.toolbar-left select {
+  background: linear-gradient(145deg, #17283a, #0b1726) !important;
+  border-color: var(--nt-edge) !important;
+  box-shadow: var(--nt-inset);
+}
+.submit-btn, button[type="submit"], [class*="send"], [class*="submit"] {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 52%, #059669 100%) !important;
+  background-image: linear-gradient(135deg, #34d399 0%, #10b981 52%, #059669 100%) !important;
+  color: #042417 !important;
+  border: 1px solid rgba(167,243,208,.58) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 7px 18px rgba(16,185,129,.20), inset 0 1px 0 rgba(255,255,255,.38), inset 0 -2px 0 rgba(0,0,0,.12) !important;
+  animation: none !important;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+}
+.submit-btn:hover, button[type="submit"]:hover, [class*="send"]:hover, [class*="submit"]:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 11px 24px rgba(16,185,129,.28), inset 0 1px 0 rgba(255,255,255,.42) !important;
+}
+.thread-panel { background: linear-gradient(180deg, rgba(7,14,24,.98), rgba(5,10,18,.98)) !important; }
+.thread-header { background: rgba(15,27,42,.74); }
+.messages { background: radial-gradient(ellipse at 50% 0%, rgba(14,116,144,.07), transparent 65%); }
+.msg {
+  box-shadow: 0 7px 18px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.055) !important;
+}
+.msg.user {
+  background: linear-gradient(145deg, rgba(10,75,91,.46), rgba(12,43,59,.68)) !important;
+  border-color: rgba(56,189,248,.34) !important;
+}
+.msg.ai {
+  background: linear-gradient(145deg, rgba(20,33,49,.94), rgba(10,18,30,.96)) !important;
+  border-color: rgba(148,202,226,.20) !important;
+}
+.info-card {
+  background: linear-gradient(150deg, rgba(19,33,49,.96), rgba(9,17,29,.98)) !important;
+  border-color: rgba(148,202,226,.24) !important;
+  box-shadow: 0 18px 38px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.09) !important;
+}
+.info-card h2 { color: #f0f9ff; }
+.info-card p { color: #b8c8d9; }
+.status-pill { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 4px 12px rgba(0,0,0,.18); }
+.neltzy-footer-col {
+  background: linear-gradient(150deg, rgba(18,32,48,.96), rgba(8,16,27,.98)) !important;
+  border-color: rgba(148,202,226,.24) !important;
+  box-shadow: 0 20px 44px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.10) !important;
+}
+.neltzy-gmail-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  box-shadow: 0 7px 16px rgba(37,99,235,.20), inset 0 1px 0 rgba(255,255,255,.20);
+}
+:focus-visible {
+  outline: 2px solid #67e8f9 !important;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-card, .ghost-btn, .primary-pill, .mode-tab, .submit-btn {
+    transition: none !important;
+  }
+}
