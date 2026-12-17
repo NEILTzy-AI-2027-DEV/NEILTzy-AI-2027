@@ -1,79 +1,48 @@
-
 import { getProviderConfig } from "../config.js";
-
-const PROVIDERS = [
-  "gemini",
-  "openai",
-  "cloudflare"
-];
-
-export function getFallbackProviders({
-  env,
-  primaryProvider
-}) {
-  const config = getProviderConfig(env);
-
-  return PROVIDERS.filter((provider) => {
-    return (
-      provider !== primaryProvider &&
-      Boolean(config[provider])
-    );
-  });
-}
 
 export async function executeWithFallback({
   message,
   env,
   primaryProvider,
+  providerOrder = [],
   providerFunctions,
   systemPrompt = ""
 }) {
-  if (!message || typeof message !== "string") {
+  if (typeof message !== "string" || !message.trim()) {
     throw new Error("Pesan tidak valid.");
   }
 
-  const availableProviders = getFallbackProviders({
-    env,
-    primaryProvider
-  });
-
-  const order = [
-    primaryProvider,
-    ...availableProviders
-  ];
+  const available = getProviderConfig(env);
+  const order = [...new Set([primaryProvider, ...providerOrder])]
+    .filter((provider) => Boolean(provider && available[provider] && providerFunctions[provider]));
 
   const attempted = [];
+  const failures = [];
 
   for (const provider of order) {
-    const execute = providerFunctions[provider];
-
-    if (!execute) continue;
-
     attempted.push(provider);
-
     try {
-      const response = await execute({
+      const response = await providerFunctions[provider]({
         message,
         env,
         systemPrompt
       });
 
-      if (!response) {
-        throw new Error("Respons kosong.");
+      if (typeof response !== "string" || !response.trim()) {
+        throw new Error("Respons kosong atau tidak valid.");
       }
 
       return {
         success: true,
         provider,
-        response,
-        attempted
+        response: response.trim(),
+        attempted,
+        failures
       };
-
     } catch (error) {
-      console.error(
-        `Provider ${provider} gagal:`,
-        error
-      );
+      const reason = error instanceof Error ? error.message : "Kesalahan provider tidak diketahui.";
+      failures.push({ provider, reason });
+      console.error(`Provider ${provider} gagal: ${reason}`);
     }
   }
 
@@ -82,6 +51,9 @@ export async function executeWithFallback({
     provider: null,
     response: null,
     attempted,
-    error: "Semua AI provider yang tersedia gagal."
+    failures,
+    error: order.length
+      ? "Semua AI provider yang tersedia gagal memproses permintaan."
+      : "Tidak ada AI provider yang terkonfigurasi."
   };
 }
