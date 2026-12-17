@@ -1280,8 +1280,7 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
     <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-      <div style="font-size:12px;letter-spacing:.14em;color:#ffffff;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
-      <h2 id="ntAuthTitle">Masuk</h2>
+      <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
         <input id="ntAuthEmail" type="email" autocomplete="email" placeholder="Alamat email" maxlength="254" required>
@@ -1334,7 +1333,6 @@ chatForm.addEventListener('submit', async (e) => {
   function setMode(next) {
     mode = next;
     const registering = mode === "register";
-    title.textContent = registering ? "Buat akun" : "Masuk";
     description.textContent = registering
       ? "Daftarkan email aktif untuk mulai menggunakan ruang AI."
       : "Masuk untuk melanjutkan ke ruang kerja.";
