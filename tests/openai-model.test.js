@@ -21,7 +21,7 @@ test("uses GPT-6.3 Astra by default with Responses API reasoning", async () => {
     assert.equal(request.url, "https://api.openai.com/v1/responses");
     assert.equal(request.body.model, "gpt-6.3-astra");
     assert.deepEqual(request.body.reasoning, { effort: "medium" });
-    assert.equal(request.body.max_output_tokens, 4096);
+    assert.equal(request.body.max_output_tokens, 8192);
     assert.equal(request.body.input, "Hello NEILTzy");
     assert.equal(request.options.headers.Authorization, "Bearer test-key");
   } finally {
