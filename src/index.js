@@ -86,11 +86,6 @@ const app = {
           ? await handleSandbox(request, env, auth.userId)
           : auth.response;
 
-        response = await handleMultimodal(request, env, "image");
-
-      } else if (path === "/api/multimodal/audio") {
-        response = await handleMultimodal(request, env, "audio");
-
       } else if (path === "/api/core/status" && request.method === "GET") {
         const auth = await requireUser(request, env);
         response = auth.authorized
