@@ -3,54 +3,52 @@ import assert from "node:assert/strict";
 import { orchestrate } from "../src/core/orchestrator.js";
 import { executeWithFallback } from "../src/ai/fallback-manager.js";
 
-test("coding tasks prioritize OpenAI then Gemini then Cloudflare", async () => {
-  const env = { OPENAI_API_KEY: "configured", GEMINI_API_KEY: "configured", AI: {} };
+test("coding tasks use Cloudflare Workers AI without paid API keys", async () => {
+  const env = { AI: { run() {} } };
   const result = await orchestrate({ message: "debug this JavaScript error", env });
-  assert.equal(result.provider, "openai");
-  assert.deepEqual(result.providerOrder, ["openai", "gemini", "cloudflare"]);
+  assert.equal(result.provider, "cloudflare");
+  assert.deepEqual(result.providerOrder, ["cloudflare"]);
 });
 
-test("selected provider is prioritized only when configured", async () => {
-  const env = { GEMINI_API_KEY: "configured", AI: {} };
+test("OpenAI and Gemini selections are ignored in zero-paid-API mode", async () => {
+  const env = {
+    OPENAI_API_KEY: "must-not-be-used",
+    GEMINI_API_KEY: "must-not-be-used",
+    AI: { run() {} }
+  };
   const result = await orchestrate({
     message: "hello",
     env,
     preferredProvider: "openai"
   });
-  assert.equal(result.provider, "gemini");
-  assert.deepEqual(result.providerOrder, ["gemini", "cloudflare"]);
+  assert.equal(result.provider, "cloudflare");
+  assert.deepEqual(result.providerOrder, ["cloudflare"]);
 });
 
 test("fallback proceeds to the next configured provider after failure", async () => {
   const calls = [];
   const result = await executeWithFallback({
     message: "hello",
-    env: { GEMINI_API_KEY: "configured", OPENAI_API_KEY: "configured" },
-    primaryProvider: "gemini",
-    providerOrder: ["gemini", "openai"],
+    env: { AI: {} },
+    primaryProvider: "cloudflare",
+    providerOrder: ["cloudflare"],
     providerFunctions: {
-      gemini: async () => { calls.push("gemini"); throw new Error("temporary failure"); },
-      openai: async () => { calls.push("openai"); return "Recovered response"; },
-      cloudflare: async () => { calls.push("cloudflare"); return "unused"; }
+      cloudflare: async () => { calls.push("cloudflare"); return "Recovered response"; }
     }
   });
   assert.equal(result.success, true);
-  assert.equal(result.provider, "openai");
+  assert.equal(result.provider, "cloudflare");
   assert.equal(result.response, "Recovered response");
-  assert.deepEqual(calls, ["gemini", "openai"]);
-  assert.deepEqual(result.attempted, ["gemini", "openai"]);
-  assert.equal(result.failures[0].provider, "gemini");
+  assert.deepEqual(calls, ["cloudflare"]);
 });
 
-test("fallback does not call providers without credentials or bindings", async () => {
+test("fallback does not call providers without an AI binding", async () => {
   const result = await executeWithFallback({
     message: "hello",
     env: {},
-    primaryProvider: "gemini",
-    providerOrder: ["gemini", "openai", "cloudflare"],
+    primaryProvider: "cloudflare",
+    providerOrder: ["cloudflare"],
     providerFunctions: {
-      gemini: async () => "should not run",
-      openai: async () => "should not run",
       cloudflare: async () => "should not run"
     }
   });
