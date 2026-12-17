@@ -1336,6 +1336,14 @@ chatForm.addEventListener('submit', async (e) => {
     submit.textContent = registering ? "Daftar akun" : "Masuk";
     toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
     password.autocomplete = registering ? "new-password" : "current-password";
+    // Existing accounts may have passwords shorter than the registration minimum.
+    if (registering) {
+      password.minLength = 12;
+      password.placeholder = "Kata sandi (minimal 12 karakter)";
+    } else {
+      password.removeAttribute("minlength");
+      password.placeholder = "Kata sandi";
+    }
     error.textContent = "";
   }
   toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
