@@ -1252,8 +1252,16 @@ chatForm.addEventListener('submit', async (e) => {
     @keyframes ntAccountYahooMotion{0%,100%{transform:translateY(0) rotate(0deg)}22%{transform:translateY(-3px) rotate(-1.2deg)}48%{transform:translateY(1px) rotate(.6deg)}72%{transform:translateY(-1px) rotate(-.4deg)}}
     .nt-account-word{display:inline-block;color:#fff;font-size:1.04em;font-weight:900;letter-spacing:-.035em;text-transform:none;transform-origin:50% 80%;animation:ntAccountYahooMotion 2.8s ease-in-out infinite}
     @media(prefers-reduced-motion:reduce){.nt-account-word{animation:none}}
-    .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.88);backdrop-filter:blur(12px)}
-    .nt-auth-card{width:min(100%,420px);padding:28px;border:1px solid rgba(52,211,153,.28);border-radius:22px;background:#0b1424;color:#e8f1ff;box-shadow:0 24px 90px rgba(0,0,0,.5)}
+    .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,6vh,54px);padding:28px 20px;overflow-y:auto;background:radial-gradient(ellipse at 50% 8%,rgba(8,145,178,.22),transparent 42%),radial-gradient(ellipse at 90% 88%,rgba(5,150,105,.12),transparent 38%),linear-gradient(145deg,#050b14,#091827 54%,#06121c);backdrop-filter:none}
+    .nt-auth-backdrop::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(148,197,230,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(148,197,230,.10) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,#000,transparent 90%)}
+    .nt-auth-card{position:relative;width:min(100%,460px);box-sizing:border-box;padding:clamp(26px,5vw,42px);border:1px solid rgba(103,232,249,.38);border-radius:26px;background:linear-gradient(150deg,rgba(18,35,54,.98),rgba(7,17,30,.99));color:#e8f1ff;box-shadow:0 34px 100px rgba(0,0,0,.58),0 0 38px rgba(8,145,178,.12),inset 0 1px 0 rgba(255,255,255,.13)}
+    .nt-auth-card::before{content:"";position:absolute;inset:0 18% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(103,232,249,.75),rgba(52,211,153,.65),transparent)}
+    .nt-auth-portal-head{position:relative;z-index:1;width:min(100%,460px);display:flex;align-items:center;justify-content:space-between;color:#e8f4ff;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+    .nt-auth-portal-brand{font-weight:900;letter-spacing:-.02em;font-size:17px;text-transform:none}
+    .nt-auth-portal-brand span{color:#34d399}
+    .nt-auth-portal-caption{color:#8ea7bd;font-size:10px;letter-spacing:.16em}
+    .nt-auth-back{position:relative;z-index:1;width:min(100%,460px);color:#9fb5c9;font-size:13px;text-decoration:none}
+    .nt-auth-back:hover{color:#67e8f9}
     .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
     .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
     .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
@@ -1262,8 +1270,10 @@ chatForm.addEventListener('submit', async (e) => {
     .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Mobile-only authentication polish. Desktop workspace and login remain unchanged. */
     @media (max-width:640px){
-      .nt-auth-backdrop{padding:18px 14px;align-items:center;background:rgba(3,8,18,.94)}
-      .nt-auth-card{width:100%;max-width:390px;box-sizing:border-box;padding:27px 22px 23px;border-radius:24px;border:1px solid rgba(125,211,252,.22);background:linear-gradient(155deg,#101d31 0%,#091321 68%,#08111e 100%);box-shadow:0 24px 80px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.045)}
+      .nt-auth-backdrop{padding:24px 16px;gap:26px;align-items:center;background:radial-gradient(ellipse at 50% 8%,rgba(8,145,178,.18),transparent 42%),linear-gradient(145deg,#050b14,#091827 54%,#06121c)}
+      .nt-auth-card{width:100%;max-width:420px;box-sizing:border-box;padding:29px 23px 25px;border-radius:24px;border:1px solid rgba(103,232,249,.34);background:linear-gradient(155deg,#12243a 0%,#0a1728 68%,#081321 100%);box-shadow:0 24px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.09)}
+      .nt-auth-portal-head,.nt-auth-back{width:100%;max-width:420px}
+      .nt-auth-portal-caption{font-size:9px}
       .nt-auth-card h2{font-size:24px;letter-spacing:-.04em}
       .nt-auth-card p{font-size:13px;margin-bottom:22px}
       .nt-auth-card input{margin:12px 0;padding:15px 14px;border-radius:12px;font-size:16px}
@@ -1279,7 +1289,12 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.className = "nt-auth-backdrop";
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
-    <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
+    <div class="nt-auth-portal-head">
+      <div class="nt-auth-portal-brand">NEILTzy <span>AI</span></div>
+      <div class="nt-auth-portal-caption">SECURE ACCOUNT PORTAL</div>
+    </div>
+    <a class="nt-auth-back" href="#" id="ntAuthBack">← Kembali ke Workspace</a>
+    <main class="nt-auth-card" aria-labelledby="ntAuthTitle">
       <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
@@ -1292,7 +1307,7 @@ chatForm.addEventListener('submit', async (e) => {
         </div>
       </form>
       <button class="nt-auth-switch" id="ntAuthToggle" type="button">Belum punya akun? Daftar</button>
-    </section>`;
+    </main>`;
   document.body.appendChild(backdrop);
   const form = document.getElementById("ntAuthForm");
   const title = document.getElementById("ntAuthTitle");
@@ -1350,8 +1365,11 @@ chatForm.addEventListener('submit', async (e) => {
     error.textContent = "";
   }
   toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
-  document.getElementById("ntAuthClose").addEventListener("click", () => {
-    backdrop.style.display = "none";
+  const closeAuthView = () => { backdrop.style.display = "none"; };
+  document.getElementById("ntAuthClose").addEventListener("click", closeAuthView);
+  document.getElementById("ntAuthBack").addEventListener("click", event => {
+    event.preventDefault();
+    closeAuthView();
   });
   document.getElementById("authOpenBtn")?.addEventListener("click", () => {
     if (localStorage.getItem(TOKEN_KEY)) {
