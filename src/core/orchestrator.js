@@ -2,12 +2,12 @@ import { getProviderConfig } from "../config.js";
 import { classifyTask } from "./task-classifier.js";
 
 const TASK_PROVIDER_ORDER = {
-  coding: ["openai", "gemini", "cloudflare"],
-  research: ["openai", "gemini", "cloudflare"],
-  reasoning: ["openai", "gemini", "cloudflare"],
-  creative: ["openai", "gemini", "cloudflare"],
-  conversation: ["openai", "gemini", "cloudflare"],
-  general: ["openai", "gemini", "cloudflare"]
+  coding: ["cloudflare"],
+  research: ["cloudflare"],
+  reasoning: ["cloudflare"],
+  creative: ["cloudflare"],
+  conversation: ["cloudflare"],
+  general: ["cloudflare"]
 };
 
 export async function orchestrate({ message, env, preferredProvider }) {
@@ -20,12 +20,13 @@ export async function orchestrate({ message, env, preferredProvider }) {
   const category = task.category || "general";
   const defaults = TASK_PROVIDER_ORDER[category] || TASK_PROVIDER_ORDER.general;
 
-  // OpenAI menjadi prioritas utama; pilihan pengguna didahulukan hanya jika tersedia.
+  // Zero-paid-API mode: ignore requests for OpenAI/Gemini and use the configured
+  // Cloudflare Workers AI binding only.
   const requested = typeof preferredProvider === "string"
     ? preferredProvider.toLowerCase()
     : "";
   const providerOrder = [
-    ...(requested && providers[requested] ? [requested] : []),
+    ...(requested === "cloudflare" && providers.cloudflare ? ["cloudflare"] : []),
     ...defaults
   ].filter((provider, index, list) =>
     Boolean(providers[provider]) && list.indexOf(provider) === index
@@ -33,7 +34,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
 
   const selected = providerOrder[0];
   if (!selected) {
-    throw new Error("Tidak ada AI provider yang tersedia. Periksa konfigurasi OPENAI_API_KEY, GEMINI_API_KEY, atau binding AI.");
+    throw new Error("Mesin AI gratis belum tersedia. Periksa binding AI pada Cloudflare Worker.");
   }
 
   return {
@@ -45,7 +46,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
     message,
     decision: {
       analyzed: true,
-      strategy: "openai_first_with_configured_fallback",
+      strategy: "cloudflare_workers_ai_zero_paid_api",
       finalAuthority: "NEILTzy Core"
     },
     status: "provider_selected"
