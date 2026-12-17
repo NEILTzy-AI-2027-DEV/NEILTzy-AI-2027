@@ -1,0 +1,82 @@
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+
+const startedAt = new Date().toISOString();
+const startedMs = Date.now();
+const child = spawnSync(process.execPath, ["--test", "--test-reporter=json"], {
+  encoding: "utf8",
+  env: process.env,
+  maxBuffer: 20 * 1024 * 1024
+});
+const finishedAt = new Date().toISOString();
+const output = child.stdout || "";
+let parsed = null;
+let parseError = null;
+try {
+  parsed = JSON.parse(output);
+} catch (error) {
+  parseError = String(error?.message || error);
+}
+
+const counts = parsed?.counts || {};
+const files = Array.isArray(parsed?.files) ? parsed.files : [];
+const total = Number(counts.tests ?? 0);
+const passed = Number(counts.passed ?? 0);
+const failed = Number(counts.failed ?? child.status === 0 ? 0 : 1);
+const skipped = Number(counts.skipped ?? 0) + Number(counts.todo ?? 0) + Number(counts.cancelled ?? 0);
+const status = child.error || parseError || child.status !== 0 || failed > 0 ? "failed" : "passed";
+const report = {
+  format: "node-test-json",
+  status,
+  exitCode: child.status,
+  signal: child.signal,
+  counts: { total, passed, failed, skipped },
+  durationMs: Number(parsed?.duration_ms ?? (Date.now() - startedMs)),
+  startedAt,
+  finishedAt,
+  files,
+  parseError,
+  stderr: String(child.stderr || "").slice(0, 12000),
+  outputExcerpt: parseError ? output.slice(0, 12000) : undefined
+};
+
+const runId = process.env.GITHUB_RUN_ID || "local";
+const attempt = Number(process.env.GITHUB_RUN_ATTEMPT || 1);
+const id = `gha-${runId}-${attempt}`;
+const sqlString = (value) => "'" + String(value ?? "").replaceAll("'", "''") + "'";
+const sqlNumber = (value) => String(Number.isFinite(Number(value)) ? Math.max(0, Math.trunc(Number(value))) : 0);
+const values = [
+  id,
+  process.env.GITHUB_SHA || "local",
+  process.env.GITHUB_REF_NAME || "local",
+  process.env.GITHUB_WORKFLOW || "local-tests",
+  runId,
+  attempt,
+  process.env.GITHUB_EVENT_NAME || "manual",
+  status,
+  total,
+  passed,
+  failed,
+  skipped,
+  report.durationMs,
+  process.version,
+  process.env.RUNNER_OS || "local",
+  startedAt,
+  finishedAt,
+  JSON.stringify(report),
+  new Date().toISOString()
+];
+const columns = [
+  "id","commit_sha","branch","workflow_name","workflow_run_id","run_attempt",
+  "event_name","status","total_tests","passed_tests","failed_tests","skipped_tests",
+  "duration_ms","node_version","runner_os","started_at","finished_at","report_json","created_at"
+];
+const encoded = values.map((value, index) => index === 5 || (index >= 8 && index <= 12)
+  ? sqlNumber(value)
+  : sqlString(value));
+const sql = `INSERT OR REPLACE INTO verification_runs (${columns.join(", ")}) VALUES (${encoded.join(", ")});`;
+writeFileSync("verification-ledger.sql", sql + "\n");
+writeFileSync("verification-report.json", JSON.stringify(report, null, 2) + "\n");
+writeFileSync("verification-test-status.txt", status + "\n");
+console.log(JSON.stringify({ id, status, total, passed, failed, skipped, durationMs: report.durationMs }));
+// Deliberately leave gating to the workflow after the D1 write, so failures are recorded first.
