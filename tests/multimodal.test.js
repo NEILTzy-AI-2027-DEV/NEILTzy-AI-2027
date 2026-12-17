@@ -56,6 +56,6 @@ test("audio endpoint transcribes Indonesian audio through Whisper", async () => 
 test("multimodal endpoint reports missing Workers AI binding", async () => {
   const response = await handleMultimodal(new Request("https://example.test", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
-  }), {}, "audio");
+  }), {}, "audio", "user-1");
   assert.equal(response.status, 503);
 });
