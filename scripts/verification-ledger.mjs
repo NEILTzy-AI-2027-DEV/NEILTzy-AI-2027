@@ -13,24 +13,25 @@ const finishedAt = new Date().toISOString();
 const xml = child.stdout || "";
 const suiteTags = [...xml.matchAll(/<testsuite\b([^>]*)>/g)];
 const readAttr = (attrs, name) => {
-  const match = attrs.match(new RegExp("\b" + name + '="([^"]*)"'));
-  return match ? match[1] : null;
+  const match = [...attrs.matchAll(/([A-Za-z_:][\w:.-]*)="([^"]*)"/g)]
+    .find(entry => entry[1] === name);
+  return match ? match[2] : null;
 };
 const sumAttr = (name) => suiteTags.reduce((sum, match) => sum + Number(readAttr(match[1], name) || 0), 0);
 const rootMatch = xml.match(/<testsuites\b([^>]*)>/);
 const rootAttrs = rootMatch?.[1] || "";
 const hasJUnit = Boolean(rootMatch || suiteTags.length);
-const testcaseCount = [...xml.matchAll(/<testcase\\b/g)].length;
+const testcaseCount = [...xml.matchAll(/<testcase(?:\s|>)/g)].length;
 const totalAttribute = readAttr(rootAttrs, "tests");
 const total = totalAttribute === null ? testcaseCount : Number(totalAttribute);
 const failureAttribute = readAttr(rootAttrs, "failures");
 const errorAttribute = readAttr(rootAttrs, "errors");
 const skippedAttribute = readAttr(rootAttrs, "skipped");
 const failed = failureAttribute === null && errorAttribute === null
-  ? [...xml.matchAll(/<(?:failure|error)\\b/g)].length
+  ? [...xml.matchAll(/<(?:failure|error)(?:\s|>)/g)].length
   : Number(failureAttribute || 0) + Number(errorAttribute || 0);
 const skipped = skippedAttribute === null
-  ? [...xml.matchAll(/<skipped\\b/g)].length
+  ? [...xml.matchAll(/<skipped(?:\s|>)/g)].length
   : Number(skippedAttribute);
 const passed = Math.max(0, total - failed - skipped);
 const parseError = !hasJUnit
