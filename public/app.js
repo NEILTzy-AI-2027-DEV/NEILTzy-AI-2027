@@ -1567,3 +1567,75 @@ chatForm.addEventListener('submit', async (e) => {
 
   restoreSavedSession();
 })();
+
+
+/* === NEILTzy-SCREEN-SIZE-CONTROL START === */
+(function installScreenSizeControl() {
+  const workspace = document.getElementById("workspace");
+  const header = workspace?.querySelector(".thread-header");
+  if (!workspace || !header || document.getElementById("ntScreenSizeWrap")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "ntScreenSizeWrap";
+  wrap.className = "nt-screen-size-wrap";
+  wrap.innerHTML = `
+    <button id="ntScreenSizeToggle" class="nt-screen-size-toggle" type="button"
+      aria-label="Ukuran layar chat" aria-haspopup="true" aria-expanded="false"
+      title="Ukuran layar chat">▣</button>
+    <div id="ntScreenSizeMenu" class="nt-screen-size-menu" role="group"
+      aria-label="Pilih ukuran layar" hidden>
+      <button type="button" data-screen-size="small">Small <span>Standar</span></button>
+      <button type="button" data-screen-size="medium">Medium <span>Setengah layar</span></button>
+      <button type="button" data-screen-size="full">Full <span>Layar penuh</span></button>
+    </div>`;
+  const clearButton = header.querySelector("#clearThreadBtn");
+  if (clearButton) header.insertBefore(wrap, clearButton);
+  else header.appendChild(wrap);
+
+  const toggle = wrap.querySelector("#ntScreenSizeToggle");
+  const menu = wrap.querySelector("#ntScreenSizeMenu");
+  const options = Array.from(menu.querySelectorAll("[data-screen-size]"));
+  const key = "neiltzy_chat_screen_size";
+  const valid = ["small", "medium", "full"];
+
+  function applySize(size) {
+    const selected = valid.includes(size) ? size : "small";
+    workspace.dataset.screenSize = selected;
+    try { localStorage.setItem(key, selected); } catch {}
+    options.forEach(button => {
+      const active = button.dataset.screenSize === selected;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    toggle.title = "Ukuran layar chat: " + selected;
+    toggle.setAttribute("aria-label", "Ukuran layar chat: " + selected);
+  }
+
+  toggle.addEventListener("click", () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  options.forEach(button => button.addEventListener("click", () => {
+    applySize(button.dataset.screenSize);
+    menu.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+  }));
+  document.addEventListener("click", event => {
+    if (!wrap.contains(event.target)) {
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      menu.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  let saved = "small";
+  try { saved = localStorage.getItem(key) || "small"; } catch {}
+  applySize(saved);
+})();
+/* === NEILTzy-SCREEN-SIZE-CONTROL END === */
