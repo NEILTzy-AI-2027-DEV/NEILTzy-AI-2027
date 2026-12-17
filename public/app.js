@@ -148,6 +148,11 @@ function renderFormattedBody(container, rawText) {
 }
 
 function addMsg(role, text, metaText, isErr = false) {
+  if (role === "user") {
+    const welcomeState = messagesEl.querySelector(".welcome-state");
+    if (welcomeState) welcomeState.remove();
+  }
+
   const box = document.createElement("div");
   box.className = `msg ${role}${isErr ? " error" : ""}`;
 
