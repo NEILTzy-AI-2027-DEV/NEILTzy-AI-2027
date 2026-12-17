@@ -171,6 +171,119 @@ function addMsg(role, text, metaText, isErr = false) {
   return box;
 }
 
+
+/* === NEILTzy MULTIMODAL INPUT === */
+(function installMultimodalInputs() {
+  const imageButton = document.getElementById("attachImageBtn");
+  const audioButton = document.getElementById("attachAudioBtn");
+  const imageInput = document.getElementById("imageFileInput");
+  const audioInput = document.getElementById("audioFileInput");
+  if (!imageButton || !audioButton || !imageInput || !audioInput) return;
+
+  const tokenHeaders = () => {
+    const token = localStorage.getItem("neiltzy_token");
+    return token ? { Authorization: "Bearer " + token } : {};
+  };
+  const toBase64 = file => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(new Error("File tidak dapat dibaca."));
+    reader.readAsDataURL(file);
+  });
+
+  imageButton.addEventListener("click", () => imageInput.click());
+  audioButton.addEventListener("click", () => audioInput.click());
+
+  imageInput.addEventListener("change", async () => {
+    const file = imageInput.files?.[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      addMsg("ai", "Ukuran gambar maksimal 4 MB.", "Multimodal • Validasi", true);
+      imageInput.value = "";
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      addMsg("ai", "Gunakan gambar JPEG, PNG, atau WebP.", "Multimodal • Validasi", true);
+      imageInput.value = "";
+      return;
+    }
+    if (sending) return;
+    sending = true;
+    imageButton.disabled = true;
+    setStatus("Menganalisis gambar...", "busy");
+    const question = promptInput.value.trim() || "Jelaskan gambar ini dan hal penting yang terlihat.";
+    addMsg("user", question + "\n[Gambar: " + file.name + "]", "Kamu • Gambar");
+    const pending = addMsg("ai", "Sedang memahami gambar...", "NEILTzy AI • Vision");
+    try {
+      const image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("File gambar tidak dapat dibaca."));
+        reader.readAsDataURL(file);
+      });
+      const response = await fetch("/api/multimodal/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...tokenHeaders() },
+        body: JSON.stringify({ image, question })
+      });
+      const data = await response.json().catch(() => ({}));
+      pending.remove();
+      if (!response.ok || !data.success) throw new Error(data.error || "Analisis gambar gagal.");
+      addMsg("ai", data.response, "NEILTzy AI • " + data.model);
+      promptInput.value = "";
+      setStatus("Gambar selesai");
+    } catch (error) {
+      pending.remove();
+      addMsg("ai", error.message || "Analisis gambar gagal.", "Multimodal • Error", true);
+      setStatus("Error", "error");
+    } finally {
+      sending = false;
+      imageButton.disabled = false;
+      imageInput.value = "";
+    }
+  });
+
+  audioInput.addEventListener("change", async () => {
+    const file = audioInput.files?.[0];
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      addMsg("ai", "Ukuran audio maksimal 6 MB.", "Multimodal • Validasi", true);
+      audioInput.value = "";
+      return;
+    }
+    if (sending) return;
+    sending = true;
+    audioButton.disabled = true;
+    setStatus("Mengenali suara...", "busy");
+    const pending = addMsg("ai", "Sedang mengubah suara menjadi teks...", "NEILTzy AI • Speech");
+    try {
+      const audio = await toBase64(file);
+      const response = await fetch("/api/multimodal/audio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...tokenHeaders() },
+        body: JSON.stringify({ audio, mimeType: file.type || "audio/mpeg" })
+      });
+      const data = await response.json().catch(() => ({}));
+      pending.remove();
+      if (!response.ok || !data.success) throw new Error(data.error || "Transkripsi audio gagal.");
+      promptInput.value = data.transcript;
+      addMsg("ai", "Hasil transkripsi:\n" + data.transcript + "\n\nTeks sudah dimasukkan ke kotak pesan. Periksa lalu tekan Kirim jika ingin melanjutkan percakapan.", "NEILTzy AI • " + data.model);
+      setStatus("Suara menjadi teks");
+      promptInput.focus();
+    } catch (error) {
+      pending.remove();
+      addMsg("ai", error.message || "Transkripsi audio gagal.", "Multimodal • Error", true);
+      setStatus("Error", "error");
+    } finally {
+      sending = false;
+      audioButton.disabled = false;
+      audioInput.value = "";
+    }
+  });
+})();
+/* === END NEILTzy MULTIMODAL INPUT === */
+
+
 function resetSession() {
   conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
   conversationHistory = [];
