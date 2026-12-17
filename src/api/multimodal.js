@@ -33,9 +33,9 @@ async function readJson(request) {
   }
 }
 
-export async function handleMultimodal(request, env, kind) {
+export async function handleMultimodal(request, env, kind, userId = null) {
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
-  if (!env?.AI || typeof env.AI.run !== "function") {
+  if (!userId) return json({ success: false, error: "Login diperlukan untuk memakai model gambar dan audio.", code: "AUTH_REQUIRED" }, 401);\n  if (!env?.AI || typeof env.AI.run !== "function") {
     return json({ success: false, error: "Workers AI belum terhubung.", code: "AI_NOT_CONFIGURED" }, 503);
   }
 
@@ -99,7 +99,7 @@ export async function handleMultimodal(request, env, kind) {
 
     return json({ success: false, error: "Jenis multimodal tidak dikenal." }, 404);
   } catch (error) {
-    console.error("Multimodal inference failed:", error instanceof Error ? error.message : error);
+    console.error("Multimodal inference failed:", error instanceof Error ? error.message : error);\n    try { await env.DB?.prepare("INSERT INTO operational_events (id, severity, event_type, user_id, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(crypto.randomUUID(), "error", "multimodal.inference.failure", userId, JSON.stringify({ kind, message: String(error?.message || error).slice(0, 400) }), new Date().toISOString()).run(); } catch (logError) { console.error("Multimodal failure log failed:", logError); }
     return json({
       success: false,
       error: "Pemrosesan multimodal gagal. Periksa ketersediaan model dan kuota Workers AI.",
