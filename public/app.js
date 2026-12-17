@@ -215,7 +215,12 @@ chatForm.addEventListener('submit', async (e) => {
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(localStorage.getItem('neiltzy_token')
+          ? { 'Authorization': 'Bearer ' + localStorage.getItem('neiltzy_token') }
+          : {})
+      },
       body: JSON.stringify({
         message: text,
         mode,
@@ -1235,4 +1240,146 @@ chatForm.addEventListener('submit', async (e) => {
     applyHeroBoxBackground();
   }
   setTimeout(applyHeroBoxBackground, 500);
+})();
+
+
+/* === NEILTzy ACCOUNT AUTHENTICATION === */
+(() => {
+  const TOKEN_KEY = "neiltzy_token";
+  const USER_KEY = "neiltzy_user";
+  const style = document.createElement("style");
+  style.textContent = `
+    .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.88);backdrop-filter:blur(12px)}
+    .nt-auth-card{width:min(100%,420px);padding:28px;border:1px solid rgba(96,165,250,.24);border-radius:22px;background:#0b1424;color:#e8f1ff;box-shadow:0 24px 90px rgba(0,0,0,.5)}
+    .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
+    .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
+    .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
+    .nt-auth-primary{flex:1;background:#38bdf8;color:#04111e;font-weight:800}.nt-auth-secondary{background:#17263b;color:#dcecff}
+    .nt-auth-switch{padding:10px 0;background:transparent;color:#7dd3fc}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
+    .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  `;
+  document.head.appendChild(style);
+  const backdrop = document.createElement("div");
+  backdrop.className = "nt-auth-backdrop";
+  backdrop.id = "ntAuthBackdrop";
+  backdrop.innerHTML = `
+    <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
+      <div style="font-size:12px;letter-spacing:.16em;color:#7dd3fc;font-weight:800;margin-bottom:12px">NEILTzy AI ACCOUNT</div>
+      <h2 id="ntAuthTitle">Masuk ke NEILTzy AI</h2>
+      <p id="ntAuthDescription">Masuk untuk menggunakan ruang AI dan menjaga sesi akunmu tetap pribadi.</p>
+      <form id="ntAuthForm">
+        <input id="ntAuthEmail" type="email" autocomplete="email" placeholder="Alamat email" maxlength="254" required>
+        <input id="ntAuthPassword" type="password" autocomplete="current-password" placeholder="Kata sandi (minimal 12 karakter)" minlength="12" maxlength="128" required>
+        <div class="nt-auth-error" id="ntAuthError" role="status"></div>
+        <div class="nt-auth-actions">
+          <button class="nt-auth-primary" id="ntAuthSubmit" type="submit">Masuk</button>
+          <button class="nt-auth-secondary" id="ntAuthClose" type="button">Tutup</button>
+        </div>
+      </form>
+      <button class="nt-auth-switch" id="ntAuthToggle" type="button">Belum punya akun? Daftar</button>
+    </section>`;
+  document.body.appendChild(backdrop);
+  const form = document.getElementById("ntAuthForm");
+  const title = document.getElementById("ntAuthTitle");
+  const description = document.getElementById("ntAuthDescription");
+  const submit = document.getElementById("ntAuthSubmit");
+  const toggle = document.getElementById("ntAuthToggle");
+  const error = document.getElementById("ntAuthError");
+  const password = document.getElementById("ntAuthPassword");
+  const email = document.getElementById("ntAuthEmail");
+  let mode = "login";
+
+  function getUser() {
+    try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); } catch { return null; }
+  }
+  function setSignedIn(user) {
+    backdrop.style.display = "none";
+    let userLabel = document.getElementById("ntAuthUser");
+    if (!userLabel) {
+      userLabel = document.createElement("span");
+      userLabel.id = "ntAuthUser";
+      userLabel.className = "nt-auth-user";
+      const top = document.querySelector(".topbar-actions");
+      if (top) top.insertBefore(userLabel, document.getElementById("authOpenBtn"));
+    }
+    userLabel.textContent = user?.email || "Akun aktif";
+    const button = document.getElementById("authOpenBtn");
+    if (button) button.textContent = "Keluar";
+  }
+  function showSignedOut() {
+    backdrop.style.display = "flex";
+    const userLabel = document.getElementById("ntAuthUser");
+    if (userLabel) userLabel.remove();
+    const button = document.getElementById("authOpenBtn");
+    if (button) button.textContent = "Masuk / Daftar";
+  }
+  function setMode(next) {
+    mode = next;
+    const registering = mode === "register";
+    title.textContent = registering ? "Buat akun NEILTzy AI" : "Masuk ke NEILTzy AI";
+    description.textContent = registering
+      ? "Gunakan email aktif dan kata sandi minimal 12 karakter."
+      : "Masuk untuk menggunakan ruang AI dan menjaga sesi akunmu tetap pribadi.";
+    submit.textContent = registering ? "Daftar akun" : "Masuk";
+    toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
+    password.autocomplete = registering ? "new-password" : "current-password";
+    error.textContent = "";
+  }
+  toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
+  document.getElementById("ntAuthClose").addEventListener("click", () => {
+    if (localStorage.getItem(TOKEN_KEY)) backdrop.style.display = "none";
+  });
+  document.getElementById("authOpenBtn")?.addEventListener("click", () => {
+    if (localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      showSignedOut();
+      setMode("login");
+    } else {
+      backdrop.style.display = "flex";
+    }
+  });
+  document.addEventListener("submit", event => {
+    if (event.target === chatForm && !localStorage.getItem(TOKEN_KEY)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      backdrop.style.display = "flex";
+    }
+  }, true);
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    error.textContent = "";
+    submit.disabled = true;
+    submit.textContent = mode === "register" ? "Mendaftarkan..." : "Memeriksa...";
+    try {
+      const credentials = { email: email.value.trim(), password: password.value };
+      if (mode === "register") {
+        const registration = await fetch("/api/auth", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "register", ...credentials })
+        });
+        const result = await registration.json();
+        if (!registration.ok || !result.success) throw new Error(result.error || "Registrasi gagal.");
+      }
+      const response = await fetch("/api/auth", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", ...credentials })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.token) throw new Error(result.error || "Login gagal.");
+      localStorage.setItem(TOKEN_KEY, result.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(result.user));
+      setSignedIn(result.user);
+      password.value = "";
+      setMode("login");
+      if (statusBadge) setStatus("Akun aktif");
+    } catch (err) {
+      error.textContent = err.message || "Tidak dapat menghubungi server.";
+    } finally {
+      submit.disabled = false;
+      submit.textContent = mode === "register" ? "Daftar akun" : "Masuk";
+    }
+  });
+  if (localStorage.getItem(TOKEN_KEY)) setSignedIn(getUser());
+  else showSignedOut();
 })();
