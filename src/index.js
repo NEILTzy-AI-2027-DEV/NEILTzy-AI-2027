@@ -2,6 +2,7 @@
 
 import { handleCors, addCorsHeaders } from "./middleware/cors.js";
 import { requireUser } from "./middleware/auth-guard.js";
+import { authenticateRequest } from "./middleware/auth.js";
 import { securityHeaders } from "./middleware/security.js";
 
 import { handleAuth } from "./api/auth.js";
@@ -39,7 +40,21 @@ const app = {
         path === "/api/auth" ||
         path.startsWith("/api/auth/")
       ) {
-        response = await handleAuth(request, env);
+        if (request.method === "GET") {
+          const auth = await authenticateRequest(request, env);
+          if (!auth.authenticated) {
+            response = auth.response;
+          } else {
+            const user = await env.DB.prepare(
+              "SELECT id, email FROM users WHERE id = ? LIMIT 1"
+            ).bind(auth.userId).first();
+            response = user
+              ? Response.json({ success: true, user })
+              : Response.json({ success: false, error: "Akun tidak ditemukan." }, { status: 401 });
+          }
+        } else {
+          response = await handleAuth(request, env);
+        }
 
       } else if (
         path === "/api/chat" ||
