@@ -43,6 +43,11 @@ const app = {
           worker: "running"
         });
 
+      } else if (path === "/api/auth/google/config" && request.method === "GET") {
+        response = env.GOOGLE_CLIENT_ID
+          ? Response.json({ success: true, clientId: env.GOOGLE_CLIENT_ID })
+          : Response.json({ success: false, error: "Google OAuth belum dikonfigurasi." }, { status: 503 });
+
       } else if (
         path === "/api/auth" ||
         path.startsWith("/api/auth/")
