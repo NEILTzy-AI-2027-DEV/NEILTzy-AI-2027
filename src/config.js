@@ -1,13 +1,12 @@
-
 export const PLATFORM_CONFIG = {
   name: "NEILTzy AI",
   version: "2027.1",
   identity: "NEILTzy",
   role: "Central AI Intelligence",
-  defaultProvider: "gemini",
+  defaultProvider: "openai",
   providers: {
-    gemini: true,
     openai: true,
+    gemini: true,
     cloudflare: true
   },
   features: {
@@ -24,8 +23,8 @@ export function getPlatformConfig() {
 
 export function getProviderConfig(env) {
   return {
-    gemini: Boolean(env.GEMINI_API_KEY),
-    openai: Boolean(env.OPENAI_API_KEY),
-    cloudflare: Boolean(env.AI)
+    openai: Boolean(env?.OPENAI_API_KEY),
+    gemini: Boolean(env?.GEMINI_API_KEY),
+    cloudflare: Boolean(env?.AI)
   };
 }
