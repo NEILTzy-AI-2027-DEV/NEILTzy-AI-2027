@@ -6,6 +6,7 @@ import { buildConversationContext } from "../core/context-manager.js";
 import { buildSelfImprovementContext } from "../core/self-improvement.js";
 import { getMemories } from "../core/memory.js";
 import { buildProgrammingKnowledgeContext } from "../core/programming-knowledge.js";
+import { buildKnowledgeContext } from "../core/knowledge-core.js";
 import { buildCodeLabContext } from "../core/code-lab.js";
 import { buildResearchContext } from "../core/research.js";
 import { buildTaskPlanningContext } from "../core/task-planner.js";
@@ -36,6 +37,7 @@ export async function handleChat(request, env, ctx, userId) {
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const selfImprovementContext = buildSelfImprovementContext(cleanMessage);
     const programmingContext = buildProgrammingKnowledgeContext(cleanMessage);
+    const knowledgeContext = buildKnowledgeContext(cleanMessage, 3);
     const codeLabContext = codingAnalysis.isCoding ? buildCodeLabContext(cleanMessage) : "";
     const researchContext = buildResearchContext(cleanMessage);
     const taskPlanningContext = buildTaskPlanningContext(cleanMessage);
@@ -53,7 +55,7 @@ export async function handleChat(request, env, ctx, userId) {
         console.warn("Long-term memory retrieval skipped:", memoryError);
       }
     }
-    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, programmingContext, codeLabContext, researchContext, taskPlanningContext, selfImprovementContext].filter(Boolean).join("\n\n");
+    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, programmingContext, knowledgeContext, codeLabContext, researchContext, taskPlanningContext, selfImprovementContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
