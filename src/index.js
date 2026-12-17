@@ -13,6 +13,9 @@ import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
 import { handleMultimodal } from "./api/multimodal.js";
 import { getSelfImprovementStatus } from "./core/self-improvement.js";
+import { handleImprovement } from "./api/improvement.js";
+import { handleOperations } from "./api/operations.js";
+import { handleSandbox } from "./api/sandbox.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
