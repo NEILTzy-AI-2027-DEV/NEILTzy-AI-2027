@@ -1,57 +1,4 @@
-/* === WORKER-COMMUNITY-GUARD START === */
-function normalizeWorkerText(rawText) {
-  const leet = String(rawText || "")
-    .toLowerCase()
-    .replace(/0/g, "o")
-    .replace(/1|!/g, "i")
-    .replace(/3/g, "e")
-    .replace(/4|@/g, "a")
-    .replace(/5|\$/g, "s")
-    .replace(/7/g, "t")
-    .replace(/8/g, "b");
-  const compact = leet
-    .replace(/[^a-z\s]/g, " ")
-    .replace(/(.)\1{2,}/g, "$1$1")
-    .replace(/\s+/g, " ")
-    .trim();
-  return { compact, collapsed: compact.replace(/\s+/g, "") };
-}
 
-function inspectPayloadForCommunityGuard(text) {
-  const value = String(text || "");
-  if (!value.trim()) return null;
-  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(value)) return null;
-
-  const { compact, collapsed } = normalizeWorkerText(value);
-  const pattern = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|kontol|memek|jembut|ngentot|entot|perek|pelacur|lonte|sange|colmek|bugil|telanjang|porno|bokep|penis|vagina|fuck|shit|bitch|asshole|dick|pussy|nude)\b/i;
-
-  if (pattern.test(compact) || pattern.test(collapsed)) {
-    return "Catatan ramah: sepertinya ada kata kotor atau kurang senonoh di pesan tadi. Yuk pakai bahasa yang lebih santai dan nyaman agar obrolan tetap seru!";
-  }
-  return null;
-}
-
-async function checkRequestCommunityGuard(request) {
-  if (!["POST", "PUT", "PATCH"].includes(request.method.toUpperCase())) return null;
-  const contentType = request.headers.get("content-type") || "";
-  if (!contentType.includes("application/json")) return null;
-  try {
-    const data = await request.clone().json();
-    const collected = [];
-    const walk = (node) => {
-      if (typeof node === "string") collected.push(node);
-      else if (Array.isArray(node)) node.forEach(walk);
-      else if (node && typeof node === "object") Object.values(node).forEach(walk);
-    };
-    walk(data);
-    for (const item of collected) {
-      const warning = inspectPayloadForCommunityGuard(item);
-      if (warning) return warning;
-    }
-  } catch (_) {}
-  return null;
-}
-/* === WORKER-COMMUNITY-GUARD END === */
 
 import { handleCors, addCorsHeaders } from "./middleware/cors.js";
 import { requireUser } from "./middleware/auth-guard.js";
@@ -98,10 +45,7 @@ const app = {
         path === "/api/chat" ||
         path.startsWith("/api/chat/")
       ) {
-        const __guardWarn = await checkRequestCommunityGuard(request);
-          response = __guardWarn
-            ? Response.json({ success: false, blocked: true, reply: __guardWarn, message: __guardWarn, warning: __guardWarn }, { status: 200 })
-            : await handleChat(request, env, ctx);
+        response = await handleChat(request, env, ctx);
 
       } else if (
         path === "/api/memory" ||
