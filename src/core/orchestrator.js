@@ -5,9 +5,9 @@ const TASK_PROVIDER_ORDER = {
   coding: ["openai", "gemini", "cloudflare"],
   research: ["openai", "gemini", "cloudflare"],
   reasoning: ["openai", "gemini", "cloudflare"],
-  creative: ["gemini", "openai", "cloudflare"],
-  conversation: ["gemini", "openai", "cloudflare"],
-  general: ["gemini", "openai", "cloudflare"]
+  creative: ["openai", "gemini", "cloudflare"],
+  conversation: ["openai", "gemini", "cloudflare"],
+  general: ["openai", "gemini", "cloudflare"]
 };
 
 export async function orchestrate({ message, env, preferredProvider }) {
@@ -20,7 +20,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
   const category = task.category || "general";
   const defaults = TASK_PROVIDER_ORDER[category] || TASK_PROVIDER_ORDER.general;
 
-  // Provider pilihan pengguna menjadi prioritas hanya jika benar-benar tersedia.
+  // OpenAI menjadi prioritas utama; pilihan pengguna didahulukan hanya jika tersedia.
   const requested = typeof preferredProvider === "string"
     ? preferredProvider.toLowerCase()
     : "";
@@ -33,7 +33,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
 
   const selected = providerOrder[0];
   if (!selected) {
-    throw new Error("Tidak ada AI provider yang tersedia. Periksa konfigurasi GEMINI_API_KEY, OPENAI_API_KEY, atau binding AI.");
+    throw new Error("Tidak ada AI provider yang tersedia. Periksa konfigurasi OPENAI_API_KEY, GEMINI_API_KEY, atau binding AI.");
   }
 
   return {
@@ -45,7 +45,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
     message,
     decision: {
       analyzed: true,
-      strategy: "task_based_provider_selection",
+      strategy: "openai_first_with_configured_fallback",
       finalAuthority: "NEILTzy Core"
     },
     status: "provider_selected"
