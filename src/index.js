@@ -11,6 +11,7 @@ import { handleCodeLab } from "./api/code-lab.js";
 import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
+import { handleMultimodal } from "./api/multimodal.js";
 import { getSelfImprovementStatus } from "./core/self-improvement.js";
 
 function secure(response, request) {
@@ -57,6 +58,12 @@ const app = {
         } else {
           response = await handleAuth(request, env);
         }
+
+      } else if (path === "/api/multimodal/image") {
+        response = await handleMultimodal(request, env, "image");
+
+      } else if (path === "/api/multimodal/audio") {
+        response = await handleMultimodal(request, env, "audio");
 
       } else if (path === "/api/core/status" && request.method === "GET") {
         const auth = await requireUser(request, env);
