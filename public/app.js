@@ -1393,6 +1393,44 @@ chatForm.addEventListener('submit', async (e) => {
       submit.textContent = mode === "register" ? "Daftar akun" : "Masuk";
     }
   });
-  if (localStorage.getItem(TOKEN_KEY)) setSignedIn(getUser());
-  else showSignedOut();
+  async function restoreSavedSession() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      showSignedOut();
+      return;
+    }
+
+    backdrop.style.display = "none";
+    try {
+      const response = await fetch("/api/auth", {
+        method: "GET",
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (response.ok && result.success && result.user) {
+        localStorage.setItem(USER_KEY, JSON.stringify(result.user));
+        setSignedIn(result.user);
+        if (statusBadge) setStatus("Akun aktif");
+        return;
+      }
+
+      if (response.status === 401) {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        showSignedOut();
+        error.textContent = "Sesi berakhir. Silakan masuk kembali.";
+        return;
+      }
+
+      backdrop.style.display = "none";
+      if (statusBadge) setStatus("Verifikasi akun tertunda", "error");
+    } catch {
+      // Keep the saved token during temporary network failures.
+      backdrop.style.display = "none";
+      if (statusBadge) setStatus("Koneksi akun terganggu", "error");
+    }
+  }
+
+  restoreSavedSession();
 })();
