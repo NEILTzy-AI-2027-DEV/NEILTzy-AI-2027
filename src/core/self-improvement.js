@@ -2,7 +2,7 @@ const SELF_BUILD_PATTERNS = [
   "bangun otak", "membangun otak", "kembangkan dirimu", "mengembangkan diri",
   "self improve", "self-improvement", "self improvement", "improve yourself",
   "perbaiki kemampuanmu", "tingkatkan kemampuanmu sendiri", "buat dirimu lebih pintar",
-  "bangun kecerdasan", "mengembangkan kecerdasan", "kembangkan sistem ai"
+  "bangun kecerdasan", "mengembangkan kecerdasan", "kembangkan kecerdasan", "kembangkan sistem ai"
 ];
 
 const CAPABILITIES = [
