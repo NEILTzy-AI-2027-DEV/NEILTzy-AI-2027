@@ -1250,12 +1250,12 @@ chatForm.addEventListener('submit', async (e) => {
   const style = document.createElement("style");
   style.textContent = `
     .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.88);backdrop-filter:blur(12px)}
-    .nt-auth-card{width:min(100%,420px);padding:28px;border:1px solid rgba(96,165,250,.24);border-radius:22px;background:#0b1424;color:#e8f1ff;box-shadow:0 24px 90px rgba(0,0,0,.5)}
+    .nt-auth-card{width:min(100%,420px);padding:28px;border:1px solid rgba(52,211,153,.28);border-radius:22px;background:#0b1424;color:#e8f1ff;box-shadow:0 24px 90px rgba(0,0,0,.5)}
     .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
     .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
     .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
-    .nt-auth-primary{flex:1;background:#38bdf8;color:#04111e;font-weight:800}.nt-auth-secondary{background:#17263b;color:#dcecff}
-    .nt-auth-switch{padding:10px 0;background:transparent;color:#7dd3fc}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
+    .nt-auth-primary{flex:1;background:#22c55e !important;background-image:none !important;color:#051309 !important;font-weight:800;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}.nt-auth-secondary{background:#17263b;color:#dcecff}
+    .nt-auth-switch{padding:10px 0;background:transparent;color:#34d399}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
     .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Mobile-only authentication polish. Desktop workspace and login remain unchanged. */
     @media (max-width:640px){
@@ -1266,7 +1266,7 @@ chatForm.addEventListener('submit', async (e) => {
       .nt-auth-card input{margin:12px 0;padding:15px 14px;border-radius:12px;font-size:16px}
       .nt-auth-actions{gap:9px;margin-top:18px}
       .nt-auth-actions button{min-height:46px}
-      .nt-auth-primary{background:linear-gradient(110deg,#38bdf8,#60a5fa);box-shadow:0 8px 24px rgba(56,189,248,.16)}
+      .nt-auth-primary{background:#22c55e !important;background-image:none !important;color:#051309 !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}
       .nt-auth-secondary{padding-inline:13px}
       .nt-auth-switch{min-height:42px;font-size:13px}
     }
@@ -1277,9 +1277,9 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
     <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-      <div style="font-size:12px;letter-spacing:.16em;color:#7dd3fc;font-weight:800;margin-bottom:12px">NEILTzy AI ACCOUNT</div>
-      <h2 id="ntAuthTitle">Masuk ke NEILTzy AI</h2>
-      <p id="ntAuthDescription">Masuk untuk menggunakan ruang AI dan menjaga sesi akunmu tetap pribadi.</p>
+      <div style="font-size:12px;letter-spacing:.14em;color:#34d399;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span></div>
+      <h2 id="ntAuthTitle">Masuk</h2>
+      <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
         <input id="ntAuthEmail" type="email" autocomplete="email" placeholder="Alamat email" maxlength="254" required>
         <input id="ntAuthPassword" type="password" autocomplete="current-password" placeholder="Kata sandi (minimal 12 karakter)" minlength="12" maxlength="128" required>
@@ -1331,10 +1331,10 @@ chatForm.addEventListener('submit', async (e) => {
   function setMode(next) {
     mode = next;
     const registering = mode === "register";
-    title.textContent = registering ? "Buat akun NEILTzy AI" : "Masuk ke NEILTzy AI";
+    title.textContent = registering ? "Buat akun" : "Masuk";
     description.textContent = registering
-      ? "Gunakan email aktif dan kata sandi minimal 12 karakter."
-      : "Masuk untuk menggunakan ruang AI dan menjaga sesi akunmu tetap pribadi.";
+      ? "Daftarkan email aktif untuk mulai menggunakan ruang AI."
+      : "Masuk untuk melanjutkan ke ruang kerja.";
     submit.textContent = registering ? "Daftar akun" : "Masuk";
     toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
     password.autocomplete = registering ? "new-password" : "current-password";
