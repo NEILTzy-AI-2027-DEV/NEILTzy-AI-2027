@@ -10,6 +10,7 @@ import { handleChat } from "./api/chat.js";
 import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
+import { getSelfImprovementStatus } from "./core/self-improvement.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
@@ -55,6 +56,12 @@ const app = {
         } else {
           response = await handleAuth(request, env);
         }
+
+      } else if (path === "/api/core/status" && request.method === "GET") {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? Response.json({ success: true, ...getSelfImprovementStatus() })
+          : auth.response;
 
       } else if (
         path === "/api/chat" ||
