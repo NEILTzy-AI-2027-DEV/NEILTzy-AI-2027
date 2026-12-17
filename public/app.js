@@ -1270,11 +1270,8 @@ chatForm.addEventListener('submit', async (e) => {
     .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
     .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
     .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
-    .nt-auth-primary,.nt-auth-actions .nt-auth-switch{flex:1;min-width:0;min-height:46px;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
-    .nt-auth-primary{background:#22c55e !important;background-image:none !important;color:#051309 !important;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}
-    .nt-auth-secondary{background:#17263b;color:#dcecff}
-    .nt-auth-actions .nt-auth-switch{padding:12px 16px;background:linear-gradient(145deg,#172b40,#102236);border:1px solid rgba(103,232,249,.24);color:#8ee7d0}
-    .nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
+    .nt-auth-primary{flex:1;background:#22c55e !important;background-image:none !important;color:#051309 !important;font-weight:800;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}.nt-auth-secondary{background:#17263b;color:#dcecff}
+    .nt-auth-switch{padding:10px 0;background:transparent;color:#34d399}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
     .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Mobile-only authentication polish. Desktop workspace and login remain unchanged. */
     @media (max-width:640px){
@@ -1297,6 +1294,11 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.className = "nt-auth-backdrop";
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
+    <div class="nt-auth-portal-head">
+      <div class="nt-auth-portal-brand">NEILTzy <span>AI</span></div>
+      <div class="nt-auth-portal-caption">SECURE ACCOUNT PORTAL</div>
+    </div>
+    <a class="nt-auth-back" href="#" id="ntAuthBack">← Kembali ke Workspace</a>
     <main class="nt-auth-card" aria-labelledby="ntAuthTitle">
       <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
@@ -1306,9 +1308,10 @@ chatForm.addEventListener('submit', async (e) => {
         <div class="nt-auth-error" id="ntAuthError" role="status"></div>
         <div class="nt-auth-actions">
           <button class="nt-auth-primary" id="ntAuthSubmit" type="submit">Masuk</button>
-          <button class="nt-auth-secondary nt-auth-switch" id="ntAuthToggle" type="button">Buat akun</button>
+          <button class="nt-auth-secondary" id="ntAuthClose" type="button">Tutup</button>
         </div>
       </form>
+      <button class="nt-auth-switch" id="ntAuthToggle" type="button">Belum punya akun? Daftar</button>
     </main>`;
   document.body.appendChild(backdrop);
 
@@ -1459,7 +1462,7 @@ chatForm.addEventListener('submit', async (e) => {
       ? "Daftarkan email aktif untuk mulai menggunakan ruang AI."
       : "Masuk untuk melanjutkan ke ruang kerja.";
     submit.textContent = registering ? "Daftar akun" : "Masuk";
-    toggle.textContent = registering ? "Kembali ke Masuk" : "Buat akun";
+    toggle.textContent = registering ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar";
     password.autocomplete = registering ? "new-password" : "current-password";
     // Existing accounts may have passwords shorter than the registration minimum.
     if (registering) {
@@ -1473,11 +1476,10 @@ chatForm.addEventListener('submit', async (e) => {
   }
   toggle.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
   const closeAuthView = () => { backdrop.style.display = "none"; };
-  backdrop.addEventListener("click", event => {
-    if (event.target === backdrop) closeAuthView();
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && backdrop.style.display === "flex") closeAuthView();
+  document.getElementById("ntAuthClose").addEventListener("click", closeAuthView);
+  document.getElementById("ntAuthBack").addEventListener("click", event => {
+    event.preventDefault();
+    closeAuthView();
   });
   document.getElementById("authOpenBtn")?.addEventListener("click", () => {
     if (localStorage.getItem(TOKEN_KEY)) {
