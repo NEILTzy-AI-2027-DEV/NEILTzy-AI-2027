@@ -1,0 +1,65 @@
+services:
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - valkey-data:/data
+    networks:
+      - search-private
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  searxng:
+    image: searxng/searxng:latest
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Set a long random SEARXNG_SECRET in .env}
+      SEARXNG_BASE_URL: https://${SEARXNG_DOMAIN:?Set SEARXNG_DOMAIN in .env}/
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro
+      - ./limiter.toml:/etc/searxng/limiter.toml:ro
+    depends_on:
+      valkey:
+        condition: service_healthy
+    networks:
+      - search-private
+    expose:
+      - "8080"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      SEARXNG_DOMAIN: ${SEARXNG_DOMAIN:?Set SEARXNG_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - searxng
+    networks:
+      - search-private
+    restart: unless-stopped
+
+networks:
+  search-private:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  valkey-data:
+  caddy-data:
+  caddy-config:
