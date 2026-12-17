@@ -1491,13 +1491,7 @@ chatForm.addEventListener('submit', async (e) => {
       backdrop.style.display = "flex";
     }
   });
-  document.addEventListener("submit", event => {
-    if (event.target === chatForm && !localStorage.getItem(TOKEN_KEY)) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      backdrop.style.display = "flex";
-    }
-  }, true);
+  // Guest chat is intentionally public. Authentication only unlocks account features.
   form.addEventListener("submit", async event => {
     event.preventDefault();
     error.textContent = "";
