@@ -7,11 +7,11 @@ const SELF_BUILD_PATTERNS = [
 
 const CAPABILITIES = [
   { id: "reasoning", name: "Reasoning & planning", status: "partial", next: "Add task decomposition, evidence checks, and deterministic validators." },
-  { id: "conversation-memory", name: "Conversation context", status: "partial", next: "Persist and retrieve user-approved memories with retention controls." },
+  { id: "conversation-memory", name: "Conversation context", status: "partial", next: "Improve durable memory relevance ranking, recency, and user controls." },
+  { id: "self-evaluation", name: "Response self-evaluation", status: "partial", next: "Run structural response checks and track explicit user feedback." },
   { id: "tool-use", name: "Tool execution", status: "planned", next: "Add a permissioned tool registry with schemas, timeouts, and audit logs." },
   { id: "research", name: "Research & retrieval", status: "planned", next: "Connect a source-backed search and retrieval adapter." },
   { id: "code-lab", name: "Code generation & testing", status: "partial", next: "Add isolated code validation and regression tests before proposing changes." },
-  { id: "self-evaluation", name: "Self evaluation", status: "planned", next: "Measure task outcomes, detect recurring failures, and create improvement proposals." },
   { id: "self-modification", name: "Controlled self modification", status: "planned", next: "Generate versioned patches, run tests in isolation, and require owner approval before merge or deploy." },
   { id: "multimodal", name: "Multimodal input/output", status: "planned", next: "Add explicit image, audio, and document adapters when providers support them." }
 ];
@@ -57,6 +57,31 @@ export function buildSelfImprovementContext(message) {
     "Never attempt unrestricted self-modification, privilege escalation, secret extraction, or disabling security controls.",
     "Current capability gaps:",
     gaps,
+    "Before responding, perform a brief private quality check: did the answer address the request, preserve constraints, distinguish facts from assumptions, and include a verifiable next step? Do not reveal private chain-of-thought; report only concise findings and corrections.",
+    "For every proposed self-improvement, define: observed weakness, expected user benefit, smallest safe change, acceptance tests, rollback plan, and dependencies. Prefer measurable tests over self-declared intelligence scores.",
     "Recommended development cycle: observe failure or goal → diagnose gap → propose small versioned change → implement in isolated branch → run tests and security checks → request owner approval → merge/deploy only after approval → monitor and roll back if needed."
   ].join("\n");
+}
+
+
+/**
+ * Structural checks only; passing these checks does not prove factual correctness.
+ */
+export function evaluateResponse(response) {
+  const text = typeof response === "string" ? response.trim() : "";
+  const checks = {
+    nonEmpty: text.length > 0,
+    noUnresolvedPlaceholder: !/\\[(?:insert|placeholder|your .* here|todo)\\]/i.test(text),
+    hasSubstance: text.length >= 24
+  };
+  const warnings = [];
+  if (!checks.nonEmpty) warnings.push("empty_response");
+  if (!checks.noUnresolvedPlaceholder) warnings.push("unresolved_placeholder");
+  if (!checks.hasSubstance) warnings.push("response_may_be_too_brief");
+  return {
+    passed: Object.values(checks).every(Boolean),
+    scope: "structural_only",
+    checks,
+    warnings
+  };
 }
