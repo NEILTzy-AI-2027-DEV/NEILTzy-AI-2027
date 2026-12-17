@@ -81,3 +81,69 @@ ON tool_audit_logs(created_at);
 
 CREATE INDEX IF NOT EXISTS idx_tool_audit_user
 ON tool_audit_logs(user_id, created_at);
+
+
+-- Supervised self-improvement proposals, immutable version snapshots, and evaluations.
+CREATE TABLE IF NOT EXISTS improvement_proposals (
+  id TEXT PRIMARY KEY,
+  owner_user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  observed_weakness TEXT NOT NULL,
+  expected_benefit TEXT NOT NULL,
+  smallest_safe_change TEXT NOT NULL,
+  acceptance_tests_json TEXT NOT NULL,
+  rollback_plan TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending_approval','approved','rejected','implemented','verified','rolled_back')),
+  version INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_improvement_owner_updated
+ON improvement_proposals(owner_user_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS improvement_proposal_versions (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  snapshot_json TEXT NOT NULL,
+  actor_user_id TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE(proposal_id, version),
+  FOREIGN KEY (proposal_id) REFERENCES improvement_proposals(id) ON DELETE CASCADE,
+  FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_improvement_versions_proposal
+ON improvement_proposal_versions(proposal_id, version DESC);
+
+CREATE TABLE IF NOT EXISTS improvement_evaluations (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  passed INTEGER NOT NULL CHECK (passed IN (0,1)),
+  score INTEGER,
+  notes TEXT NOT NULL DEFAULT '',
+  evaluator_user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (proposal_id) REFERENCES improvement_proposals(id) ON DELETE CASCADE,
+  FOREIGN KEY (evaluator_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_improvement_eval_proposal
+ON improvement_evaluations(proposal_id, created_at DESC);
+
+-- Operational monitoring. Details must never contain credentials or raw uploaded media.
+CREATE TABLE IF NOT EXISTS operational_events (
+  id TEXT PRIMARY KEY,
+  severity TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  user_id TEXT,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_operational_events_time
+ON operational_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_operational_events_type
+ON operational_events(event_type, created_at DESC);
