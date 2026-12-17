@@ -20,7 +20,7 @@ const CAPABILITIES = [
   { id: "public-web-search", name: "Public web search adapter", status: "partial", next: "Add BRAVE_SEARCH_API_KEY as a Cloudflare Worker secret to activate indexed public-web discovery." },
   { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
   { id: "self-modification", name: "Controlled self modification", status: "planned", next: "Generate versioned patches, run tests in isolation, and require owner approval before merge or deploy." },
-  { id: "multimodal", name: "Multimodal input/output", status: "planned", next: "Add explicit image, audio, and document adapters when providers support them." }
+  { id: "multimodal", name: "Image understanding & audio transcription", status: "partial", next: "Image query and Indonesian audio transcription APIs are wired to Workers AI; add UI integration, live model smoke tests, and document/video support." }
 ];
 
 export function isSelfImprovementRequest(message) {
