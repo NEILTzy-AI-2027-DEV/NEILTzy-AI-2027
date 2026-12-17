@@ -62,7 +62,30 @@ const app = {
           response = await handleAuth(request, env);
         }
 
-      } else if (path === "/api/multimodal/image") {
+      } else if (path === "/api/multimodal/image" || path === "/api/multimodal/audio") {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleMultimodal(request, env, path.endsWith("/image") ? "image" : "audio", auth.userId)
+          : auth.response;
+
+      } else if (path === "/api/improvement/proposals" || path.startsWith("/api/improvement/proposals/")) {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleImprovement(request, env, auth.userId, path)
+          : auth.response;
+
+      } else if (path === "/api/operations/summary") {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleOperations(request, env, auth.userId)
+          : auth.response;
+
+      } else if (path === "/api/code-lab/execute" || path === "/api/sandbox") {
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleSandbox(request, env, auth.userId)
+          : auth.response;
+
         response = await handleMultimodal(request, env, "image");
 
       } else if (path === "/api/multimodal/audio") {
