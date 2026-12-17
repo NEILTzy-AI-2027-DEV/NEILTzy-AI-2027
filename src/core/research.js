@@ -23,9 +23,64 @@ export function normalizeResearchResult(result) {
   if (!result || typeof result.title !== "string" || typeof result.url !== "string") return null;
   try {
     const url = new URL(result.url);
-    if (url.protocol !== "https:" || !ALLOWED_HOSTS.has(url.hostname)) return null;
-    return { title:result.title.slice(0,240), url:url.href, snippet:typeof result.snippet === "string" ? result.snippet.slice(0,1200) : "", source:typeof result.source === "string" ? result.source.slice(0,120) : url.hostname };
+    const host = url.hostname.toLowerCase();
+    const isIpLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":");
+    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") || isIpLiteral ||
+        host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || !host.includes(".")) return null;
+    return { title:result.title.slice(0,240), url:url.href, snippet:typeof result.snippet === "string" ? result.snippet.slice(0,1200) : "", source:typeof result.source === "string" ? result.source.slice(0,120) : host };
   } catch { return null; }
+}
+
+const MAX_SEARCH_RESULTS = 5;
+const MAX_SEARCH_ATTEMPTS = 2;
+const SEARCH_TIMEOUT_MS = 4500;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Broad public-web discovery via Brave Search API.
+ * Requires BRAVE_SEARCH_API_KEY; makes at most two attempts and never crawls result URLs.
+ */
+export async function searchPublicWeb(query, options = {}) {
+  const apiKey = options.apiKey || options.env?.BRAVE_SEARCH_API_KEY;
+  const fetcher = options.fetchImpl || globalThis.fetch;
+  if (!apiKey || typeof apiKey !== "string" || typeof fetcher !== "function") return [];
+  const endpoint = new URL("https://api.search.brave.com/res/v1/web/search");
+  endpoint.searchParams.set("q", String(query).slice(0, 300));
+  endpoint.searchParams.set("count", String(MAX_SEARCH_RESULTS));
+  endpoint.searchParams.set("safesearch", "moderate");
+
+  for (let attempt = 0; attempt < MAX_SEARCH_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
+    try {
+      const response = await fetcher(endpoint.href, {
+        method:"GET",
+        redirect:"error",
+        signal:controller.signal,
+        headers:{ "Accept":"application/json", "X-Subscription-Token":apiKey }
+      });
+      if ((response.status === 429 || response.status >= 500) && attempt + 1 < MAX_SEARCH_ATTEMPTS) {
+        await wait(250 * (attempt + 1));
+        continue;
+      }
+      if (!response.ok) return [];
+      const payload = await response.json();
+      const items = Array.isArray(payload?.web?.results) ? payload.web.results : [];
+      return items.slice(0, MAX_SEARCH_RESULTS).map((item) => normalizeResearchResult({
+        title:item.title,
+        url:item.url,
+        snippet:item.description,
+        source: (() => { try { return new URL(item.url).hostname; } catch { return "Web"; } })()
+      })).filter(Boolean);
+    } catch {
+      if (attempt + 1 >= MAX_SEARCH_ATTEMPTS) return [];
+      await wait(250 * (attempt + 1));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return [];
 }
 
 function extractReadableText(raw) {
@@ -129,12 +184,17 @@ export function buildResearchContext(message) {
   ].join("\n");
 }
 
-export function getResearchStatus() {
+export function getResearchStatus(options = {}) {
+  const searchConfigured = Boolean(options.env?.BRAVE_SEARCH_API_KEY || options.apiKey);
   return {
-    mode:"allowlisted_official_source_fetch",
+    mode:searchConfigured ? "public_web_search_with_official_fallback" : "allowlisted_official_source_fetch",
     sourceCount:SOURCES.length,
     maxSourcesPerRequest:MAX_SOURCES_PER_QUERY,
     maxResponseBytes:MAX_BYTES,
-    capabilities:{ catalog:true, liveSourceFetch:true, generalWebSearch:false, arbitraryUrlFetch:false, sourceCitation:true }
+    searchProvider:"Brave Search API",
+    searchConfigured,
+    maxSearchResults:MAX_SEARCH_RESULTS,
+    maxSearchAttempts:MAX_SEARCH_ATTEMPTS,
+    capabilities:{ catalog:true, liveSourceFetch:true, generalWebSearch:searchConfigured, arbitraryUrlFetch:false, sourceCitation:true }
   };
 }
