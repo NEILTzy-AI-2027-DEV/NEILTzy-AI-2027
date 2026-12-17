@@ -32,14 +32,18 @@ export async function runAI({
     message,
     env,
     primaryProvider: decision.provider,
+    providerOrder: decision.providerOrder,
     providerFunctions: PROVIDERS,
     systemPrompt
   });
 
   if (!execution.success) {
-    throw new Error(
-      execution.error || "Semua AI provider gagal."
-    );
+    const diagnostics = (execution.failures || [])
+      .map(({ provider, reason }) => `${provider}: ${reason}`)
+      .join("; ");
+    throw new Error(diagnostics
+      ? `${execution.error} Detail: ${diagnostics}`
+      : execution.error || "Semua AI provider gagal.");
   }
 
   return {
@@ -49,6 +53,7 @@ export async function runAI({
     task: decision.task,
     provider: execution.provider,
     attemptedProviders: execution.attempted,
+    providerFailures: execution.failures || [],
     response: execution.response,
     status: "completed"
   };
