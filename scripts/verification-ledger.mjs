@@ -20,12 +20,24 @@ const sumAttr = (name) => suiteTags.reduce((sum, match) => sum + Number(readAttr
 const rootMatch = xml.match(/<testsuites\b([^>]*)>/);
 const rootAttrs = rootMatch?.[1] || "";
 const hasJUnit = Boolean(rootMatch || suiteTags.length);
-const total = Number(readAttr(rootAttrs, "tests") ?? sumAttr("tests"));
-const failed = Number(readAttr(rootAttrs, "failures") ?? sumAttr("failures"))
-  + Number(readAttr(rootAttrs, "errors") ?? sumAttr("errors"));
-const skipped = Number(readAttr(rootAttrs, "skipped") ?? sumAttr("skipped"));
+const testcaseCount = [...xml.matchAll(/<testcase\\b/g)].length;
+const totalAttribute = readAttr(rootAttrs, "tests");
+const total = totalAttribute === null ? testcaseCount : Number(totalAttribute);
+const failureAttribute = readAttr(rootAttrs, "failures");
+const errorAttribute = readAttr(rootAttrs, "errors");
+const skippedAttribute = readAttr(rootAttrs, "skipped");
+const failed = failureAttribute === null && errorAttribute === null
+  ? [...xml.matchAll(/<(?:failure|error)\\b/g)].length
+  : Number(failureAttribute || 0) + Number(errorAttribute || 0);
+const skipped = skippedAttribute === null
+  ? [...xml.matchAll(/<skipped\\b/g)].length
+  : Number(skippedAttribute);
 const passed = Math.max(0, total - failed - skipped);
-const parseError = hasJUnit ? null : "Node test runner did not produce JUnit XML.";
+const parseError = !hasJUnit
+  ? "Node test runner did not produce JUnit XML."
+  : total <= 0
+    ? "JUnit report contains zero test cases; refusing a false-positive pass."
+    : null;
 const status = child.error || parseError || child.status !== 0 || failed > 0 ? "failed" : "passed";
 const durationSeconds = Number(readAttr(rootAttrs, "time") ?? sumAttr("time"));
 const report = {
