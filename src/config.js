@@ -15,6 +15,11 @@ export const PLATFORM_CONFIG = {
     memory: true,
     orchestration: true,
     coding: true,
+    programmingKnowledge: true,
+    staticCodeInspection: true,
+    officialResearchCatalog: true,
+    permissionedToolRegistry: true,
+    isolatedCodeExecution: false,
     liveGoogleSearch: false
   }
 };
