@@ -63,9 +63,9 @@ const encoded = values.map((value, index) =>
   index === 5 || (index >= 8 && index <= 12) ? sqlNumber(value) : sqlString(value)
 );
 const sql = `INSERT OR REPLACE INTO verification_runs (${columns.join(", ")}) VALUES (${encoded.join(", ")});`;
-writeFileSync("verification-ledger.sql", sql + "\\n");
-writeFileSync("verification-report.json", JSON.stringify(report, null, 2) + "\\n");
-writeFileSync("verification-test-status.txt", status + "\\n");
+writeFileSync("verification-ledger.sql", sql + "\n");
+writeFileSync("verification-report.json", JSON.stringify(report, null, 2) + "\n");
+writeFileSync("verification-test-status.txt", status + "\n");
 console.log(JSON.stringify({ id, status, total, passed, failed, skipped, durationMs: report.durationMs }));
 // Keep this step successful so the workflow can persist even failed test results.
 // The next workflow step enforces the recorded result before deployment.
