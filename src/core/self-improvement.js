@@ -10,12 +10,13 @@ const CAPABILITIES = [
   { id: "conversation-memory", name: "Conversation context", status: "partial", next: "Improve durable memory relevance ranking, recency, and user controls." },
   { id: "self-evaluation", name: "Response self-evaluation", status: "partial", next: "Run structural response checks and track explicit user feedback." },
   { id: "tool-use", name: "Tool execution", status: "planned", next: "Add a permissioned tool registry with schemas, timeouts, and audit logs." },
-  { id: "research", name: "Research & retrieval", status: "partial", next: "Connect live source-backed search and retrieval." },
+  { id: "research", name: "Research & retrieval", status: "partial", next: "Add broader search-provider integration and independent corroboration across sources." },
   { id: "programming-knowledge", name: "Programming knowledge catalog", status: "implemented", next: "Expand curated topics and connect a verified documentation retrieval provider." },
   { id: "knowledge-core", name: "Cross-domain Knowledge Core", status: "partial", next: "Expand reviewed domain material and connect verified, version-aware retrieval sources." },
   { id: "knowledge-library", name: "Curated cross-domain knowledge library", status: "partial", next: "Expand reviewed notes, improve relevance ranking, and connect live source-backed retrieval." },
   { id: "code-lab", name: "Code inspection & test planning", status: "partial", next: "Connect a separately isolated execution sandbox; current API only performs static inspection." },
-  { id: "research-catalog", name: "Official research source catalog", status: "partial", next: "Connect live search retrieval and source verification." },
+  { id: "research-catalog", name: "Official research source catalog", status: "implemented", next: "Expand the allowlist and add a search-provider adapter for broader discovery." },
+  { id: "live-research", name: "Live official-source retrieval", status: "implemented", next: "Add independent source corroboration and a configurable search provider." },
   { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
   { id: "self-modification", name: "Controlled self modification", status: "planned", next: "Generate versioned patches, run tests in isolation, and require owner approval before merge or deploy." },
   { id: "multimodal", name: "Multimodal input/output", status: "planned", next: "Add explicit image, audio, and document adapters when providers support them." }
@@ -30,7 +31,7 @@ export function isSelfImprovementRequest(message) {
 export function getSelfImprovementStatus() {
   return {
     core: "NEILTzy Self-Improvement Core",
-    version: "0.4.0",
+    version: "0.5.0",
     mode: "supervised",
     capabilities: CAPABILITIES.map((item) => ({ ...item })),
     autonomy: {
