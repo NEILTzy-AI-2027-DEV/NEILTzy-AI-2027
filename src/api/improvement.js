@@ -66,7 +66,9 @@ export async function handleImprovement(request, env, userId, pathname) {
         .bind(id).all();
       const evaluations = await env.DB.prepare("SELECT id, version, passed, score, notes, evaluator_user_id, created_at FROM improvement_evaluations WHERE proposal_id = ? ORDER BY created_at DESC")
         .bind(id).all();
-      return json({ success: true, proposal: row, versions: versions.results || [], evaluations: evaluations.results || [] });
+      const evidence = await env.DB.prepare("SELECT version, transition_status, evidence_json, actor_user_id, created_at FROM improvement_transition_evidence WHERE proposal_id = ? ORDER BY version DESC")
+        .bind(id).all();
+      return json({ success: true, proposal: row, versions: versions.results || [], evaluations: evaluations.results || [], evidence: evidence.results || [] });
     }
 
     if (request.method === "POST" && action === "evaluate") {
@@ -99,7 +101,11 @@ export async function handleImprovement(request, env, userId, pathname) {
       if (!allowed[row.status]?.includes(next)) return json({ success: false, error: `Transisi ${row.status} ke ${next} tidak diizinkan.` }, 409);
       const evidence = body.evidence && typeof body.evidence === "object" ? body.evidence : null;
       if (next === "implemented") {
-        const validRun = typeof evidence?.testRunUrl === "string" && /^https:\/\/github\\.com\\/[^/]+\\/[^/]+\\/actions\\/runs\\/\\d+$/.test(evidence.testRunUrl);
+        let validRun = false;
+        try {
+          const runUrl = new URL(evidence?.testRunUrl || "");
+          validRun = runUrl.protocol === "https:" && runUrl.hostname === "github.com" && /^\/[^/]+\/[^/]+\/actions\/runs\/\d+$/.test(runUrl.pathname);
+        } catch { validRun = false; }
         const validCommit = typeof evidence?.commitSha === "string" && /^[a-f0-9]{7,40}$/i.test(evidence.commitSha);
         if (!evidence || evidence.testsPassed !== true || !validRun || !validCommit) {
           return json({ success: false, error: "Bukti implementasi wajib berisi commitSha, testRunUrl GitHub Actions, dan testsPassed=true.", code: "EVIDENCE_REQUIRED" }, 409);
