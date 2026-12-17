@@ -25,14 +25,14 @@ test("image endpoint validates type and size before inference", async () => {
   const invalid = await handleMultimodal(new Request("https://example.test", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ image: "data:image/svg+xml;base64,PHN2Zz4=" })
-  }), env, "image");
+  }), env, "image", "user-1");
   assert.equal(invalid.status, 400);
   assert.equal(env.calls.length, 0);
 
   const valid = await handleMultimodal(new Request("https://example.test", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ image: "data:image/png;base64,aGVsbG8=", question: "Apa ini?" })
-  }), env, "image");
+  }), env, "image", "user-1");
   const data = await valid.json();
   assert.equal(valid.status, 200);
   assert.equal(data.modality, "image");
@@ -45,7 +45,7 @@ test("audio endpoint transcribes Indonesian audio through Whisper", async () => 
   const response = await handleMultimodal(new Request("https://example.test", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ audio: "aGVsbG8=", mimeType: "audio/mpeg" })
-  }), env, "audio");
+  }), env, "audio", "user-1");
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.transcript, "Halo NEILTzy.");
