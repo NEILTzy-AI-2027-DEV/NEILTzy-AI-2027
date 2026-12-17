@@ -1939,56 +1939,42 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   outline-offset: 3px !important;
 }
 
-/* Phones use the native fluid layout instead of shrinking a 980px desktop canvas.
-   This keeps every label, border, and chat line readable at real device size. */
+/* === DESKTOP CANVAS ON EVERY DEVICE ===
+   Keep the same 980px desktop composition on narrow screens.
+   The browser scales the complete desktop canvas to the device width;
+   it does not switch components into a separate mobile layout.
+*/
 @media (max-width: 979px) {
+  html {
+    zoom: calc(100vw / 1008px);
+  }
   body {
-    width: 100% !important;
-    max-width: 100% !important;
+    width: 1008px !important;
+    min-width: 1008px !important;
+    max-width: 1008px !important;
     zoom: 1 !important;
     overflow-x: hidden !important;
   }
   .container {
-    width: min(100% - 24px, 720px) !important;
-    max-width: 720px !important;
+    width: 980px !important;
+    max-width: 980px !important;
   }
-  .page {
-    min-height: auto !important;
-    gap: 16px !important;
+  .info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
   }
-  .hero {
-    width: 100% !important;
-    min-height: 310px !important;
-    aspect-ratio: 16 / 10 !important;
-    padding: 170px 16px 18px !important;
-    margin: 0 0 10px !important;
-    transform: none !important;
+  .neltzy-footer {
+    grid-template-columns: 1.15fr .85fr !important;
   }
-  .hero h1 { font-size: clamp(1.35rem, 5vw, 2rem) !important; }
-  .hero-sub { font-size: .88rem !important; }
-  .pills { gap: 6px !important; }
-  .pill { font-size: .72rem !important; padding: 5px 9px !important; }
-  .workspace-card { border-radius: 16px !important; }
-  .mode-tabs { gap: 5px !important; padding: 9px !important; }
-  .mode-tab { padding: 8px 10px !important; font-size: .78rem !important; }
-  .composer { padding: 10px !important; }
-  .composer textarea { min-height: 104px !important; font-size: 16px !important; }
-  .composer-toolbar { align-items: center !important; }
-  .messages { min-height: 300px !important; max-height: 62vh !important; padding: 12px !important; }
-  .msg { max-width: 94% !important; font-size: .92rem !important; }
-  .info-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
-  .info-card { padding: 16px !important; }
-  .neltzy-footer { grid-template-columns: 1fr !important; }
-  .neltzy-bottom-layer { margin: 28px auto 0 !important; padding: 12px !important; }
-  .topbar-inner { min-height: 58px !important; height: auto !important; }
-  .topbar-actions { gap: 5px !important; }
-  .ghost-btn, .primary-pill { padding: 7px 9px !important; font-size: .74rem !important; }
-}
-@media (max-width: 380px) {
-  .top-banner { flex-wrap: wrap !important; gap: 6px !important; }
-  .topbar-inner { align-items: flex-start !important; flex-direction: column !important; padding-block: 9px !important; }
-  .topbar-actions { width: 100% !important; flex-wrap: wrap !important; }
-  .hero { min-height: 285px !important; padding-top: 150px !important; }
-  .mode-tabs { overflow-x: auto !important; }
-  .mode-tab { flex: 0 0 auto !important; }
+  .mode-tabs {
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+  .mode-tab {
+    flex: 1 1 auto !important;
+    white-space: nowrap !important;
+  }
+  .msg {
+    max-width: 82% !important;
+  }
 }
