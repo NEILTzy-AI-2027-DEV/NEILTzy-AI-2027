@@ -125,6 +125,14 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "register") {
+      return json({
+        success: false,
+        error: "Pendaftaran langsung dinonaktifkan. Gunakan verifikasi Google lalu buat kata sandi NEILTzy."
+      }, 403);
+    }
+
+    /* Legacy password-only registration removed; Google verification is required. */
+    if (action === "register-disabled-legacy") {
       const email = normalizeEmail(body.email || "");
       const password = body.password || "";
 
