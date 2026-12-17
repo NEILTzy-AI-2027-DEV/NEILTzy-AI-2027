@@ -29,7 +29,19 @@ export async function handleChat(request, env, ctx) {
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
     return Response.json(result);
   } catch (error) {
-    console.error("Chat API error:", error);
-    return Response.json({ success: false, error: "NEILTzy gagal memproses pesan." }, { status: 500 });
+    const detail = error instanceof Error ? error.message : "Kesalahan internal tidak diketahui.";
+    console.error("Chat API error:", detail);
+
+    // Pesan error dari engine/provider bersifat generik dan tidak memuat kredensial.
+    // Kembalikan status yang membedakan konfigurasi kosong dari kegagalan provider.
+    const noProvider = detail.includes("Tidak ada AI provider");
+    return Response.json({
+      success: false,
+      error: noProvider
+        ? "Belum ada AI provider yang terhubung. Admin perlu mengatur GEMINI_API_KEY, OPENAI_API_KEY, atau binding AI di Cloudflare."
+        : detail || "NEILTzy gagal memproses pesan.",
+      code: noProvider ? "NO_PROVIDER_CONFIGURED" : "AI_PROVIDER_FAILED",
+      platform: "NEILTzy AI 2027"
+    }, { status: noProvider ? 503 : 502 });
   }
 }
