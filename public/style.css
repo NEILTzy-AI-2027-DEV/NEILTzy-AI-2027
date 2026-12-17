@@ -2053,3 +2053,5 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   .nt-screen-size-toggle, .nt-screen-size-menu button { transition: none !important; }
 }
 /* === NEILTzy-SCREEN-SIZE-CONTROL END === */
+
+/* Deployment refresh: preserve natural document scrolling for Medium and Full chat sizes. */
