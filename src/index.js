@@ -77,10 +77,15 @@ const app = {
         path === "/api/chat" ||
         path.startsWith("/api/chat/")
       ) {
-        const auth = await requireUser(request, env);
-        response = auth.authorized
-          ? await handleChat(request, env, ctx, auth.userId)
-          : auth.response;
+        // Chat is available to guests. A valid session adds account memory;
+        // conversation storage endpoints remain protected by requireUser.
+        let userId = null;
+        const authorization = request.headers.get("Authorization");
+        if (authorization?.startsWith("Bearer ")) {
+          const auth = await authenticateRequest(request, env);
+          if (auth.authenticated) userId = auth.userId;
+        }
+        response = await handleChat(request, env, ctx, userId);
 
       } else if (
         path === "/api/memory" ||
