@@ -16,6 +16,7 @@ import { getSelfImprovementStatus } from "./core/self-improvement.js";
 import { handleImprovement } from "./api/improvement.js";
 import { handleOperations } from "./api/operations.js";
 import { handleSandbox } from "./api/sandbox.js";
+import { recordOperationalEvent } from "./core/operations.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
@@ -155,6 +156,19 @@ const app = {
 
     } catch (error) {
       console.error("NEILTzy Worker Error:", error);
+      try {
+        await recordOperationalEvent(env, {
+          severity: "critical",
+          eventType: "worker.unhandled.exception",
+          detail: {
+            path: new URL(request.url).pathname,
+            method: request.method,
+            message: String(error?.message || error).slice(0, 400)
+          }
+        });
+      } catch (logError) {
+        console.error("Worker failure event could not be persisted:", logError);
+      }
 
       return secure(
         Response.json(
