@@ -22,7 +22,7 @@ const counts = parsed?.counts || {};
 const files = Array.isArray(parsed?.files) ? parsed.files : [];
 const total = Number(counts.tests ?? 0);
 const passed = Number(counts.passed ?? 0);
-const failed = Number(counts.failed ?? child.status === 0 ? 0 : 1);
+const failed = Number(counts.failed ?? (child.status === 0 ? 0 : 1));
 const skipped = Number(counts.skipped ?? 0) + Number(counts.todo ?? 0) + Number(counts.cancelled ?? 0);
 const status = child.error || parseError || child.status !== 0 || failed > 0 ? "failed" : "passed";
 const report = {
