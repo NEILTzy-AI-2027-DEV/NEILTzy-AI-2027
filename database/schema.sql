@@ -63,3 +63,21 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_conversation
 ON messages(conversation_id, created_at);
+
+
+-- Permissioned tool execution audit trail. No secrets or raw credentials are stored here.
+CREATE TABLE IF NOT EXISTS tool_audit_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT,
+    tool_name TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tool_audit_created
+ON tool_audit_logs(created_at);
+
+CREATE INDEX IF NOT EXISTS idx_tool_audit_user
+ON tool_audit_logs(user_id, created_at);
