@@ -44,7 +44,7 @@ export async function handleChat(request, env, ctx, userId) {
     const researchContext = buildResearchContext(cleanMessage);
     let liveResearchContext = "";
     try {
-      liveResearchContext = await buildLiveResearchContext(cleanMessage);
+      liveResearchContext = await buildLiveResearchContext(cleanMessage, { env });
     } catch (researchError) {
       console.warn("Live official-source retrieval skipped:", researchError);
     }
