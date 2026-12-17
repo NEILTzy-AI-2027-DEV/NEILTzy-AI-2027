@@ -7,6 +7,7 @@ import { securityHeaders } from "./middleware/security.js";
 
 import { handleAuth } from "./api/auth.js";
 import { handleChat } from "./api/chat.js";
+import { handleCodeLab } from "./api/code-lab.js";
 import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
