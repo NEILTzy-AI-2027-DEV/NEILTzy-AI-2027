@@ -1510,3 +1510,76 @@ nav .neltzy-ai-accent,
   }
 }
 /* === DEVICE-CANVAS-SCALING END === */
+
+
+/* === PREMIUM DEVELOPER ANNOUNCEMENT BANNER === */
+/* Visual-only refinement: preserves existing banner content and layout. */
+.top-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 42px;
+  padding: 9px 16px;
+  gap: 14px;
+  color: #e8f4ff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(34, 211, 238, 0.16), transparent 48%),
+    radial-gradient(ellipse at 82% 100%, rgba(52, 211, 153, 0.12), transparent 46%),
+    linear-gradient(105deg, #071321 0%, #0b1828 48%, #081b20 100%);
+  border-bottom: 1px solid rgba(103, 232, 249, 0.28);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.top-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image: linear-gradient(rgba(148, 197, 230, 0.08) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(148, 197, 230, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.top-banner::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.72), rgba(52, 211, 153, 0.62), transparent);
+}
+
+.banner-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 13px;
+  color: #eafff8;
+  background: linear-gradient(110deg, rgba(8, 145, 178, 0.22), rgba(5, 150, 105, 0.2));
+  border: 1px solid rgba(103, 232, 249, 0.38);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.banner-cta:hover {
+  color: #ffffff;
+  border-color: rgba(110, 231, 183, 0.72);
+  background: linear-gradient(110deg, rgba(8, 145, 178, 0.34), rgba(5, 150, 105, 0.3));
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-cta { transition: none; }
+}
+/* === END PREMIUM DEVELOPER ANNOUNCEMENT BANNER === */
