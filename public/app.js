@@ -1309,6 +1309,106 @@ chatForm.addEventListener('submit', async (e) => {
       <button class="nt-auth-switch" id="ntAuthToggle" type="button">Belum punya akun? Daftar</button>
     </main>`;
   document.body.appendChild(backdrop);
+
+  /* === SIGNED-IN AI PORTAL DASHBOARD === */
+  const dashboardStyle = document.createElement("style");
+  dashboardStyle.textContent = `
+    .nt-ai-dashboard{display:none;position:relative;isolation:isolate;max-width:1240px;width:calc(100% - 40px);margin:30px auto 64px;color:#eef7ff}
+    .nt-ai-dashboard::before{content:"";position:absolute;inset:-24px -18px auto;height:280px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 0%,rgba(14,165,233,.16),transparent 62%),radial-gradient(ellipse at 85% 5%,rgba(16,185,129,.12),transparent 58%)}
+    .nt-dash-welcome{padding:30px;border:1px solid rgba(125,211,252,.38);border-radius:22px;background:linear-gradient(145deg,rgba(20,39,59,.98),rgba(8,18,31,.98));box-shadow:0 24px 58px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+    .nt-dash-kicker{color:#6ee7b7;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .nt-dash-welcome h1{margin:10px 0 8px;font-size:clamp(25px,4vw,38px);letter-spacing:-.045em;color:#f8fbff}
+    .nt-dash-welcome p{margin:0;color:#b8cadb;line-height:1.65}
+    .nt-dash-user{display:inline-flex;margin-top:17px;padding:7px 11px;border:1px solid rgba(103,232,249,.25);border-radius:999px;background:rgba(8,145,178,.12);color:#d9f5ff;font-size:12px}
+    .nt-dash-section{margin-top:28px}
+    .nt-dash-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .nt-dash-section h2{margin:0;color:#f3f8ff;font-size:19px;letter-spacing:-.02em}
+    .nt-dash-section-head p{margin:4px 0 0;color:#91a8bd;font-size:12px}
+    .nt-dash-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .nt-dash-card{position:relative;min-height:150px;padding:19px;text-align:left;color:#edf7ff;border:1px solid rgba(125,211,252,.30);border-radius:17px;background:linear-gradient(150deg,rgba(24,43,63,.98),rgba(10,21,35,.98));box-shadow:0 13px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+    .nt-dash-card[data-mode]{cursor:pointer}
+    .nt-dash-card[data-mode]:hover{transform:translateY(-3px);border-color:rgba(103,232,249,.68);box-shadow:0 18px 34px rgba(0,0,0,.34),0 0 22px rgba(14,165,233,.10),inset 0 1px 0 rgba(255,255,255,.14)}
+    .nt-dash-card:disabled{opacity:.78;cursor:default}
+    .nt-dash-icon{display:grid;place-items:center;width:38px;height:38px;margin-bottom:13px;border:1px solid rgba(103,232,249,.28);border-radius:12px;background:linear-gradient(145deg,rgba(8,145,178,.22),rgba(5,150,105,.16));font-size:18px}
+    .nt-dash-card strong{display:block;font-size:15px;margin-bottom:6px}
+    .nt-dash-card small{display:block;color:#a9bdcf;font-size:12px;line-height:1.5}
+    .nt-dash-status{display:inline-flex;margin-top:12px;padding:4px 8px;border:1px solid rgba(52,211,153,.28);border-radius:999px;color:#86efac;background:rgba(5,150,105,.10);font-size:10px;font-weight:800;letter-spacing:.04em}
+    .nt-dash-status.soon{color:#cbd5e1;border-color:rgba(148,163,184,.25);background:rgba(100,116,139,.12)}
+    .nt-dash-chat-launch{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:22px;padding:20px 22px;border:1px solid rgba(52,211,153,.38);border-radius:18px;background:linear-gradient(110deg,rgba(5,80,76,.42),rgba(8,38,59,.78));box-shadow:0 14px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.1)}
+    .nt-dash-chat-launch strong{display:block;font-size:16px}.nt-dash-chat-launch span{display:block;margin-top:4px;color:#b7d5df;font-size:12px}
+    .nt-dash-open-chat{flex:0 0 auto;padding:11px 16px;border:1px solid rgba(167,243,208,.6);border-radius:11px;background:linear-gradient(135deg,#34d399,#10b981);color:#052519;font-weight:900;cursor:pointer}
+    .nt-dashboard-nav{display:none}
+    @media(max-width:760px){.nt-ai-dashboard{width:calc(100% - 24px);margin:18px auto 42px}.nt-dash-welcome{padding:22px 18px}.nt-dash-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nt-dash-card{min-height:145px;padding:14px}.nt-dash-card strong{font-size:13px}.nt-dash-card small{font-size:11px}.nt-dash-chat-launch{align-items:flex-start;flex-direction:column}.nt-dash-open-chat{width:100%;min-height:44px}.nt-dash-section-head{align-items:flex-start;flex-direction:column}}
+    @media(max-width:390px){.nt-dash-grid{grid-template-columns:1fr}.nt-dash-card{min-height:0}}
+    @media(prefers-reduced-motion:reduce){.nt-dash-card{transition:none}}
+  `;
+  document.head.appendChild(dashboardStyle);
+  const dashboard = document.createElement("section");
+  dashboard.id = "ntAiDashboard";
+  dashboard.className = "nt-ai-dashboard";
+  dashboard.setAttribute("aria-label","Dashboard NEILTzy AI");
+  dashboard.innerHTML = `
+    <header class="nt-dash-welcome">
+      <div class="nt-dash-kicker">NEILTzy AI • Multi-Engine Workspace</div>
+      <h1>Selamat datang di pusat AI.</h1>
+      <p>Semua ruang kerja dan perangkat AI tersusun dalam satu dashboard. Pilih alat yang tersedia untuk mulai bekerja.</p>
+      <span class="nt-dash-user" id="ntDashUser">Akun aktif</span>
+    </header>
+    <section class="nt-dash-section">
+      <div class="nt-dash-section-head"><div><h2>Ruang kerja utama</h2><p>Fitur inti yang sudah terhubung dengan workspace saat ini.</p></div></div>
+      <div class="nt-dash-grid">
+        <button class="nt-dash-card" type="button" data-mode="chat"><span class="nt-dash-icon">✦</span><strong>Chat Utama</strong><small>Mulai percakapan AI dari workspace desktop NEILTzy.</small><span class="nt-dash-status">TERSEDIA</span></button>
+        <button class="nt-dash-card" type="button" data-mode="prompt"><span class="nt-dash-icon">⌘</span><strong>Prompt Generator</strong><small>Susun instruksi dan prompt dengan mode terfokus.</small><span class="nt-dash-status">TERSEDIA</span></button>
+        <button class="nt-dash-card" type="button" data-mode="debug"><span class="nt-dash-icon">⌁</span><strong>Uji &amp; Debug</strong><small>Uji skenario, periksa logika, dan analisis hasil AI.</small><span class="nt-dash-status">TERSEDIA</span></button>
+        <button class="nt-dash-card" type="button" data-mode="engine"><span class="nt-dash-icon">◈</span><strong>Multi-Engine Routing</strong><small>Pilih Auto, Gemini, OpenAI, atau Cloudflare AI dari toolbar chat.</small><span class="nt-dash-status">TERSEDIA</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">▤</span><strong>Riwayat &amp; Library</strong><small>Pusat percakapan tersimpan dan koleksi file.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">▧</span><strong>File &amp; Dokumen</strong><small>Ruang kerja untuk membaca dan mengolah dokumen.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+      </div>
+    </section>
+    <section class="nt-dash-section">
+      <div class="nt-dash-section-head"><div><h2>AI Studio &amp; perangkat lanjutan</h2><p>Katalog modul platform; modul yang belum aktif ditandai dengan jelas.</p></div></div>
+      <div class="nt-dash-grid">
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">✧</span><strong>Image Studio</strong><small>Ruang pembuatan dan pengolahan visual AI.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">▣</span><strong>Code Studio</strong><small>Bantuan coding, review, dan perbaikan proyek.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">◫</span><strong>Research &amp; Web</strong><small>Riset, pencarian referensi, dan rangkuman sumber.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">⌘</span><strong>Data &amp; Analytics</strong><small>Analisis data, tabel, dan visualisasi.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">◎</span><strong>Agent Workspace</strong><small>Alur kerja multi-langkah dan otomasi AI.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+        <button class="nt-dash-card" type="button" disabled><span class="nt-dash-icon">⚙</span><strong>Pengaturan Platform</strong><small>Preferensi akun, tampilan, dan konfigurasi ruang kerja.</small><span class="nt-dash-status soon">SEGERA HADIR</span></button>
+      </div>
+    </section>
+    <div class="nt-dash-chat-launch"><div><strong>Workspace Chat Desktop</strong><span>Buka antarmuka chat utama yang sudah ada, dengan tampilan desktop tetap dipertahankan dan layout responsif di HP.</span></div><button class="nt-dash-open-chat" type="button" data-mode="chat">Buka Workspace →</button></div>
+  `;
+  const page = document.querySelector("main.page");
+  if (page && page.parentNode) page.parentNode.insertBefore(dashboard,page);
+  const topActions = document.querySelector(".topbar-actions");
+  const dashboardNav = document.createElement("button");
+  dashboardNav.type = "button";
+  dashboardNav.id = "ntDashboardNav";
+  dashboardNav.className = "ghost-btn nt-dashboard-nav";
+  dashboardNav.textContent = "Dashboard";
+  if (topActions) topActions.insertBefore(dashboardNav,document.getElementById("authOpenBtn"));
+  function openDashboard() {
+    if (page) page.style.display = "none";
+    dashboard.style.display = "block";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function openWorkspace(nextMode) {
+    dashboard.style.display = "none";
+    if (page) page.style.display = "";
+    const targetMode = nextMode === "engine" ? "chat" : nextMode;
+    const tab = document.querySelector('.mode-tab[data-mode="' + targetMode + '"]');
+    if (tab) tab.click();
+    if (nextMode === "engine" && providerSelect) providerSelect.focus();
+    const workspace = document.getElementById("workspace");
+    if (workspace) workspace.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  dashboard.addEventListener("click", event => {
+    const action = event.target.closest("[data-mode]");
+    if (action) openWorkspace(action.dataset.mode);
+  });
+  dashboardNav.addEventListener("click",openDashboard);
+  /* === END SIGNED-IN AI PORTAL DASHBOARD === */
+
   const form = document.getElementById("ntAuthForm");
   const title = document.getElementById("ntAuthTitle");
   const description = document.getElementById("ntAuthDescription");
@@ -1324,6 +1424,10 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function setSignedIn(user) {
     backdrop.style.display = "none";
+    openDashboard();
+    dashboardNav.style.display = "inline-flex";
+    const dashUser = document.getElementById("ntDashUser");
+    if (dashUser) dashUser.textContent = user?.email || "Akun aktif";
     let userLabel = document.getElementById("ntAuthUser");
     if (!userLabel) {
       userLabel = document.createElement("span");
@@ -1337,9 +1441,10 @@ chatForm.addEventListener('submit', async (e) => {
     if (button) button.textContent = "Keluar";
   }
   function showSignedOut() {
-    // Keep the public workspace visible; authentication is requested only
-    // when the user opens login or tries to use a protected feature.
     backdrop.style.display = "none";
+    dashboard.style.display = "none";
+    if (page) page.style.display = "";
+    dashboardNav.style.display = "none";
     const userLabel = document.getElementById("ntAuthUser");
     if (userLabel) userLabel.remove();
     const button = document.getElementById("authOpenBtn");
