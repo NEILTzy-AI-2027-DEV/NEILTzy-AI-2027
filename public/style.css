@@ -2054,4 +2054,51 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 }
 /* === NEILTzy-SCREEN-SIZE-CONTROL END === */
 
+/* === NEILTzy SCREEN SIZE FIX v2 ===
+   Small = standard; Medium is always larger than Small; Full is a full-height chat area.
+   Keep overflow visible so the document (not a nested chat box) handles scrolling. */
+#workspace[data-screen-size="small"] .messages {
+  min-height: 360px !important;
+  max-height: 440px !important;
+  height: auto !important;
+  overflow-y: auto !important;
+}
+#workspace[data-screen-size="medium"] .thread-panel,
+#workspace[data-screen-size="full"] .thread-panel {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+#workspace[data-screen-size="medium"] .messages {
+  box-sizing: border-box !important;
+  min-height: max(50vh, 480px) !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  flex: none !important;
+}
+#workspace[data-screen-size="full"] .messages {
+  box-sizing: border-box !important;
+  min-height: max(100vh, 760px) !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  flex: none !important;
+}
+@supports (height: 100dvh) {
+  #workspace[data-screen-size="medium"] .messages {
+    min-height: max(50dvh, 480px) !important;
+  }
+  #workspace[data-screen-size="full"] .messages {
+    min-height: max(100dvh, 760px) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #workspace[data-screen-size="medium"] .messages,
+  #workspace[data-screen-size="full"] .messages { scroll-behavior: auto; }
+}
+/* === END NEILTzy SCREEN SIZE FIX v2 === */
+
+
 /* Deployment refresh: preserve natural document scrolling for Medium and Full chat sizes. */
