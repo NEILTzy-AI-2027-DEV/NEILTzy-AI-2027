@@ -1,19 +1,21 @@
 export const PLATFORM_CONFIG = {
   name: "NEILTzy AI",
-  version: "2027.1",
+  version: "2027.2",
   identity: "NEILTzy",
-  role: "Central AI Intelligence",
-  defaultProvider: "openai",
+  role: "Coding Intelligence",
+  defaultProvider: "cloudflare",
   providers: {
-    openai: true,
-    gemini: true,
+    openai: false,
+    gemini: false,
     cloudflare: true
   },
   features: {
     authentication: true,
     chat: true,
     memory: true,
-    orchestration: true
+    orchestration: true,
+    coding: true,
+    liveGoogleSearch: false
   }
 };
 
@@ -23,8 +25,9 @@ export function getPlatformConfig() {
 
 export function getProviderConfig(env) {
   return {
-    openai: Boolean(env?.OPENAI_API_KEY),
-    gemini: Boolean(env?.GEMINI_API_KEY),
+    // OpenAI and Gemini paid/API routes are deliberately disabled in zero-paid-API mode.
+    openai: false,
+    gemini: false,
     cloudflare: Boolean(env?.AI)
   };
 }
