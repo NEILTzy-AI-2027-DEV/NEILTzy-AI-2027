@@ -2005,3 +2005,44 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   #sendBtn.submit-btn { animation: none !important; }
 }
 /* === END NEILTzy SEND RGB RESTORE === */
+
+
+/* === NEILTzy-SCREEN-SIZE-CONTROL START === */
+.thread-header { position: relative; }
+.nt-screen-size-wrap { position: relative; display: inline-flex; align-items: center; margin-left: auto; margin-right: 10px; }
+.nt-screen-size-toggle {
+  width: 30px; height: 30px; display: inline-grid; place-items: center;
+  border: 1px solid rgba(125, 211, 252, .48); border-radius: 7px;
+  color: #dbeafe; background: linear-gradient(145deg, #17263b, #0b1422);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 10px rgba(56,189,248,.12);
+  font-size: 15px; cursor: pointer;
+}
+.nt-screen-size-toggle:hover { border-color: #7dd3fc; color: #fff; }
+.nt-screen-size-menu {
+  position: absolute; z-index: 50; top: calc(100% + 8px); right: 0;
+  width: 174px; padding: 5px; border-radius: 10px;
+  border: 1px solid rgba(125,211,252,.35); background: #0b1220;
+  box-shadow: 0 14px 34px rgba(0,0,0,.55);
+}
+.nt-screen-size-menu[hidden] { display: none; }
+.nt-screen-size-menu button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 9px; border: 0; border-radius: 7px;
+  background: transparent; color: #e5edf8; text-align: left; font: 600 12px inherit; cursor: pointer;
+}
+.nt-screen-size-menu button span { color: #94a3b8; font-size: 10px; font-weight: 400; }
+.nt-screen-size-menu button:hover, .nt-screen-size-menu button.active { background: rgba(56,189,248,.14); color: #7dd3fc; }
+#workspace[data-screen-size="medium"] .messages { height: 50vh; max-height: 50vh; overflow-y: auto; }
+#workspace[data-screen-size="full"] .messages { height: 100vh; max-height: 100vh; overflow-y: auto; }
+#workspace[data-screen-size="medium"] .thread-panel,
+#workspace[data-screen-size="full"] .thread-panel { display: flex; flex-direction: column; }
+#workspace[data-screen-size="medium"] .messages,
+#workspace[data-screen-size="full"] .messages { flex: 1 1 auto; }
+@media (max-width: 680px) {
+  #workspace[data-screen-size="medium"] .messages { height: 50dvh; max-height: 50dvh; }
+  #workspace[data-screen-size="full"] .messages { height: 100dvh; max-height: 100dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-screen-size-toggle, .nt-screen-size-menu button { transition: none !important; }
+}
+/* === NEILTzy-SCREEN-SIZE-CONTROL END === */
