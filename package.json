@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "test": "node --test",
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create neiltzy-ai-2027-db",
     "db:migrate": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/schema.sql"
