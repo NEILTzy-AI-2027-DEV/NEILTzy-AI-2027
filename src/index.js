@@ -45,7 +45,10 @@ const app = {
         path === "/api/chat" ||
         path.startsWith("/api/chat/")
       ) {
-        response = await handleChat(request, env, ctx);
+        const auth = await requireUser(request, env);
+        response = auth.authorized
+          ? await handleChat(request, env, ctx)
+          : auth.response;
 
       } else if (
         path === "/api/memory" ||
