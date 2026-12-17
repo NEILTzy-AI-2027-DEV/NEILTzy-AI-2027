@@ -12,6 +12,7 @@ const modeTabs = document.querySelectorAll('.mode-tab');
 let mode = 'chat';
 let sending = false;
 let conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+let conversationHistory = [];
 
 const modeLabels = {
   chat: 'Percakapan Aktif • Chat Utama',
@@ -172,6 +173,7 @@ function addMsg(role, text, metaText, isErr = false) {
 
 function resetSession() {
   conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  conversationHistory = [];
   messagesEl.textContent = '';
   addMsg('ai', 'Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.', 'NEILTzy AI 2027 • Sesi Baru');
   setStatus('Siap');
@@ -225,7 +227,8 @@ chatForm.addEventListener('submit', async (e) => {
         message: text,
         mode,
         provider: providerSelect.value,
-        conversationId
+        conversationId,
+        history: conversationHistory
       })
     });
 
@@ -244,6 +247,8 @@ chatForm.addEventListener('submit', async (e) => {
     } else {
       const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
       addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
+      conversationHistory.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+      conversationHistory = conversationHistory.slice(-20);
       setStatus('Siap');
     }
   } catch {
