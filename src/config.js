@@ -20,6 +20,8 @@ export const PLATFORM_CONFIG = {
     officialResearchCatalog: true,
     permissionedToolRegistry: true,
     isolatedCodeExecution: false,
+    imageUnderstanding: true,
+    audioTranscription: true,
     liveWebSearch: true
   }
 };
