@@ -14,7 +14,7 @@ test("programming knowledge finds relevant official references", () => {
 });
 
 test("code lab performs static inspection without executing submitted code", () => {
-  const result = inspectCode('const key = "123456789secret"; element.innerHTML = input;', "javascript");
+  const result = inspectCode('const apiKey = "123456789secret"; element.innerHTML = input;', "javascript");
   assert.equal(result.valid, true);
   assert.equal(result.executed, false);
   assert.ok(result.findings.some((item) => item.id === "hardcoded-secret"));
