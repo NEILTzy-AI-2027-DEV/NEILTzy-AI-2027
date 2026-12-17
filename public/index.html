@@ -3,107 +3,106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#080d17" />
-  <meta name="description" content="NEILTzy AI — ruang kerja AI untuk percakapan, prompt, dan pengujian." />
-  <title>NEILTzy AI — Workspace</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>NEILTzy AI 2027 — AI Workspace</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a class="brand" href="/" aria-label="NEILTzy AI beranda">
-          <span class="brand-mark">N</span>
-          <span class="brand-name">NEILTzy <span class="neltzy-ai-accent">AI</span></span>
-          <span class="brand-tag">WORKSPACE</span>
-        </a>
-        <div class="topbar-actions">
-          <span class="connection-indicator"><i></i> Workspace</span>
-          <button id="authOpenBtn" class="ghost-btn" type="button">Masuk / Daftar</button>
-          <button id="resetTopBtn" class="ghost-btn" type="button">＋ Chat baru</button>
+  <div class="top-banner">
+    <span>NEILTzy <span class="neltzy-ai-accent">AI</span> 2027 • Multi-Engine Workspace</span>
+    <a href="#workspace" class="banner-cta">Mulai Chat →</a>
+  </div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">✦</span>
+        <span>NEILTzy <span class="neltzy-ai-accent">AI</span></span>
+        <span class="brand-tag">2027</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="authOpenBtn" class="ghost-btn" type="button">Masuk / Daftar</button>
+        <button id="resetTopBtn" class="ghost-btn" type="button">Sesi Baru</button>
+        <a href="#workspace" class="primary-pill">Workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page">
+    <section class="hero">
+      <h1>NEILTzy AI 2027 Workspace</h1>
+      <p class="hero-sub">
+        Ruang chat, perancang prompt, dan pengujian logika AI dengan antarmuka tajam dan terstruktur.
+      </p>
+      <div class="pills">
+        <span class="pill">⚡ Multi-Engine Routing</span>
+        <span class="pill">✦ Mode Terfokus</span>
+        <span class="pill">🛡️ Validasi Respon</span>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace-card" aria-label="Ruang Kerja AI">
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="chat" type="button">Chat Utama</button>
+        <button class="mode-tab" data-mode="prompt" type="button">Prompt Generator</button>
+        <button class="mode-tab" data-mode="debug" type="button">Uji &amp; Debug</button>
+      </div>
+
+      <form id="chatForm" class="composer">
+        <textarea
+          id="promptInput"
+          rows="3"
+          placeholder="Tulis pesan, ide prompt, atau skenario uji di sini... (Enter untuk kirim, Shift+Enter baris baru)"
+          required
+        ></textarea>
+
+        <div class="composer-toolbar">
+          <div class="toolbar-left">
+            <select id="providerSelect" aria-label="Pilih Engine AI">
+              <option value="auto">Auto • Smart Fallback</option>
+              <option value="gemini">Gemini Engine</option>
+              <option value="openai">OpenAI Engine</option>
+              <option value="cloudflare">Cloudflare AI</option>
+            </select>
+            <span id="statusBadge" class="status-pill">Siap</span>
+          </div>
+
+          <button id="sendBtn" class="submit-btn" type="submit">Kirim →</button>
+        </div>
+      </form>
+
+      <div class="thread-panel">
+        <div class="thread-header">
+          <span id="activeModeLabel">Percakapan Aktif • Chat Utama</span>
+          <button id="clearThreadBtn" class="link-btn" type="button">Bersihkan</button>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite">
+          <div class="msg ai">
+            <div class="msg-meta">NEILTzy AI 2027 • Sistem Aktif</div>
+            <div class="msg-body">Halo! Pilih mode di atas lalu ketik perintahmu untuk mulai berinteraksi.</div>
+          </div>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main class="page">
-      <section class="hero">
-        <div class="hero-copy">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> AI WORKSPACE</span>
-          <h1>Halo, selamat datang di <span class="neltzy-ai-accent">NEILTzy AI</span>.</h1>
-          <p class="hero-sub">Satu ruang untuk berpikir, membuat, dan menyelesaikan pekerjaan.</p>
-        </div>
-        <div class="hero-mark" aria-hidden="true"><span>✳</span></div>
-      </section>
+    <section class="info-grid">
+      <article class="info-card">
+        <span class="info-eyebrow">✦ Mode Adaptif</span>
+        <h2>Satu Workspace, Tiga Fokus Kerja</h2>
+        <p>
+          Beralih cepat antara obrolan harian, penyusunan prompt terstruktur, dan pemeriksaan logika tanpa kehilangan konteks sesi.
+        </p>
+      </article>
+      <article class="info-card">
+        <span class="info-eyebrow">⚡ Kendali Engine</span>
+        <h2>Pilih Jalur Model Sesuai Kebutuhan</h2>
+        <p>
+          Gunakan mode otomatis dengan <em>fallback</em> atau tentukan <em>engine</em> tertentu langsung dari <em>toolbar</em>.
+        </p>
+      </article>
+    </section>
+  </main>
 
-      <section id="workspace" class="workspace-card" aria-label="Ruang percakapan NEILTzy AI">
-        <div class="workspace-topline">
-          <div class="workspace-title">
-            <span class="workspace-icon">✦</span>
-            <div><strong>Ruang percakapan</strong><small id="activeModeLabel">Percakapan Aktif • Chat Utama</small></div>
-          </div>
-          <button id="clearThreadBtn" class="link-btn" type="button">Bersihkan chat</button>
-        </div>
-
-        <div class="mode-tabs" role="tablist" aria-label="Mode kerja">
-          <button class="mode-tab active" data-mode="chat" type="button" role="tab" aria-selected="true">Chat utama</button>
-          <button class="mode-tab" data-mode="prompt" type="button" role="tab" aria-selected="false">Prompt generator</button>
-          <button class="mode-tab" data-mode="debug" type="button" role="tab" aria-selected="false">Uji &amp; debug</button>
-        </div>
-
-        <div class="thread-panel">
-          <div id="messages" class="messages" aria-live="polite" aria-label="Pesan percakapan">
-            <div class="welcome-state">
-              <div class="welcome-symbol">✳</div>
-              <h2>Apa yang ingin kamu kerjakan?</h2>
-              <p>Tulis pertanyaan atau ide. NEILTzy akan membantu menguraikannya menjadi langkah yang jelas.</p>
-              <div class="suggestion-chips">
-                <button type="button" class="suggestion-chip" data-prompt="Bantu aku menyusun rencana kerja yang terstruktur.">Susun rencana kerja</button>
-                <button type="button" class="suggestion-chip" data-prompt="Bantu aku mencari dan memperbaiki bug pada kode ini.">Periksa kode</button>
-                <button type="button" class="suggestion-chip" data-prompt="Jelaskan topik ini dengan sederhana dan contoh.">Jelaskan sebuah topik</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <form id="chatForm" class="composer">
-          <label class="sr-only" for="promptInput">Pesan untuk NEILTzy AI</label>
-          <textarea id="promptInput" rows="2" placeholder="Ketik pesan untuk NEILTzy..." required></textarea>
-          <div class="composer-toolbar">
-            <div class="toolbar-left">
-              <label class="engine-label" for="providerSelect">ENGINE</label>
-              <select id="providerSelect" aria-label="Pilih engine AI">
-                <option value="auto">Auto • Smart routing</option>
-                <option value="gemini">Gemini Engine</option>
-                <option value="openai">OpenAI Engine</option>
-                <option value="cloudflare">Cloudflare AI</option>
-              </select>
-              <span id="statusBadge" class="status-pill">Siap</span>
-            </div>
-            <div class="composer-actions">
-              <span class="enter-hint">Enter untuk kirim · Shift + Enter untuk baris baru</span>
-              <button id="sendBtn" class="submit-btn" type="submit"><span>Kirim</span><span aria-hidden="true">↑</span></button>
-            </div>
-          </div>
-        </form>
-      </section>
-
-      <footer class="workspace-note">
-        <span>NEILTzy AI</span><span>Gunakan AI dengan bijak. Periksa kembali informasi penting.</span>
-      </footer>
-    </main>
-  </div>
   <script src="/app.js"></script>
-  <script>
-    document.querySelectorAll('.suggestion-chip').forEach((button) => {
-      button.addEventListener('click', () => {
-        const input = document.getElementById('promptInput');
-        input.value = button.dataset.prompt || '';
-        input.focus();
-      });
-    });
-  </script>
 </body>
 </html>
