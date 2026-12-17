@@ -2102,3 +2102,22 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 
 
 /* Deployment refresh: preserve natural document scrolling for Medium and Full chat sizes. */
+
+
+/* === NEILTzy MULTIMODAL INPUT === */
+.multimodal-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.multimodal-tools .ghost-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  color: #dff7ff;
+  border-color: rgba(125, 211, 252, .48);
+  background: linear-gradient(145deg, #172b40, #0c1b2b);
+}
+.multimodal-tools .ghost-btn:disabled { opacity: .55; cursor: wait; }
+.multimodal-file-label { color: #9fb4c8; font-size: .72rem; }
+/* === END NEILTzy MULTIMODAL INPUT === */
