@@ -1,4 +1,5 @@
 name: Deploy NEILTzy AI to Cloudflare
+# Runs only from the dedicated foundation branch; main remains untouched.
 
 on:
   push:
