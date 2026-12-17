@@ -1249,6 +1249,9 @@ chatForm.addEventListener('submit', async (e) => {
   const USER_KEY = "neiltzy_user";
   const style = document.createElement("style");
   style.textContent = `
+    @keyframes ntAccountYahooMotion{0%,100%{transform:translateY(0) rotate(0deg)}22%{transform:translateY(-3px) rotate(-1.2deg)}48%{transform:translateY(1px) rotate(.6deg)}72%{transform:translateY(-1px) rotate(-.4deg)}}
+    .nt-account-word{display:inline-block;color:#fff;font-size:1.04em;font-weight:900;letter-spacing:-.035em;text-transform:none;transform-origin:50% 80%;animation:ntAccountYahooMotion 2.8s ease-in-out infinite}
+    @media(prefers-reduced-motion:reduce){.nt-account-word{animation:none}}
     .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.88);backdrop-filter:blur(12px)}
     .nt-auth-card{width:min(100%,420px);padding:28px;border:1px solid rgba(52,211,153,.28);border-radius:22px;background:#0b1424;color:#e8f1ff;box-shadow:0 24px 90px rgba(0,0,0,.5)}
     .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
@@ -1277,7 +1280,7 @@ chatForm.addEventListener('submit', async (e) => {
   backdrop.id = "ntAuthBackdrop";
   backdrop.innerHTML = `
     <section class="nt-auth-card" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-      <div style="font-size:12px;letter-spacing:.14em;color:#ffffff;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span style="font-size:1.04em;font-weight:900;letter-spacing:-.035em;text-transform:none">Account!</span></div>
+      <div style="font-size:12px;letter-spacing:.14em;color:#ffffff;font-weight:800;margin-bottom:12px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <h2 id="ntAuthTitle">Masuk</h2>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
       <form id="ntAuthForm">
