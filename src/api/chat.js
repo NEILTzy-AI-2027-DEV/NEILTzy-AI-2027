@@ -9,7 +9,7 @@ import { buildProgrammingKnowledgeContext } from "../core/programming-knowledge.
 import { buildKnowledgeContext } from "../core/knowledge-core.js";
 import { buildKnowledgeLibraryContext } from "../core/knowledge-library.js";
 import { buildCodeLabContext } from "../core/code-lab.js";
-import { buildResearchContext } from "../core/research.js";
+import { buildResearchContext, buildLiveResearchContext } from "../core/research.js";
 import { buildTaskPlanningContext } from "../core/task-planner.js";
 
 export async function handleChat(request, env, ctx, userId) {
@@ -42,6 +42,12 @@ export async function handleChat(request, env, ctx, userId) {
     const knowledgeLibraryContext = buildKnowledgeLibraryContext(cleanMessage, 4);
     const codeLabContext = codingAnalysis.isCoding ? buildCodeLabContext(cleanMessage) : "";
     const researchContext = buildResearchContext(cleanMessage);
+    let liveResearchContext = "";
+    try {
+      liveResearchContext = await buildLiveResearchContext(cleanMessage);
+    } catch (researchError) {
+      console.warn("Live official-source retrieval skipped:", researchError);
+    }
     const taskPlanningContext = buildTaskPlanningContext(cleanMessage);
     let durableMemoryContext = "";
     if (env.DB && userId) {
@@ -57,7 +63,7 @@ export async function handleChat(request, env, ctx, userId) {
         console.warn("Long-term memory retrieval skipped:", memoryError);
       }
     }
-    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, programmingContext, knowledgeContext, knowledgeLibraryContext, codeLabContext, researchContext, taskPlanningContext, selfImprovementContext].filter(Boolean).join("\n\n");
+    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, programmingContext, knowledgeContext, knowledgeLibraryContext, codeLabContext, researchContext, liveResearchContext, taskPlanningContext, selfImprovementContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
