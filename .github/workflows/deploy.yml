@@ -42,3 +42,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+      - name: Smoke test deployed Worker health endpoint
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused https://neiltzy-ai-2027.hafiiedwahyu.workers.dev/api/health
