@@ -11,13 +11,13 @@ const child = spawnSync(process.execPath, ["--test", "--test-reporter=junit"], {
 });
 const finishedAt = new Date().toISOString();
 const xml = child.stdout || "";
-const suiteTags = [...xml.matchAll(/<testsuite\\b([^>]*)>/g)];
+const suiteTags = [...xml.matchAll(/<testsuite\b([^>]*)>/g)];
 const readAttr = (attrs, name) => {
-  const match = attrs.match(new RegExp("\\b" + name + '="([^"]*)"'));
+  const match = attrs.match(new RegExp("\b" + name + '="([^"]*)"'));
   return match ? match[1] : null;
 };
 const sumAttr = (name) => suiteTags.reduce((sum, match) => sum + Number(readAttr(match[1], name) || 0), 0);
-const rootMatch = xml.match(/<testsuites\\b([^>]*)>/);
+const rootMatch = xml.match(/<testsuites\b([^>]*)>/);
 const rootAttrs = rootMatch?.[1] || "";
 const hasJUnit = Boolean(rootMatch || suiteTags.length);
 const total = Number(readAttr(rootAttrs, "tests") ?? sumAttr("tests"));
