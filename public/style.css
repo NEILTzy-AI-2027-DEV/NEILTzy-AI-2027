@@ -2032,15 +2032,22 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 }
 .nt-screen-size-menu button span { color: #94a3b8; font-size: 10px; font-weight: 400; }
 .nt-screen-size-menu button:hover, .nt-screen-size-menu button.active { background: rgba(56,189,248,.14); color: #7dd3fc; }
-#workspace[data-screen-size="medium"] .messages { height: 50vh; max-height: 50vh; overflow-y: auto; }
-#workspace[data-screen-size="full"] .messages { height: 100vh; max-height: 100vh; overflow-y: auto; }
+
+/* Medium dan Full memperbesar ruang percakapan tanpa memotong konten.
+   Tinggi bertambah secara alami; halaman tetap bisa digulir atas dan bawah. */
+#workspace[data-screen-size="medium"] .messages {
+  min-height: 50vh; max-height: none; height: auto; overflow: visible;
+}
+#workspace[data-screen-size="full"] .messages {
+  min-height: 100vh; max-height: none; height: auto; overflow: visible;
+}
 #workspace[data-screen-size="medium"] .thread-panel,
-#workspace[data-screen-size="full"] .thread-panel { display: flex; flex-direction: column; }
+#workspace[data-screen-size="full"] .thread-panel { display: block; }
 #workspace[data-screen-size="medium"] .messages,
-#workspace[data-screen-size="full"] .messages { flex: 1 1 auto; }
+#workspace[data-screen-size="full"] .messages { flex: initial; }
 @media (max-width: 680px) {
-  #workspace[data-screen-size="medium"] .messages { height: 50dvh; max-height: 50dvh; }
-  #workspace[data-screen-size="full"] .messages { height: 100dvh; max-height: 100dvh; }
+  #workspace[data-screen-size="medium"] .messages { min-height: 50dvh; }
+  #workspace[data-screen-size="full"] .messages { min-height: 100dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nt-screen-size-toggle, .nt-screen-size-menu button { transition: none !important; }
