@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildResearchContext, buildLiveResearchContext, fetchOfficialResearchSources, getResearchStatus, normalizeResearchResult } from "../src/core/research.js";
+import { buildResearchContext, buildLiveResearchContext, fetchOfficialResearchSources, getResearchStatus, normalizeResearchResult, searchPublicWeb } from "../src/core/research.js";
 
 function fakeResponse(body, options = {}) {
   return new Response(body, { status:options.status || 200, headers:{ "content-type":options.contentType || "text/html; charset=utf-8" } });
@@ -14,7 +14,11 @@ test("research catalog recommends official sources and labels discovery links ho
 
 test("normalization rejects non-HTTPS and non-allowlisted URLs", () => {
   assert.equal(normalizeResearchResult({title:"bad",url:"http://developer.mozilla.org/"}), null);
-  assert.equal(normalizeResearchResult({title:"bad",url:"https://example.com/"}), null);
+  assert.equal(normalizeResearchResult({title:"bad",url:"http://example.com/"}), null);
+  assert.equal(normalizeResearchResult({title:"bad",url:"https://localhost/"}), null);
+  assert.equal(normalizeResearchResult({title:"bad",url:"https://127.0.0.1/"}), null);
+  assert.equal(normalizeResearchResult({title:"bad",url:"https://user:pass@example.com/"}), null);
+  assert.equal(normalizeResearchResult({title:"valid",url:"https://example.com/"}).source, "example.com");
   assert.equal(normalizeResearchResult({title:"ok",url:"https://developer.mozilla.org/"}).source, "developer.mozilla.org");
 });
 
@@ -51,4 +55,57 @@ test("live research context cites only pages actually fetched and reports capabi
   assert.equal(status.capabilities.liveSourceFetch, true);
   assert.equal(status.capabilities.generalWebSearch, false);
   assert.equal(status.capabilities.arbitraryUrlFetch, false);
+});
+
+test("public web search uses bounded results and validates external HTTPS links", async () => {
+  let calls = 0;
+  const results = await searchPublicWeb("latest AI research", {
+    apiKey:"test-key",
+    fetchImpl:async (url, init) => {
+      calls++;
+      assert.match(url, /api.search.brave.com/);
+      assert.equal(init.headers["X-Subscription-Token"], "test-key");
+      return Response.json({web:{results:[
+        {title:"Valid result",url:"https://example.org/article",description:"Public snippet"},
+        {title:"Unsafe result",url:"http://example.org/",description:"not allowed"},
+        {title:"Local result",url:"https://127.0.0.1/",description:"not allowed"}
+      ]}});
+    }
+  });
+  assert.equal(calls,1);
+  assert.equal(results.length,1);
+  assert.equal(results[0].source,"example.org");
+});
+
+test("public web search retries transient failures once and never loops indefinitely", async () => {
+  let calls = 0;
+  const results = await searchPublicWeb("latest AI", {
+    apiKey:"test-key",
+    fetchImpl:async () => {
+      calls++;
+      return new Response("busy",{status:503});
+    }
+  });
+  assert.deepEqual(results,[]);
+  assert.equal(calls,2);
+});
+
+test("public web search is disabled without an API key and status reports the dependency", async () => {
+  let calls = 0;
+  assert.deepEqual(await searchPublicWeb("latest AI",{fetchImpl:async()=>{calls++;return Response.json({});}}),[]);
+  assert.equal(calls,0);
+  assert.equal(getResearchStatus().capabilities.generalWebSearch,false);
+  assert.equal(getResearchStatus({apiKey:"configured"}).capabilities.generalWebSearch,true);
+});
+
+test("live research context uses public search snippets when provider is configured", async () => {
+  const context = await buildLiveResearchContext("latest AI research", {
+    apiKey:"test-key",
+    fetchImpl:async()=>Response.json({web:{results:[
+      {title:"Research paper",url:"https://example.org/paper",description:"A useful public search snippet."}
+    ]}})
+  });
+  assert.match(context,/LIVE PUBLIC-WEB SEARCH RESULTS/);
+  assert.match(context,/https:\\/\\/example.org\\/paper/);
+  assert.match(context,/not the entire internet/);
 });
