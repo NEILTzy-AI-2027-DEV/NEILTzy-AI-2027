@@ -13,6 +13,7 @@ const CAPABILITIES = [
   { id: "research", name: "Research & retrieval", status: "partial", next: "Connect live source-backed search and retrieval." },
   { id: "programming-knowledge", name: "Programming knowledge catalog", status: "implemented", next: "Expand curated topics and connect a verified documentation retrieval provider." },
   { id: "knowledge-core", name: "Cross-domain Knowledge Core", status: "partial", next: "Expand reviewed domain material and connect verified, version-aware retrieval sources." },
+  { id: "knowledge-library", name: "Curated cross-domain knowledge library", status: "partial", next: "Expand reviewed notes, improve relevance ranking, and connect live source-backed retrieval." },
   { id: "code-lab", name: "Code inspection & test planning", status: "partial", next: "Connect a separately isolated execution sandbox; current API only performs static inspection." },
   { id: "research-catalog", name: "Official research source catalog", status: "partial", next: "Connect live search retrieval and source verification." },
   { id: "tool-permissions", name: "Permissioned tool registry & audit", status: "partial", next: "Connect approved tool adapters and persist every invocation in D1." },
@@ -29,7 +30,7 @@ export function isSelfImprovementRequest(message) {
 export function getSelfImprovementStatus() {
   return {
     core: "NEILTzy Self-Improvement Core",
-    version: "0.3.0",
+    version: "0.4.0",
     mode: "supervised",
     capabilities: CAPABILITIES.map((item) => ({ ...item })),
     autonomy: {
