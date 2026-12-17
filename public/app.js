@@ -1620,6 +1620,8 @@ chatForm.addEventListener('submit', async (e) => {
     applySize(button.dataset.screenSize);
     menu.hidden = true;
     toggle.setAttribute("aria-expanded", "false");
+    // Pusatkan workspace; bagian halaman di atas dan bawah tetap dapat digulir.
+    requestAnimationFrame(() => workspace.scrollIntoView({ behavior: "smooth", block: "center" }));
   }));
   document.addEventListener("click", event => {
     if (!wrap.contains(event.target)) {
