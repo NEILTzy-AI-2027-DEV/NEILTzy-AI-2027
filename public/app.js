@@ -1416,6 +1416,141 @@ chatForm.addEventListener('submit', async (e) => {
     }
   `;
   document.head.appendChild(style);
+
+  /* === NEILTzy AUTH PORTAL REVIEW DESIGN === */
+  const reviewAuthStyle = document.createElement("style");
+  reviewAuthStyle.textContent = `
+    .nt-auth-backdrop {
+      gap: clamp(16px, 3.5vh, 30px) !important;
+      padding: 24px 18px !important;
+      background:
+        radial-gradient(ellipse at 50% 4%, rgba(37,99,235,.24), transparent 43%),
+        radial-gradient(ellipse at 90% 90%, rgba(14,165,233,.10), transparent 36%),
+        linear-gradient(145deg, rgba(3,8,19,.96), rgba(7,18,36,.97) 54%, rgba(4,12,26,.98)) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+    }
+    .nt-auth-backdrop::before {
+      opacity: .13 !important;
+      background-size: 42px 42px !important;
+      mask-image: linear-gradient(180deg,#000,transparent 86%) !important;
+    }
+    .nt-auth-portal-head {
+      width: min(100%, 448px) !important;
+      padding: 0 2px !important;
+    }
+    .nt-auth-portal-brand {
+      color: #f8fbff !important;
+      font-size: 19px !important;
+      letter-spacing: -.045em !important;
+    }
+    .nt-auth-portal-brand span,
+    #ntAuthTitle .neltzy-ai-accent {
+      color: #60a5fa !important;
+    }
+    .nt-auth-portal-caption {
+      color: #8ca9cc !important;
+      font-size: 9px !important;
+      letter-spacing: .18em !important;
+    }
+    .nt-auth-back {
+      width: min(100%, 448px) !important;
+      color: #a9bfdc !important;
+      transition: color .18s ease !important;
+    }
+    .nt-auth-back:hover { color: #93c5fd !important; }
+    .nt-auth-card {
+      width: min(100%, 448px) !important;
+      padding: clamp(25px, 5vw, 38px) !important;
+      border: 1px solid rgba(96,165,250,.38) !important;
+      border-radius: 22px !important;
+      background: linear-gradient(155deg, rgba(17,34,59,.985), rgba(7,16,32,.995) 72%) !important;
+      box-shadow: 0 28px 90px rgba(0,0,0,.62), 0 0 34px rgba(37,99,235,.13), inset 0 1px 0 rgba(255,255,255,.12) !important;
+    }
+    .nt-auth-card::before {
+      background: linear-gradient(90deg,transparent,rgba(96,165,250,.9),rgba(191,219,254,.55),transparent) !important;
+    }
+    #ntAuthTitle {
+      font-size: clamp(25px, 6vw, 30px) !important;
+      letter-spacing: -.05em !important;
+      margin-bottom: 10px !important;
+    }
+    .nt-auth-card > p {
+      color: #a9bad1 !important;
+      font-size: 13px !important;
+      margin-bottom: 22px !important;
+    }
+    .nt-auth-card input {
+      min-height: 48px !important;
+      margin: 11px 0 !important;
+      padding: 13px 15px !important;
+      border: 1px solid rgba(125,158,198,.28) !important;
+      border-radius: 12px !important;
+      background: rgba(3,10,22,.82) !important;
+      color: #f5f9ff !important;
+      outline: none !important;
+      transition: border-color .18s ease, box-shadow .18s ease !important;
+    }
+    .nt-auth-card input::placeholder { color: #7186a3 !important; }
+    .nt-auth-card input:focus {
+      border-color: rgba(96,165,250,.82) !important;
+      box-shadow: 0 0 0 3px rgba(59,130,246,.13) !important;
+    }
+    .nt-auth-actions { gap: 10px !important; margin-top: 17px !important; }
+    .nt-auth-actions button {
+      min-height: 47px !important;
+      border-radius: 12px !important;
+      font-weight: 750 !important;
+    }
+    .nt-auth-primary {
+      background: linear-gradient(135deg,#60a5fa,#2563eb) !important;
+      color: #061326 !important;
+      border: 1px solid rgba(191,219,254,.72) !important;
+      box-shadow: 0 9px 24px rgba(37,99,235,.28), inset 0 1px 0 rgba(255,255,255,.35) !important;
+    }
+    .nt-auth-primary:hover { filter: brightness(1.08) !important; }
+    .nt-auth-secondary {
+      padding-inline: 17px !important;
+      background: rgba(30,48,75,.86) !important;
+      color: #d8e7fb !important;
+      border: 1px solid rgba(125,158,198,.22) !important;
+    }
+    .nt-auth-switch {
+      min-height: 42px !important;
+      color: #93c5fd !important;
+      font-weight: 650 !important;
+    }
+    .nt-auth-switch:hover { color: #dbeafe !important; }
+    #ntGoogleRegisterArea {
+      padding: 16px 14px 13px !important;
+      border: 1px solid rgba(96,165,250,.22) !important;
+      border-radius: 14px !important;
+      background: rgba(9,24,45,.72) !important;
+    }
+    #ntGoogleRegisterArea p:first-child {
+      margin: 0 0 12px !important;
+      color: #c2d4eb !important;
+      font-size: 12px !important;
+    }
+    #ntGoogleSignInButton { min-height: 44px !important; }
+    #ntGoogleRegisterStatus {
+      margin: 10px 0 0 !important;
+      color: #93c5fd !important;
+      font-size: 11px !important;
+    }
+    .nt-auth-error { color: #fda4af !important; font-size: 12px !important; }
+    @media (max-width: 640px) {
+      .nt-auth-backdrop { justify-content: center !important; gap: 18px !important; padding: 20px 15px !important; }
+      .nt-auth-card { padding: 27px 21px 22px !important; border-radius: 20px !important; }
+      .nt-auth-portal-caption { font-size: 8px !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nt-auth-card *, .nt-auth-back { transition: none !important; }
+    }
+  `;
+  document.head.appendChild(reviewAuthStyle);
+  /* === END NEILTzy AUTH PORTAL REVIEW DESIGN === */
+
   const backdrop = document.createElement("div");
   backdrop.className = "nt-auth-backdrop";
   backdrop.id = "ntAuthBackdrop";
