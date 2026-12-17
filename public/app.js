@@ -968,13 +968,26 @@ chatForm.addEventListener('submit', async (e) => {
 
       backdrop.querySelector("#guestModalLoginBtn").addEventListener("click", () => {
         backdrop.classList.remove("is-open");
+        // Reuse the existing NEILTzy authentication modal from every login entry point.
         const loginTrigger =
           document.querySelector("[data-open-login]") ||
-          document.querySelector("#loginBtn, .login-btn, a[href*='login']");
+          document.querySelector("#loginBtn, .login-btn, a[href*='login']") ||
+          document.getElementById("authOpenBtn");
         if (loginTrigger) {
           loginTrigger.click();
         } else {
-          window.location.href = "/login";
+          const authBackdrop = document.getElementById("ntAuthBackdrop");
+          if (authBackdrop) {
+            authBackdrop.style.display = "flex";
+          } else {
+            const messages = document.getElementById("messages");
+            if (messages) {
+              const notice = document.createElement("p");
+              notice.className = "guest-login-error";
+              notice.textContent = "Form login belum tersedia. Muat ulang halaman dan coba lagi.";
+              messages.prepend(notice);
+            }
+          }
         }
       });
     }
