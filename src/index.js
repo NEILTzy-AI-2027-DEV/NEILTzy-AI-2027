@@ -69,7 +69,7 @@ const app = {
       ) {
         const auth = await requireUser(request, env);
         response = auth.authorized
-          ? await handleChat(request, env, ctx)
+          ? await handleChat(request, env, ctx, auth.userId)
           : auth.response;
 
       } else if (
