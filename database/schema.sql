@@ -147,3 +147,18 @@ CREATE INDEX IF NOT EXISTS idx_operational_events_time
 ON operational_events(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_operational_events_type
 ON operational_events(event_type, created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS improvement_transition_evidence (
+  id TEXT PRIMARY KEY,
+  proposal_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  transition_status TEXT NOT NULL,
+  evidence_json TEXT NOT NULL,
+  actor_user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (proposal_id) REFERENCES improvement_proposals(id) ON DELETE CASCADE,
+  FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_improvement_evidence_proposal
+ON improvement_transition_evidence(proposal_id, version DESC);
