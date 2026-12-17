@@ -1,7 +1,6 @@
 import { createImprovementProposal } from "../core/improvement-cycle.js";
 import { recordOperationalEvent } from "../core/operations.js";
 
-const STATUSES = new Set(["pending_approval", "approved", "rejected", "implemented", "verified", "rolled_back"]);
 const json = (data, status = 200) => Response.json(data, { status });
 const now = () => new Date().toISOString();
 
@@ -98,8 +97,19 @@ export async function handleImprovement(request, env, userId, pathname) {
         rolled_back: []
       };
       if (!allowed[row.status]?.includes(next)) return json({ success: false, error: `Transisi ${row.status} ke ${next} tidak diizinkan.` }, 409);
-      if (["implemented", "verified"].includes(next)) {
-        return json({ success: false, error: "Status implementasi/verifikasi hanya boleh dicatat setelah perubahan dan tes nyata dilakukan.", code: "EVIDENCE_REQUIRED" }, 409);
+      const evidence = body.evidence && typeof body.evidence === "object" ? body.evidence : null;
+      if (next === "implemented") {
+        const validRun = typeof evidence?.testRunUrl === "string" && /^https:\/\/github\\.com\\/[^/]+\\/[^/]+\\/actions\\/runs\\/\\d+$/.test(evidence.testRunUrl);
+        const validCommit = typeof evidence?.commitSha === "string" && /^[a-f0-9]{7,40}$/i.test(evidence.commitSha);
+        if (!evidence || evidence.testsPassed !== true || !validRun || !validCommit) {
+          return json({ success: false, error: "Bukti implementasi wajib berisi commitSha, testRunUrl GitHub Actions, dan testsPassed=true.", code: "EVIDENCE_REQUIRED" }, 409);
+        }
+      }
+      if (next === "verified" && (!evidence || evidence.productionCheck !== true || evidence.healthCheck !== true)) {
+        return json({ success: false, error: "Verifikasi wajib menyertakan productionCheck=true dan healthCheck=true.", code: "EVIDENCE_REQUIRED" }, 409);
+      }
+      if (next === "rolled_back" && !String(body.note || "").trim()) {
+        return json({ success: false, error: "Catatan pemulihan wajib diisi.", code: "ROLLBACK_NOTE_REQUIRED" }, 400);
       }
       const version = row.version + 1;
       const updatedAt = now();
@@ -112,6 +122,12 @@ export async function handleImprovement(request, env, userId, pathname) {
         status: next, version, updatedAt
       };
       await saveVersion(env, snapshot, userId, String(body.note || `Pemilik menetapkan status ${next}.`));
+      if (evidence) {
+        await env.DB.prepare(`INSERT INTO improvement_transition_evidence
+          (id, proposal_id, version, transition_status, evidence_json, actor_user_id, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)`)
+          .bind(crypto.randomUUID(), id, version, next, JSON.stringify(evidence).slice(0, 4000), userId, updatedAt).run();
+      }
       await event(env, userId, "improvement.proposal.status_changed", { proposalId: id, status: next, version });
       return json({ success: true, proposal: snapshot });
     }
