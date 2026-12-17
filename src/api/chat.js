@@ -5,6 +5,9 @@ import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { buildConversationContext } from "../core/context-manager.js";
 import { buildSelfImprovementContext } from "../core/self-improvement.js";
 import { getMemories } from "../core/memory.js";
+import { buildProgrammingKnowledgeContext } from "../core/programming-knowledge.js";
+import { buildCodeLabContext } from "../core/code-lab.js";
+import { buildResearchContext } from "../core/research.js";
 
 export async function handleChat(request, env, ctx, userId) {
   if (request.method !== "POST") {
@@ -31,6 +34,9 @@ export async function handleChat(request, env, ctx, userId) {
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const selfImprovementContext = buildSelfImprovementContext(cleanMessage);
+    const programmingContext = buildProgrammingKnowledgeContext(cleanMessage);
+    const codeLabContext = codingAnalysis.isCoding ? buildCodeLabContext(cleanMessage) : "";
+    const researchContext = buildResearchContext(cleanMessage);
     let durableMemoryContext = "";
     if (env.DB && userId) {
       try {
@@ -45,7 +51,7 @@ export async function handleChat(request, env, ctx, userId) {
         console.warn("Long-term memory retrieval skipped:", memoryError);
       }
     }
-    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, selfImprovementContext].filter(Boolean).join("\n\n");
+    const memoryContext = [baseMemory, durableMemoryContext, historyContext, mathContext, codingAnalysis.guidance, programmingContext, codeLabContext, researchContext, selfImprovementContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
