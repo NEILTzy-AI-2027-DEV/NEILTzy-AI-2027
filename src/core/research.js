@@ -49,8 +49,8 @@ function getSearxngEndpoint(baseUrl) {
         host.endsWith(".local") || !host.includes(".")) return null;
     base.hash = "";
     base.search = "";
-    base.pathname = base.pathname.replace(/\/+$/, "");
-    return new URL(`${base.href}/search`);
+    base.pathname = `${base.pathname.replace(/\/+$/, "")}/search`;
+    return base;
   } catch {
     return null;
   }
