@@ -1414,28 +1414,85 @@ chatForm.addEventListener('submit', async (e) => {
       .nt-auth-secondary{padding-inline:13px}
       .nt-auth-switch{min-height:42px;font-size:13px}
     }
-    /* Final login readability pass: crisp pure-white typography. */
-    .nt-auth-backdrop .nt-auth-portal-head,
-    .nt-auth-backdrop .nt-auth-portal-brand,
-    .nt-auth-backdrop .nt-auth-portal-caption,
-    .nt-auth-backdrop .nt-auth-back,
-    .nt-auth-backdrop .nt-auth-card,
+    /* NEILTzy AI light-blue account portal theme. */
+    .nt-auth-backdrop{
+      align-items:center;justify-content:center;gap:22px;
+      padding:76px 20px 30px;
+      background:rgba(248,250,255,.97);
+      color:#101e48;
+      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    }
+    .nt-auth-backdrop::before{
+      opacity:.55;
+      background-image:
+        radial-gradient(ellipse at 12% 8%,rgba(8,98,204,.12),transparent 42%),
+        radial-gradient(ellipse at 88% 90%,rgba(138,66,232,.09),transparent 38%),
+        linear-gradient(rgba(8,98,204,.035) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(8,98,204,.035) 1px,transparent 1px);
+      background-size:auto,auto,34px 34px,34px 34px;
+      mask-image:none;
+    }
+    .nt-auth-backdrop .nt-auth-portal-head{
+      width:min(100%,460px);color:#101e48 !important;
+      justify-content:center;flex-direction:column;gap:5px;text-align:center;
+    }
+    .nt-auth-backdrop .nt-auth-portal-brand{color:#101e48 !important;font-size:clamp(25px,5vw,34px)}
+    .nt-auth-backdrop .nt-auth-portal-brand span{color:#0862cc !important}
+    .nt-auth-backdrop .nt-auth-portal-caption{color:#33466d !important;font-size:10px;letter-spacing:.22em}
+    .nt-auth-backdrop .nt-auth-back{
+      position:fixed;top:16px;left:16px;z-index:5;
+      display:inline-flex;align-items:center;justify-content:center;
+      width:auto;min-height:34px;padding:0 12px;
+      border:1px solid #d6e1f2;border-radius:10px;
+      background:rgba(255,255,255,.94);color:#17345f !important;
+      font-size:12px;font-weight:700;letter-spacing:0;text-decoration:none;
+      box-shadow:0 3px 12px rgba(16,30,72,.07);
+    }
+    .nt-auth-backdrop .nt-auth-back:hover{background:#eaf1ff;color:#0862cc !important}
+    .nt-auth-backdrop .nt-auth-card{
+      width:min(100%,460px);padding:clamp(26px,5vw,40px);
+      border:1px solid #dce6f5;border-radius:24px;
+      background:linear-gradient(155deg,#ffffff 0%,#f7faff 100%);
+      color:#101e48 !important;
+      box-shadow:0 22px 65px rgba(26,64,120,.13),inset 0 1px 0 #fff;
+    }
+    .nt-auth-backdrop .nt-auth-card::before{
+      background:linear-gradient(90deg,transparent,#1595ee,#8a42e8,transparent);
+    }
+    .nt-auth-backdrop #ntAuthTitle{color:#101e48 !important}
     .nt-auth-backdrop .nt-auth-card h2,
     .nt-auth-backdrop .nt-auth-card p,
     .nt-auth-backdrop .nt-auth-card label,
-    .nt-auth-backdrop .nt-auth-error,
-    .nt-auth-backdrop .nt-auth-switch {
-      color: #ffffff !important;
-      opacity: 1 !important;
-      text-shadow: 0 0 1px rgba(255,255,255,.22);
+    .nt-auth-backdrop .nt-auth-switch{color:#101e48 !important;text-shadow:none}
+    .nt-auth-backdrop .nt-account-word{color:#0862cc !important}
+    .nt-auth-backdrop .nt-auth-card input{
+      color:#101e48 !important;caret-color:#0862cc;
+      border:1px solid #d4deed;background:#fff;
+      box-shadow:inset 0 1px 2px rgba(16,30,72,.035);
     }
-    .nt-auth-backdrop .nt-auth-card input {
-      color: #ffffff !important;
-      caret-color: #ffffff;
+    .nt-auth-backdrop .nt-auth-card input::placeholder{color:#7d8ba4 !important;opacity:1}
+    .nt-auth-backdrop .nt-auth-card input:focus{
+      outline:none;border-color:#2785df;
+      box-shadow:0 0 0 3px rgba(8,98,204,.12);
     }
-    .nt-auth-backdrop .nt-auth-card input::placeholder {
-      color: #ffffff !important;
-      opacity: .82 !important;
+    .nt-auth-backdrop .nt-auth-primary{
+      background:#0862cc !important;color:#fff !important;
+      border:1px solid #0862cc !important;
+      box-shadow:0 8px 20px rgba(8,98,204,.2) !important;
+    }
+    .nt-auth-backdrop .nt-auth-primary:hover{background:#0756b4 !important}
+    .nt-auth-backdrop .nt-auth-secondary{
+      color:#17345f;background:#eaf1ff;border:1px solid #d6e3f6;
+    }
+    .nt-auth-backdrop .nt-auth-switch{font-weight:700}
+    .nt-auth-backdrop .nt-auth-error{color:#c62828 !important}
+    @media(max-width:640px){
+      .nt-auth-backdrop{padding:68px 16px 22px;gap:18px;background:rgba(248,250,255,.98)}
+      .nt-auth-backdrop .nt-auth-portal-head{width:100%}
+      .nt-auth-backdrop .nt-auth-back{top:12px;left:12px;min-height:32px;padding:0 10px}
+      .nt-auth-backdrop .nt-auth-card{width:100%;max-width:420px;padding:26px 21px 23px;border-radius:22px;background:#fff;box-shadow:0 18px 48px rgba(26,64,120,.12)}
+      .nt-auth-backdrop .nt-auth-card input{background:#fff}
+      .nt-auth-backdrop .nt-auth-primary{background:#0862cc !important;color:#fff !important}
     }
   `;
   document.head.appendChild(style);
@@ -1447,7 +1504,7 @@ chatForm.addEventListener('submit', async (e) => {
       <div class="nt-auth-portal-brand">NEILTzy <span>AI</span></div>
       <div class="nt-auth-portal-caption">SECURE ACCOUNT PORTAL</div>
     </div>
-    <a class="nt-auth-back" href="#" id="ntAuthBack">← Kembali ke Workspace</a>
+    <a class="nt-auth-back" href="#" id="ntAuthBack" aria-label="Kembali ke workspace" title="Kembali ke workspace">← Kembali</a>
     <main class="nt-auth-card" aria-labelledby="ntAuthTitle">
       <div id="ntAuthTitle" style="font-size:26px;line-height:1.2;letter-spacing:-.045em;color:#ffffff;font-weight:900;margin-bottom:14px">NEILTzy <span class="neltzy-ai-accent">AI</span> <span class="nt-account-word">Account!</span></div>
       <p id="ntAuthDescription">Masuk untuk melanjutkan ke ruang kerja.</p>
