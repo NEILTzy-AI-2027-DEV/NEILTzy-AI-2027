@@ -8,7 +8,17 @@ function cookieValue(request, name) {
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
   url.hash = new URLSearchParams({ [key]: value }).toString();
-  return Response.redirect(url.toString(), 302);
+
+  // Response.redirect() menghasilkan headers yang immutable di Workers.
+  // Gunakan Response biasa agar callback dapat menambahkan Set-Cookie
+  // dan Cache-Control sebelum respons dikirim.
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url.toString(),
+      "Cache-Control": "no-store"
+    }
+  });
 }
 async function handleGithubOAuth(request, env) {
   const url = new URL(request.url);
