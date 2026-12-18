@@ -179,20 +179,12 @@
     </div>
   </section>
 
-  <script src="/app.js?v=20261218-github-config2"></script>
+  <script src="/app.js?v=20261218-github-clickfix1"></script>
   <script>
     (() => {
       const githubButton = document.getElementById("ntGithubLogin");
       const googleButton = document.getElementById("ntGoogleLogin");
       const notice = document.getElementById("ntOAuthNotice");
-      if (githubButton) githubButton.addEventListener("click", () => {
-        if (githubButton.dataset.configured !== "true") {
-          if (notice) notice.textContent = "Login GitHub belum dikonfigurasi. Tombol sudah aktif; integrasi OAuth menunggu Client ID dan Client Secret dari GitHub.";
-          return;
-        }
-        githubButton.querySelector("span:nth-child(2)").textContent = "Menghubungkan ke GitHub…";
-        window.location.assign("/api/auth/github");
-      });
       if (googleButton) googleButton.addEventListener("click", () => {
         if (notice) notice.textContent = "Login Google belum diintegrasikan. Tombol ini sudah aktif dan akan tersedia setelah konfigurasi Google OAuth selesai.";
       });
