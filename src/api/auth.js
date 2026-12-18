@@ -129,7 +129,7 @@ async function handleGoogleOAuth(request, env) {
       }
 
       const email = normalizeEmail(claims.email);
-      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return fail("Email Google tidak valid.");
       }
 
