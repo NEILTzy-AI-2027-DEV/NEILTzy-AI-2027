@@ -193,7 +193,13 @@
           else { emailScreen.hidden = true; if (chooser) chooser.hidden = false; }
           return;
         }
-        if (window.history.length > 1) window.history.back();
+        const modal = document.getElementById("neiltzyAuthModal");
+        if (modal) {
+          modal.hidden = true;
+          modal.setAttribute("aria-hidden", "true");
+        }
+        document.body.classList.remove("auth-locked");
+        document.body.style.overflow = "";
       });
     })();
   </script>
