@@ -2121,3 +2121,142 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .multimodal-tools .ghost-btn:disabled { opacity: .55; cursor: wait; }
 .multimodal-file-label { color: #9fb4c8; font-size: .72rem; }
 /* === END NEILTzy MULTIMODAL INPUT === */
+
+
+/* === NEILTzy WHITE / BLACK 3D PREMIUM PASS === */
+:root {
+  --bg: #050505;
+  --surface: rgba(17,17,17,.82);
+  --surface-2: rgba(27,27,27,.88);
+  --surface-3: #242424;
+  --border: rgba(255,255,255,.14);
+  --border-strong: rgba(255,255,255,.28);
+  --text: #f7f7f7;
+  --muted: #a7a7a7;
+  --accent: #f5f5f5;
+  --accent-text: #080808;
+  --focus: #ffffff;
+}
+body { background-color:#050505 !important; color:#f7f7f7; }
+body::before {
+  background-image:
+    radial-gradient(900px 480px at 50% -5%, rgba(255,255,255,.075), transparent 70%),
+    radial-gradient(520px 320px at 90% 25%, rgba(255,255,255,.035), transparent 72%) !important;
+}
+.top-banner {
+  background: #fff !important;
+  color: #080808 !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(0,0,0,.12) !important;
+  min-height: 38px;
+  padding: 8px 16px !important;
+  font-size: .82rem !important;
+  font-weight: 800 !important;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 0 rgba(255,255,255,.8);
+  box-shadow: 0 4px 18px rgba(0,0,0,.28), inset 0 -1px 0 rgba(0,0,0,.06);
+}
+.banner-cta {
+  background: linear-gradient(180deg,#252525,#050505) !important;
+  color: #fff !important;
+  border: 1px solid rgba(0,0,0,.35) !important;
+  border-radius: 999px !important;
+  padding: 5px 13px !important;
+  box-shadow: 0 3px 0 #000, 0 7px 16px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+.topbar {
+  background: rgba(5,5,5,.88) !important;
+  border-bottom: 1px solid rgba(255,255,255,.12) !important;
+  backdrop-filter: blur(18px);
+}
+.brand, .hero h1, .info-card h2, .neltzy-brand-title {
+  color: #fff !important;
+  text-shadow: 0 1px 0 #bdbdbd, 0 2px 0 #777, 0 5px 12px rgba(0,0,0,.8) !important;
+}
+.hero h1 {
+  font-weight: 900 !important;
+  letter-spacing: -.045em !important;
+  line-height: 1.08 !important;
+}
+.hero-sub { color: #dedede !important; text-shadow: 0 2px 10px rgba(0,0,0,.85); }
+.pill, .brand-tag {
+  color:#f5f5f5 !important;
+  background:linear-gradient(145deg,#252525,#101010) !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  box-shadow:0 5px 12px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16) !important;
+}
+.workspace-card, .info-card, .neltzy-footer-col, .thread-panel {
+  background:linear-gradient(145deg,rgba(30,30,30,.92),rgba(8,8,8,.94)) !important;
+  border:1px solid rgba(255,255,255,.2) !important;
+  box-shadow:0 18px 42px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.8) !important;
+}
+.mode-tabs, .thread-header, .composer {
+  background:linear-gradient(180deg,#202020,#101010) !important;
+  border-color:rgba(255,255,255,.14) !important;
+}
+.mode-tab, .ghost-btn, .toolbar-left select {
+  color:#f4f4f4 !important;
+  background:linear-gradient(145deg,#292929,#111) !important;
+  border:1px solid rgba(255,255,255,.2) !important;
+  box-shadow:0 4px 10px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.mode-tab.active {
+  color:#080808 !important;
+  background:linear-gradient(145deg,#fff,#cfcfcf) !important;
+  border-color:#fff !important;
+  box-shadow:0 5px 16px rgba(255,255,255,.13),inset 0 1px 0 #fff !important;
+}
+.composer textarea {
+  color:#fff !important;
+  background:rgba(0,0,0,.62) !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  box-shadow:inset 0 4px 14px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.composer textarea::placeholder { color:#999 !important; }
+.thread-panel, .messages { background:rgba(5,5,5,.88) !important; }
+.msg.ai {
+  color:#f7f7f7 !important;
+  background:linear-gradient(145deg,#202020,#111) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.msg.user {
+  color:#080808 !important;
+  background:linear-gradient(145deg,#fff,#d4d4d4) !important;
+  border:1px solid #fff !important;
+  box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 1px 0 #fff !important;
+}
+.msg.user .msg-body, .msg.user .msg-meta { color:#111 !important; }
+.submit-btn, #sendBtn.submit-btn {
+  color:#080808 !important;
+  background:linear-gradient(145deg,#fff,#cfcfcf) !important;
+  border:1px solid #fff !important;
+  box-shadow:0 5px 0 #777,0 10px 20px rgba(0,0,0,.48),inset 0 1px 0 #fff !important;
+  animation:none !important;
+}
+.info-eyebrow { color:#fff !important; }
+.info-card p, .neltzy-info-text { color:#c4c4c4 !important; }
+.status-pill {
+  color:#fff !important;
+  background:linear-gradient(145deg,#303030,#111) !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+}
+.neltzy-message, .neltzy-message p, .msg-body { color:#f2f2f2 !important; }
+.neltzy-message p > strong:first-child,
+.neltzy-message p > b:first-child { color:#fff !important; }
+.neltzy-message ul > li::before { color:#fff !important; }
+.neltzy-codeblock { background:#080808 !important; border-color:rgba(255,255,255,.2) !important; }
+.neltzy-codeblock-header { background:#1b1b1b !important; color:#fff !important; }
+.neltzy-codeblock-header button { background:#eee !important; color:#111 !important; border-color:#fff !important; }
+.neltzy-footer-col { background:linear-gradient(145deg,#1b1b1b,#080808) !important; }
+.neltzy-platform-chip, .neltzy-custom-logo-badge { background:#111 !important; color:#fff !important; border-color:rgba(255,255,255,.22) !important; }
+button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
+  outline:2px solid #fff !important;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .top-banner .banner-cta, .hero h1, .info-card, .workspace-card {
+    transition:transform .28s ease,box-shadow .28s ease,filter .28s ease;
+  }
+  .info-card:hover, .workspace-card:hover { transform:translateY(-3px); }
+}
+/* === END NEILTzy WHITE / BLACK 3D PREMIUM PASS === */
