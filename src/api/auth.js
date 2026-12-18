@@ -187,7 +187,9 @@ export async function handleAuth(request, env) {
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
       if (!user) return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
-      return json({ success: true, user });
+      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
+      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
+      return json({ success: true, user, isDeveloper, role: isDeveloper ? "developer" : "user" });
     }
 
     if (action === "register") {
