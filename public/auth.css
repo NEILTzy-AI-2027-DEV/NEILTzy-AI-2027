@@ -157,3 +157,37 @@ body {
 }
 @media(prefers-reduced-motion:reduce) { .back-button { transition:none; } }
 /* === END AUTH LIGHT SURFACES + VISIBLE BACK CONTROL === */
+
+
+/* === BACK ICON: FIXED BOTTOM-LEFT, RETURN TO HOME MENU === */
+.back-button {
+  position:fixed !important;
+  z-index:1000 !important;
+  left:22px !important;
+  bottom:22px !important;
+  top:auto !important;
+  width:48px !important;
+  height:48px !important;
+  min-height:48px !important;
+  padding:0 !important;
+  display:grid !important;
+  place-items:center !important;
+  border-radius:50% !important;
+  color:#111 !important;
+  background:linear-gradient(145deg,#fff,#cfcfcf) !important;
+  border:1px solid #fff !important;
+  box-shadow:0 5px 0 #777,0 10px 22px rgba(0,0,0,.55),inset 0 1px 0 #fff !important;
+}
+.back-button svg { width:22px !important;height:22px !important; }
+.back-button:hover { transform:translateY(-3px) !important; }
+@media(max-width:480px) {
+  .back-button {
+    left:16px !important;
+    bottom:16px !important;
+    top:auto !important;
+    width:44px !important;
+    height:44px !important;
+    min-height:44px !important;
+  }
+}
+/* === END BACK ICON POSITION === */
