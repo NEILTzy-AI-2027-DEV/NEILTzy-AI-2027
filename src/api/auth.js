@@ -1,3 +1,4 @@
+import { enforceRateLimit } from "../middleware/rate-limit.js";
 const SESSION_DAYS = 7;
 
 function cookieValue(request, name) {
@@ -301,6 +302,13 @@ async function verifyTurnstile(env, token, request) {
 
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
+  const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
+  const rateLimitResponse = await enforceRateLimit(
+    env,
+    "AUTH_RATE_LIMITER",
+    "auth:" + rateLimitIp
+  );
+  if (rateLimitResponse) return rateLimitResponse;
   if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") return handleGoogleOAuth(request, env);
   if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
