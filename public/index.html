@@ -139,7 +139,7 @@
             <span>Lanjutkan dengan Email</span>
             <span class="nt-auth-arrow" aria-hidden="true">›</span>
           </button>
-          <button class="nt-auth-action" type="button" disabled aria-describedby="ntOAuthNotice">
+          <button class="nt-auth-action" type="button" id="ntGoogleLogin" aria-describedby="ntOAuthNotice">
             <span class="nt-auth-provider-google" aria-hidden="true">G</span>
             <span>Lanjutkan dengan Google</span>
             <span class="nt-auth-soon">Not configured</span>
@@ -183,10 +183,18 @@
   <script>
     (() => {
       const githubButton = document.getElementById("ntGithubLogin");
+      const googleButton = document.getElementById("ntGoogleLogin");
+      const notice = document.getElementById("ntOAuthNotice");
       if (githubButton) githubButton.addEventListener("click", () => {
-        githubButton.disabled = true;
+        if (githubButton.dataset.configured !== "true") {
+          if (notice) notice.textContent = "Login GitHub belum dikonfigurasi. Tombol sudah aktif; integrasi OAuth menunggu Client ID dan Client Secret dari GitHub.";
+          return;
+        }
         githubButton.querySelector("span:nth-child(2)").textContent = "Menghubungkan ke GitHub…";
         window.location.assign("/api/auth/github");
+      });
+      if (googleButton) googleButton.addEventListener("click", () => {
+        if (notice) notice.textContent = "Login Google belum diintegrasikan. Tombol ini sudah aktif dan akan tersedia setelah konfigurasi Google OAuth selesai.";
       });
       const params = new URLSearchParams(location.hash.slice(1));
       const token = params.get("github_token");
