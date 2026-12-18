@@ -1203,19 +1203,16 @@ chatForm.addEventListener('submit', async (e) => {
  document.getElementById("ntAuthBack").addEventListener("click",()=>show("chooser"));
  let authMode="register";
  document.getElementById("ntShowLogin").addEventListener("click",()=>{
-   authMode="login";
-   form.querySelector("label[for='ntFullName']")?.setAttribute("hidden","");
-   document.getElementById("ntFullName").closest("label").hidden=true;
-   form.querySelector(".nt-password-rules").hidden=true;
-   form.querySelector(".nt-auth-captcha-note").hidden=true;
-   form.querySelector(".nt-auth-submit").textContent="LOG IN";
-   emailView.querySelector("h2").textContent="Log in to your account";
-   emailView.querySelector(".nt-left").textContent="Masuk untuk melanjutkan ke NEILTzy AI.";
-   document.getElementById("ntShowLogin").textContent="Create account";
-   status.textContent="";
- });
- document.getElementById("ntShowLogin").addEventListener("click",()=>{
-   if(authMode==="login"){
+   if(authMode==="register"){
+     authMode="login";
+     document.getElementById("ntFullName").closest("label").hidden=true;
+     form.querySelector(".nt-password-rules").hidden=true;
+     form.querySelector(".nt-auth-captcha-note").hidden=true;
+     form.querySelector(".nt-auth-submit").textContent="LOG IN";
+     emailView.querySelector("h2").textContent="Log in to your account";
+     emailView.querySelector(".nt-left").textContent="Masuk untuk melanjutkan ke NEILTzy AI.";
+     document.getElementById("ntShowLogin").textContent="Create account";
+   }else{
      authMode="register";
      document.getElementById("ntFullName").closest("label").hidden=false;
      form.querySelector(".nt-password-rules").hidden=false;
@@ -1224,13 +1221,13 @@ chatForm.addEventListener('submit', async (e) => {
      emailView.querySelector("h2").textContent="Create your account";
      emailView.querySelector(".nt-left").textContent="Create an account to continue to NEILTzy AI.";
      document.getElementById("ntShowLogin").textContent="Log in";
-     status.textContent="";
    }
+   status.textContent="";
  });
  modal.querySelectorAll("[data-auth-provider]").forEach(btn=>btn.addEventListener("click",()=>{
-   status.textContent=btn.dataset.authProvider+" belum diaktifkan pada backend NEILTzy.";
-   status.className="nt-auth-form-status is-info";
-   show("email");
+   const providerStatus=document.getElementById("ntProviderStatus");
+   providerStatus.textContent=btn.dataset.authProvider+" belum diaktifkan pada backend NEILTzy.";
+   providerStatus.className="nt-auth-form-status is-info";
  }));
  const rules={
    length:p=>p.length>=12, lower:p=>/[a-z]/.test(p), upper:p=>/[A-Z]/.test(p),
