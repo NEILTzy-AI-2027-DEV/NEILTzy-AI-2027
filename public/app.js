@@ -1191,8 +1191,11 @@ chatForm.addEventListener('submit', async (e) => {
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
+  const googleError=oauthParams.get("google_error");
+  const googleToken=oauthParams.get("google_token");
   const githubError=oauthParams.get("github_error");
   const githubToken=oauthParams.get("github_token");
+  let googleSessionError="";
   let githubSessionError="";
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
@@ -1200,6 +1203,25 @@ chatForm.addEventListener('submit', async (e) => {
     root.setAttribute("aria-hidden","false");
     document.body.classList.add("auth-locked");
     window.history.replaceState(null,"",window.location.pathname+window.location.search);
+  }
+  if(googleError && providerStatus){
+    providerStatus.textContent=googleError;
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    document.body.classList.add("auth-locked");
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+  }
+  const googleButton=document.getElementById("ntGoogleLogin");
+  if(googleButton){
+    googleButton.disabled=false;
+    googleButton.removeAttribute("disabled");
+    googleButton.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const label=googleButton.querySelector("span:nth-child(2)");
+      if(label)label.textContent="Menghubungkan ke Google…";
+      window.location.assign("/api/auth/google");
+    });
   }
   const githubButton=document.getElementById("ntGithubLogin");
   if(githubButton){
@@ -1287,6 +1309,21 @@ chatForm.addEventListener('submit', async (e) => {
     document.head.appendChild(script);
   }
   async function initialize(){
+    if(googleToken){
+      window.history.replaceState(null,"",window.location.pathname+window.location.search);
+      try{
+        const data=await postAuth({action:"session",token:googleToken});
+        localStorage.setItem("neiltzy_token",googleToken);
+        localStorage.removeItem("auth_token");
+        finishLogin({...data,token:googleToken});
+        return;
+      }catch(error){
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+        googleSessionError=error.message||"Verifikasi sesi Google gagal.";
+        if(providerStatus)providerStatus.textContent="Login Google belum selesai: "+googleSessionError;
+      }
+    }
     if(githubToken){
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
       try{
@@ -1320,6 +1357,19 @@ chatForm.addEventListener('submit', async (e) => {
     try{
       const config=await postAuth({action:"config"});
       loadTurnstile(config.turnstileSiteKey);
+      if(googleButton){
+        const configured=Boolean(config.providers&&config.providers.google);
+        googleButton.disabled=false;
+        googleButton.dataset.configured=configured?"true":"false";
+        let badge=googleButton.querySelector(".nt-auth-soon");
+        if(!badge){
+          badge=document.createElement("span");
+          badge.className="nt-auth-soon";
+          googleButton.appendChild(badge);
+        }
+        badge.textContent=configured?"Ready":"Not configured";
+        googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
+      }
       if(githubButton){
         const configured=Boolean(config.providers&&config.providers.github);
         githubButton.disabled=false;
@@ -1334,11 +1384,17 @@ chatForm.addEventListener('submit', async (e) => {
         githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
       }
       if(providerStatus){
-        providerStatus.textContent=githubSessionError
-          ?"Login GitHub belum selesai: "+githubSessionError
-          :(config.providers&&config.providers.github
-            ?"Masuk dengan email atau akun GitHub."
-            :"Masuk dengan email. GitHub login akan aktif setelah Client ID dan Client Secret terbaca oleh Worker.");
+        providerStatus.textContent=googleSessionError
+          ?"Login Google belum selesai: "+googleSessionError
+          :githubSessionError
+            ?"Login GitHub belum selesai: "+githubSessionError
+            :(config.providers&&config.providers.google&&config.providers.github
+              ?"Masuk dengan email, Google, atau GitHub."
+              :config.providers&&config.providers.google
+                ?"Masuk dengan email atau akun Google."
+                :config.providers&&config.providers.github
+                  ?"Masuk dengan email atau akun GitHub."
+                  :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
       }
     }catch(_){}
   }
