@@ -1575,12 +1575,13 @@ body::before {
 .nt-presence {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
+  align-self: center;
   gap: 7px;
-  margin-top: 4px;
+  margin-left: 8px;
   color: var(--text);
   font-size: .78rem;
   font-weight: 650;
+  white-space: nowrap;
 }
 .nt-presence-dot {
   width: 8px;
