@@ -1,35 +1,45 @@
-:root{--nt-navy:#071629;--nt-blue:#173b60;--nt-ink:#17283c;--nt-muted:#7d8a9a;--nt-line:#e4eaf0}
-body.auth-locked{overflow:hidden;min-height:100dvh;background:#071629}
-body.auth-locked::before{content:"";position:fixed;inset:-5%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 20%,rgba(48,105,153,.34),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(24,65,105,.4),transparent 44%),linear-gradient(135deg,#061323,#0a1d34 55%,#071629);filter:blur(12px);transform:scale(1.04)}
+:root{
+  --nt-ink:#10264b;--nt-muted:#64748b;--nt-green:#22c55e;--nt-blue:#0878d8;
+  --nt-line:#dce6f2;--nt-soft:#eef5ff
+}
+body.auth-locked{overflow:hidden;min-height:100dvh;background:#06244a}
+body.auth-locked::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,rgba(42,166,255,.36),transparent 36%),radial-gradient(ellipse at 90% 88%,rgba(43,89,255,.28),transparent 40%),linear-gradient(135deg,#061b39,#0b3d73 54%,#061b39)}
+body.auth-locked::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;background:repeating-linear-gradient(128deg,transparent 0 90px,rgba(64,190,255,.16) 91px,transparent 94px 190px)}
 body.auth-locked> :not(#neiltzyAuthModal){display:none!important}
-.nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(4,13,26,.32);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);overflow-y:auto}
+.nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,16,39,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow-y:auto}
 .nt-auth-backdrop[hidden],.nt-auth-screen[hidden],.nt-auth-captcha[hidden]{display:none!important}
-.nt-auth-shell{position:relative;width:min(100%,450px);max-height:calc(100dvh - 36px);overflow-y:auto;padding:38px 34px 30px;border:1px solid rgba(255,255,255,.85);border-radius:23px;background:#fff;color:var(--nt-ink);box-shadow:0 28px 90px rgba(0,0,0,.34);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-.nt-auth-brand{margin:0 0 30px;text-align:center;color:#152b43;font-size:16px;font-weight:800;letter-spacing:.025em}.nt-auth-brand span{color:#3289b7}
-.nt-auth-screen h1{margin:0;text-align:center;color:#182a3f;font-size:25px;line-height:1.25;font-weight:750;letter-spacing:-.035em}
-.nt-auth-subtitle{margin:9px 0 27px;text-align:center;color:#8995a3;font-size:13px;line-height:1.5}
-.nt-auth-options{display:grid;gap:12px}
-.nt-auth-action{position:relative;display:flex;width:100%;min-height:54px;align-items:center;justify-content:center;gap:12px;padding:0 16px;border:1px solid #dfe6ed;border-radius:11px;background:#fff;color:#24374d;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
-.nt-auth-action:hover:not(:disabled){border-color:#9fb4c7;background:#f8fafc}.nt-auth-action:active:not(:disabled){transform:scale(.992)}
-.nt-auth-action:disabled{cursor:not-allowed;background:#fafbfc;color:#7e8996;opacity:.82}
-.nt-auth-email{justify-content:flex-start;border-color:#183e63;background:#183e63;color:#fff}.nt-auth-email:hover{border-color:#24547f;background:#214b70}
-.nt-auth-icon{width:23px;font-size:18px;text-align:center}.nt-auth-arrow{margin-left:auto;font-size:23px;font-weight:400;line-height:1}
-.nt-auth-provider-google,.nt-auth-provider-github{width:23px;font-weight:800;text-align:center;font-size:16px}.nt-auth-provider-google{color:#4285f4}.nt-auth-provider-github{color:#18283b}
-.nt-auth-soon{margin-left:auto;color:#98a3af;font-size:10px;font-weight:500}
-.nt-auth-note{margin:17px 0 0;padding:11px 12px;border-radius:9px;background:#f6f8fa;color:#8994a1;font-size:10px;line-height:1.6;text-align:center}
-.nt-auth-legal{margin:23px 4px 0;color:#a0a9b3;font-size:10px;line-height:1.65;text-align:center}
-.nt-auth-back{display:inline-flex;margin:0 0 19px;padding:0;border:0;background:none;color:#315f84;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+.nt-auth-shell{position:relative;width:min(100%,520px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:34px 34px 27px;border:1px solid rgba(255,255,255,.94);border-radius:28px;background:linear-gradient(145deg,#fff 0%,#f9fbff 58%,#f0f6ff 100%);color:var(--nt-ink);box-shadow:0 30px 85px rgba(0,10,35,.38),inset 0 2px 0 rgba(255,255,255,.98),inset 0 -8px 24px rgba(64,125,190,.06);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.nt-auth-back-top{position:absolute;top:17px;left:17px;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border:1px solid #dbe6f3;border-radius:999px;background:rgba(255,255,255,.88);color:#345579;font:650 11px Inter,system-ui,sans-serif;box-shadow:0 3px 10px rgba(27,67,112,.08);cursor:pointer;transition:.18s}
+.nt-auth-back-top:hover{background:#edf5ff;border-color:#9fc4e9;transform:translateY(-1px)}
+.nt-auth-brand{margin:10px 0 22px;text-align:center;color:#10264b;font-size:clamp(28px,6vw,39px);font-weight:850;letter-spacing:-.055em;line-height:1}
+.nt-auth-brand span{color:var(--nt-green);text-shadow:0 3px 14px rgba(34,197,94,.15)}
+.nt-auth-logo{display:block;width:76px;height:76px;margin:0 auto 13px;filter:drop-shadow(0 5px 10px rgba(28,119,224,.2))}
+.nt-auth-brand-rule{height:3px;width:min(88%,330px);margin:0 auto 25px;border-radius:99px;background:linear-gradient(90deg,transparent,#28b7f4 23%,#2563eb 65%,#9b5cf6 82%,transparent);box-shadow:0 0 13px rgba(44,154,255,.3)}
+.nt-auth-screen h1{margin:0;text-align:center;color:#10264b;font-size:clamp(25px,5vw,30px);line-height:1.2;font-weight:800;letter-spacing:-.04em}
+.nt-auth-subtitle{position:relative;margin:8px 0 25px;text-align:center;color:#4d607b;font-size:14px;line-height:1.55}
+.nt-auth-options{display:grid;gap:13px}
+.nt-auth-action{position:relative;display:flex;width:100%;min-height:62px;align-items:center;justify-content:center;gap:13px;padding:0 17px;border:1px solid #d7e1ee;border-radius:15px;background:linear-gradient(145deg,#fff,#f7faff);color:#10264b;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 12px rgba(26,63,111,.055),inset 0 1px 0 #fff;transition:border-color .18s,background .18s,transform .18s,box-shadow .18s}
+.nt-auth-action:hover:not(:disabled){border-color:#8eb8e6;background:#fff;transform:translateY(-1px);box-shadow:0 9px 20px rgba(24,90,160,.12)}
+.nt-auth-action:active:not(:disabled){transform:translateY(0) scale(.994)}
+.nt-auth-action:disabled{cursor:not-allowed;opacity:.78;background:#f5f8fc;color:#51647d}
+.nt-auth-email,.nt-auth-submit{border-color:#0868c9;background:linear-gradient(135deg,#0879dc,#0753b5);color:#fff;box-shadow:0 8px 18px rgba(6,91,190,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+.nt-auth-email:hover:not(:disabled),.nt-auth-submit:hover:not(:disabled){border-color:#0755ac;background:linear-gradient(135deg,#1688e9,#064b9f);box-shadow:0 11px 22px rgba(6,91,190,.25)}
+.nt-auth-icon{width:25px;font-size:21px;text-align:center}.nt-auth-arrow{margin-left:auto;font-size:25px;font-weight:400;line-height:1}
+.nt-auth-provider-google,.nt-auth-provider-github{width:25px;font-weight:850;text-align:center;font-size:19px}.nt-auth-provider-google{color:#4285f4}.nt-auth-provider-github{color:#18283b}
+.nt-auth-soon{margin-left:auto;color:#8998aa;font-size:10px;font-weight:600}
+.nt-auth-note{margin:15px 0 0;padding:11px 13px;border:1px solid #e1eaf5;border-radius:12px;background:linear-gradient(145deg,#f4f8ff,#edf4ff);color:#526780;font-size:11px;line-height:1.6;text-align:center}
+.nt-auth-legal{margin:18px 4px 0;color:#526780;font-size:11px;line-height:1.65;text-align:center}
+.nt-auth-back{display:none}
 .nt-auth-form{display:grid;gap:13px;margin-top:20px}
-.nt-auth-field{display:grid;gap:7px;color:#4b5b6d;font-size:12px;font-weight:650}
-.nt-auth-field input{width:100%;height:47px;padding:0 13px;border:1px solid #dce4ec;border-radius:9px;background:#fff;color:#17283c;font:400 14px Inter,system-ui,sans-serif;outline:none}
-.nt-auth-field input:focus{border-color:#5795bc;box-shadow:0 0 0 3px rgba(67,139,184,.13)}
-.nt-auth-password-rules{margin:0;padding:10px 12px;border-radius:8px;background:#f5f7f9;color:#788696;font-size:10px;line-height:1.65}
-.nt-auth-submit{margin-top:2px;border-color:#183e63;background:#183e63;color:#fff}.nt-auth-submit:hover{background:#214b70}
-.nt-auth-submit:disabled{opacity:.6;cursor:wait}
-.nt-auth-switch{margin:19px 0 0;text-align:center;color:#8994a2;font-size:12px}
-.nt-auth-switch button{border:0;background:none;color:#285f8d;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.nt-auth-field{display:grid;gap:7px;color:#405572;font-size:12px;font-weight:700}
+.nt-auth-field input{width:100%;height:49px;padding:0 14px;border:1px solid #d7e2ef;border-radius:12px;background:linear-gradient(145deg,#fff,#f8fbff);color:#10264b;font:400 14px Inter,system-ui,sans-serif;outline:none;box-shadow:inset 0 2px 5px rgba(29,64,106,.035)}
+.nt-auth-field input:focus{border-color:#3995e5;box-shadow:0 0 0 3px rgba(57,149,229,.13)}
+.nt-auth-password-rules{margin:0;padding:11px 13px;border-radius:10px;background:#eff5fd;color:#62748c;font-size:11px;line-height:1.65}
+.nt-auth-submit{margin-top:2px}
+.nt-auth-switch{margin:18px 0 0;text-align:center;color:#64748b;font-size:12px}
+.nt-auth-switch button{border:0;background:none;color:#0871ca;font:750 12px Inter,system-ui,sans-serif;cursor:pointer}
 .nt-auth-form-status{min-height:18px;margin:10px 0 0;color:#a34444;text-align:center;font-size:11px;line-height:1.55}
 .nt-auth-form-status.success{color:#19734c}
 .nt-auth-captcha{display:flex;justify-content:center;overflow:hidden}
-@media(max-width:520px){.nt-auth-backdrop{padding:13px}.nt-auth-shell{padding:29px 21px 24px;border-radius:19px;max-height:calc(100dvh - 26px)}.nt-auth-brand{margin-bottom:25px}.nt-auth-screen h1{font-size:22px}.nt-auth-subtitle{margin-bottom:22px}}
-@media(min-width:900px){.nt-auth-shell{padding:42px 38px 32px}}
+@media(max-width:520px){.nt-auth-backdrop{padding:10px}.nt-auth-shell{padding:29px 20px 22px;border-radius:23px;max-height:calc(100dvh - 20px)}.nt-auth-back-top{top:12px;left:12px}.nt-auth-brand{margin:17px 0 18px}.nt-auth-logo{width:68px;height:68px}.nt-auth-brand-rule{margin-bottom:22px}.nt-auth-screen h1{font-size:24px}.nt-auth-subtitle{font-size:13px;margin-bottom:21px}.nt-auth-action{min-height:57px;font-size:14px}}
+@media(min-width:900px){.nt-auth-shell{padding:39px 40px 30px}}
