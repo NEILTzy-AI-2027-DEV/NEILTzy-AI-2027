@@ -1,5 +1,6 @@
 
-const MAX_MESSAGE_LENGTH = 12000;
+const MAX_USER_MESSAGE_LENGTH = 12000;
+const MAX_ASSISTANT_MESSAGE_LENGTH = 50000;
 
 const ALLOWED_ROLES = [
   "user",
@@ -25,10 +26,14 @@ export async function saveMessage(
     throw new Error("Role pesan tidak valid.");
   }
 
+  const maxLength = role === "assistant"
+    ? MAX_ASSISTANT_MESSAGE_LENGTH
+    : MAX_USER_MESSAGE_LENGTH;
+
   if (
     typeof content !== "string" ||
     !content.trim() ||
-    content.length > MAX_MESSAGE_LENGTH
+    content.length > maxLength
   ) {
     throw new Error("Isi pesan tidak valid.");
   }
