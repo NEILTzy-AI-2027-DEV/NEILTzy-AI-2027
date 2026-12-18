@@ -1193,6 +1193,7 @@ chatForm.addEventListener('submit', async (e) => {
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
   const githubError=oauthParams.get("github_error");
   const githubToken=oauthParams.get("github_token");
+  let githubSessionError="";
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
     root.hidden=false;
@@ -1295,7 +1296,8 @@ chatForm.addEventListener('submit', async (e) => {
       }catch(error){
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
-        if(providerStatus)providerStatus.textContent=error.message||"Verifikasi sesi GitHub gagal. Silakan coba masuk lagi.";
+        githubSessionError=error.message||"Verifikasi sesi GitHub gagal.";
+        if(providerStatus)providerStatus.textContent="Login GitHub belum selesai: "+githubSessionError;
       }
     }
     const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
@@ -1330,9 +1332,11 @@ chatForm.addEventListener('submit', async (e) => {
         githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
       }
       if(providerStatus){
-        providerStatus.textContent=config.providers&&config.providers.github
-          ?"Masuk dengan email atau akun GitHub."
-          :"Masuk dengan email. GitHub login akan aktif setelah Client ID dan Client Secret terbaca oleh Worker.";
+        providerStatus.textContent=githubSessionError
+          ?"Login GitHub belum selesai: "+githubSessionError
+          :(config.providers&&config.providers.github
+            ?"Masuk dengan email atau akun GitHub."
+            :"Masuk dengan email. GitHub login akan aktif setelah Client ID dan Client Secret terbaca oleh Worker.");
       }
     }catch(_){}
   }
