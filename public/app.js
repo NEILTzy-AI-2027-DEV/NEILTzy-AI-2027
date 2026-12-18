@@ -1314,6 +1314,7 @@ chatForm.addEventListener('submit', async (e) => {
   let mode="signup";
   let turnstileSiteKey=null;
   let supabaseClient=null;
+  let supabaseExchangePromise=null;
   let authConfig=null;
   let turnstileWidgetId=null;
 
@@ -1373,6 +1374,19 @@ chatForm.addEventListener('submit', async (e) => {
     if(!response.ok||!data.success)throw new Error(data.error||"Autentikasi gagal.");
     return data;
   }
+  async function completeSupabaseLogin(session){
+    if(!session||!session.access_token)return false;
+    if(document.body.dataset.authenticated==="true")return true;
+    if(supabaseExchangePromise)return supabaseExchangePromise;
+    supabaseExchangePromise=(async()=>{
+      const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
+      window.history.replaceState(null,"",window.location.pathname+window.location.search);
+      finishLogin(exchanged);
+      return true;
+    })();
+    try{return await supabaseExchangePromise;}
+    finally{supabaseExchangePromise=null;}
+  }
   function renderTurnstile(){
     if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
     const target=document.getElementById("ntTurnstileWidget");
@@ -1398,6 +1412,16 @@ chatForm.addEventListener('submit', async (e) => {
         const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
         supabaseClient=createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
           auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+        });
+        // Tangkap callback Google segera setelah Supabase menyelesaikan sesi.
+        // Callback dijadwalkan keluar dari auth lock sebelum meminta sesi aplikasi ke Worker.
+        supabaseClient.auth.onAuthStateChange((event,session)=>{
+          if(event==="SIGNED_IN"&&session){
+            setTimeout(()=>completeSupabaseLogin(session).catch(error=>{
+              console.error("Google sign-in completion failed:",error);
+              if(providerStatus)providerStatus.textContent="Google berhasil masuk, tetapi sesi NEILTzy belum selesai: "+(error.message||"coba muat ulang.");
+            }),0);
+          }
         });
       }
     } catch(error) {
@@ -1449,16 +1473,10 @@ chatForm.addEventListener('submit', async (e) => {
       try{
         const {data,error}=await supabaseClient.auth.getSession();
         if(error)throw error;
-        const accessToken=data.session&&data.session.access_token;
-        if(accessToken){
-          const exchanged=await postAuth({action:"supabase_exchange",accessToken});
-          window.history.replaceState(null,"",window.location.pathname+window.location.search);
-          finishLogin(exchanged);
-          return;
-        }
+        if(data.session&&await completeSupabaseLogin(data.session))return;
       }catch(error){
         console.error("Supabase session exchange failed:",error);
-        if(providerStatus)providerStatus.textContent="Sesi Google belum dapat diverifikasi: "+(error.message||"silakan coba lagi.");
+        if(providerStatus)providerStatus.textContent="Google berhasil masuk, tetapi sesi NEILTzy belum selesai: "+(error.message||"coba muat ulang.");
       }
     }
     document.body.classList.add("auth-locked");
