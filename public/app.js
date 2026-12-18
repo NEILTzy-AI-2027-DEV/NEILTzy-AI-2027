@@ -1414,6 +1414,29 @@ chatForm.addEventListener('submit', async (e) => {
       .nt-auth-secondary{padding-inline:13px}
       .nt-auth-switch{min-height:42px;font-size:13px}
     }
+    /* Final login readability pass: crisp pure-white typography. */
+    .nt-auth-backdrop .nt-auth-portal-head,
+    .nt-auth-backdrop .nt-auth-portal-brand,
+    .nt-auth-backdrop .nt-auth-portal-caption,
+    .nt-auth-backdrop .nt-auth-back,
+    .nt-auth-backdrop .nt-auth-card,
+    .nt-auth-backdrop .nt-auth-card h2,
+    .nt-auth-backdrop .nt-auth-card p,
+    .nt-auth-backdrop .nt-auth-card label,
+    .nt-auth-backdrop .nt-auth-error,
+    .nt-auth-backdrop .nt-auth-switch {
+      color: #ffffff !important;
+      opacity: 1 !important;
+      text-shadow: 0 0 1px rgba(255,255,255,.22);
+    }
+    .nt-auth-backdrop .nt-auth-card input {
+      color: #ffffff !important;
+      caret-color: #ffffff;
+    }
+    .nt-auth-backdrop .nt-auth-card input::placeholder {
+      color: #ffffff !important;
+      opacity: .82 !important;
+    }
   `;
   document.head.appendChild(style);
   const backdrop = document.createElement("div");
