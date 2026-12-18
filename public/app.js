@@ -1192,6 +1192,7 @@ chatForm.addEventListener('submit', async (e) => {
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
   const githubError=oauthParams.get("github_error");
+  const githubToken=oauthParams.get("github_token");
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
     root.hidden=false;
@@ -1283,6 +1284,20 @@ chatForm.addEventListener('submit', async (e) => {
     document.head.appendChild(script);
   }
   async function initialize(){
+    if(githubToken){
+      window.history.replaceState(null,"",window.location.pathname+window.location.search);
+      try{
+        const data=await postAuth({action:"session",token:githubToken});
+        localStorage.setItem("neiltzy_token",githubToken);
+        localStorage.removeItem("auth_token");
+        finishLogin({...data,token:githubToken});
+        return;
+      }catch(error){
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+        if(providerStatus)providerStatus.textContent=error.message||"Verifikasi sesi GitHub gagal. Silakan coba masuk lagi.";
+      }
+    }
     const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
     if(existing){
       try{
