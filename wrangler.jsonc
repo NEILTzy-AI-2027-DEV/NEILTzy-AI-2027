@@ -1,36 +1,54 @@
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "neiltzy-ai-2027",
-	"main": "worker.js",
-	"compatibility_date": "2026-12-16",
-	"compatibility_flags": [
-		"nodejs_compat"
-	],
-	"workers_dev": true,
-	"ai": {
-		"binding": "AI"
-	},
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "neiltzy-ai-2027-db",
-			"database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1"
-		},
-		{
-			"binding": "neiltzy_ai_2027_db",
-			"database_name": "neiltzy-ai-2027-db",
-			"database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1",
-			"remote": true
-		}
-	],
-	"assets": {
-		"directory": "./public",
-		"binding": "ASSETS",
-		"run_worker_first": [
-			"/api/*"
-		]
-	},
-	"observability": {
-		"enabled": true
-	}
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neiltzy-ai-2027",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "neiltzy-ai-2027-db",
+      "database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1"
+    },
+    {
+      "binding": "neiltzy_ai_2027_db",
+      "database_name": "neiltzy-ai-2027-db",
+      "database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1",
+      "remote": true
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "2026121801",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "CHAT_RATE_LIMITER",
+      "namespace_id": "2026121802",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
 }
