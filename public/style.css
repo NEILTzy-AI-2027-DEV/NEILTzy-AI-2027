@@ -1510,3 +1510,62 @@ body::before {
 /* === END NEILTZY-LOGIN-OUTER-BACKGROUND-NAVY === */
 
 
+
+
+/* === MAIN ACCOUNT MENU === */
+.nt-account-wrap {
+  position: relative;
+}
+.nt-account-panel {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 10px);
+  right: 0;
+  display: flex;
+  min-width: 220px;
+  max-width: min(280px, calc(100vw - 28px));
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  overflow-wrap: anywhere;
+}
+.nt-account-panel[hidden],
+.nt-account-wrap[hidden] {
+  display: none !important;
+}
+.nt-account-eyebrow {
+  color: var(--muted);
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.nt-account-panel strong {
+  font-size: .95rem;
+}
+.nt-account-panel #neiltzyAccountEmail {
+  color: var(--muted);
+  font-size: .78rem;
+}
+.nt-account-role {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: .7rem;
+}
+@media (max-width: 560px) {
+  .topbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .nt-account-panel {
+    right: -46px;
+  }
+}
