@@ -1427,6 +1427,11 @@ chatForm.addEventListener('submit', async (e) => {
       color:#101e48;
       backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
     }
+    .nt-auth-backdrop::after{
+      content:"";position:fixed;inset:10px;z-index:0;pointer-events:none;
+      border:1px solid rgba(220,232,248,.92);border-radius:36px;
+      background:#f8faff;box-shadow:0 12px 48px rgba(0,12,42,.16);
+    }
     .nt-auth-backdrop::before{
       content:"";position:fixed;inset:0;pointer-events:none;opacity:.42;
       background:
@@ -1531,10 +1536,10 @@ chatForm.addEventListener('submit', async (e) => {
     .nt-auth-backdrop .nt-auth-error{color:#c62828 !important;font-size:13px}
     .nt-auth-backdrop .nt-auth-security{
       position:relative;z-index:1;display:flex;align-items:center;justify-content:center;
-      gap:9px;margin:18px auto 0;color:#e8f2ff;text-align:center;
+      gap:9px;margin:18px auto 0;color:#33466d;text-align:center;
       font-size:clamp(11px,1.7vw,14px);line-height:1.5;
     }
-    .nt-auth-backdrop .nt-auth-security-mark{font-size:21px;color:#e8f2ff}
+    .nt-auth-backdrop .nt-auth-security-mark{font-size:21px;color:#17345f}
     @media(max-width:640px){
       .nt-auth-backdrop{padding:54px 14px 22px;gap:0}
       .nt-auth-backdrop .nt-auth-portal-head{margin-bottom:20px;gap:6px}
