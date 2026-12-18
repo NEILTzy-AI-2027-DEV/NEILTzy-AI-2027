@@ -1424,7 +1424,8 @@ chatForm.addEventListener('submit', async (e) => {
           if(!result.data.session)throw new Error("Sesi Google tidak lagi tersedia. Mulai login Google kembali.");
           await completeSupabaseLogin(result.data.session);
         }catch(error){
-          if(providerStatus)providerStatus.textContent="Google tetap terverifikasi, tetapi sesi internal belum selesai: "+(error.message||"Kesalahan tidak diketahui.");
+          const notice=document.getElementById("ntSupabaseFinalizeNotice");
+          if(notice)notice.textContent="Google tetap terverifikasi, tetapi sesi internal belum selesai: "+(error.message||"Kesalahan tidak diketahui.");
         }finally{
           retry.disabled=false;
           retry.textContent="Coba selesaikan sesi";
