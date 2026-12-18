@@ -1263,6 +1263,7 @@ chatForm.addEventListener('submit', async (e) => {
   const googleButton=document.getElementById("ntGoogleLogin");
   if(googleButton){
     // Fail closed: Google login stays unavailable until Worker confirms OAuth config.
+    // A failed config request must never expose an unverified OAuth entry point.
     googleButton.disabled=true;
     const initialBadge=googleButton.querySelector(".nt-auth-soon");
     if(initialBadge)initialBadge.textContent="Checking…";
