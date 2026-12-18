@@ -146,3 +146,97 @@ body.auth-locked> :not(#neiltzyAuthModal){display:none!important}
 
 /* Ensure the auth overlay can actually close when the back button is used. */
 #neiltzyAuthModal.nt-auth-backdrop[hidden]{display:none!important;}
+
+
+/* === NEILTzy LOGIN 3D SHARP FINISH === */
+#neiltzyAuthModal .nt-auth-shell,
+#neiltzyAuthModal .nt-auth-screen,
+#neiltzyAuthModal .nt-auth-screen h1,
+#neiltzyAuthModal .nt-auth-subtitle,
+#neiltzyAuthModal .nt-auth-field,
+#neiltzyAuthModal .nt-auth-note,
+#neiltzyAuthModal .nt-auth-legal,
+#neiltzyAuthModal .nt-auth-action,
+#neiltzyAuthModal .nt-auth-field input {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+#neiltzyAuthModal .nt-auth-screen h1,
+#neiltzyAuthModal .nt-auth-subtitle,
+#neiltzyAuthModal .nt-auth-field,
+#neiltzyAuthModal .nt-auth-note,
+#neiltzyAuthModal .nt-auth-legal {
+  filter: none !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#neiltzyAuthModal .nt-auth-action {
+  position: relative !important;
+  min-height: 66px !important;
+  border: 1px solid #c8d8eb !important;
+  border-bottom: 3px solid #a9bfd9 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(180deg,#ffffff 0%,#f5f9ff 58%,#eaf2fc 100%) !important;
+  color: #102b50 !important;
+  font-weight: 800 !important;
+  letter-spacing: .005em !important;
+  text-shadow: none !important;
+  box-shadow: 0 8px 0 rgba(13,48,91,.07), 0 13px 24px rgba(20,57,102,.12), inset 0 2px 0 #fff, inset 0 -2px 0 rgba(83,126,178,.12) !important;
+  transform: translateY(0);
+}
+#neiltzyAuthModal .nt-auth-action:hover:not(:disabled) {
+  border-color: #78aee2 !important;
+  border-bottom-color: #548cc8 !important;
+  box-shadow: 0 9px 0 rgba(13,48,91,.06), 0 16px 28px rgba(20,88,158,.17), inset 0 2px 0 #fff !important;
+  transform: translateY(-2px) !important;
+}
+#neiltzyAuthModal .nt-auth-action:active:not(:disabled) {
+  transform: translateY(2px) !important;
+  border-bottom-width: 1px !important;
+  box-shadow: 0 3px 8px rgba(20,57,102,.12), inset 0 2px 5px rgba(13,48,91,.08) !important;
+}
+#neiltzyAuthModal .nt-auth-action.nt-auth-email,
+#neiltzyAuthModal .nt-auth-action.nt-auth-submit {
+  border: 1px solid #0874d0 !important;
+  border-bottom: 3px solid #06468f !important;
+  background: linear-gradient(180deg,#299cf2 0%,#0874d0 48%,#0750a5 100%) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 0 rgba(0,35,85,.28) !important;
+  box-shadow: 0 8px 0 rgba(3,42,92,.16), 0 14px 25px rgba(4,83,163,.25), inset 0 2px 0 rgba(255,255,255,.34), inset 0 -3px 0 rgba(0,36,92,.16) !important;
+}
+#neiltzyAuthModal .nt-auth-field input {
+  height: 58px !important;
+  border: 1px solid #c5d6e9 !important;
+  border-bottom: 3px solid #a9bfd8 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(180deg,#fff 0%,#f9fbff 60%,#edf4fc 100%) !important;
+  color: #10264b !important;
+  font-weight: 600 !important;
+  font-size: 16px !important;
+  letter-spacing: .01em !important;
+  text-shadow: none !important;
+  box-shadow: 0 5px 12px rgba(20,57,102,.07), inset 0 2px 0 #fff, inset 0 -2px 0 rgba(70,112,160,.08) !important;
+}
+#neiltzyAuthModal .nt-auth-field input::placeholder {
+  color: #71839b !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+#neiltzyAuthModal .nt-auth-field input:focus {
+  border-color: #238be0 !important;
+  border-bottom-color: #0862b5 !important;
+  outline: 3px solid rgba(35,139,224,.16) !important;
+  box-shadow: 0 7px 16px rgba(20,91,158,.12), inset 0 2px 0 #fff !important;
+}
+#neiltzyAuthModal .nt-auth-field,
+#neiltzyAuthModal .nt-auth-switch,
+#neiltzyAuthModal .nt-auth-password-rules,
+#neiltzyAuthModal .nt-auth-form-status {
+  color: #314966 !important;
+  font-weight: 650 !important;
+  text-shadow: none !important;
+}
+@media(max-width:600px) {
+  #neiltzyAuthModal .nt-auth-action { min-height: 60px !important; }
+  #neiltzyAuthModal .nt-auth-field input { height: 54px !important; }
+}
