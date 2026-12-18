@@ -1272,7 +1272,23 @@ chatForm.addEventListener('submit', async (e) => {
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
       if(label)label.textContent="Menghubungkan ke Google…";
-      window.location.assign("/api/auth/google");
+      if(!supabaseClient){
+        if(providerStatus)providerStatus.textContent="Layanan Google belum siap. Muat ulang halaman dan coba lagi.";
+        if(label)label.textContent="Lanjutkan dengan Google";
+        return;
+      }
+      supabaseClient.auth.signInWithOAuth({
+        provider:"google",
+        options:{redirectTo:window.location.origin}
+      }).then(({error})=>{
+        if(error){
+          if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+error.message;
+          if(label)label.textContent="Lanjutkan dengan Google";
+        }
+      }).catch(error=>{
+        if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+(error.message||"kesalahan jaringan");
+        if(label)label.textContent="Lanjutkan dengan Google";
+      });
     });
   }
   const githubButton=document.getElementById("ntGithubLogin");
@@ -1297,6 +1313,8 @@ chatForm.addEventListener('submit', async (e) => {
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
   let turnstileSiteKey=null;
+  let supabaseClient=null;
+  let authConfig=null;
   let turnstileWidgetId=null;
 
   function showStatus(message,success=false){
@@ -1374,6 +1392,17 @@ chatForm.addEventListener('submit', async (e) => {
     document.head.appendChild(script);
   }
   async function initialize(){
+    try {
+      authConfig=await postAuth({action:"config"});
+      if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
+        const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
+        supabaseClient=createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
+          auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+        });
+      }
+    } catch(error) {
+      console.warn("Supabase client initialization unavailable:",error);
+    }
     if(googleToken){
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
       try{
@@ -1416,14 +1445,30 @@ chatForm.addEventListener('submit', async (e) => {
         localStorage.removeItem("auth_token");
       }
     }
+    if(supabaseClient){
+      try{
+        const {data,error}=await supabaseClient.auth.getSession();
+        if(error)throw error;
+        const accessToken=data.session&&data.session.access_token;
+        if(accessToken){
+          const exchanged=await postAuth({action:"supabase_exchange",accessToken});
+          window.history.replaceState(null,"",window.location.pathname+window.location.search);
+          finishLogin(exchanged);
+          return;
+        }
+      }catch(error){
+        console.error("Supabase session exchange failed:",error);
+        if(providerStatus)providerStatus.textContent="Sesi Google belum dapat diverifikasi: "+(error.message||"silakan coba lagi.");
+      }
+    }
     document.body.classList.add("auth-locked");
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
     try{
-      const config=await postAuth({action:"config"});
+      const config=authConfig||await postAuth({action:"config"});
       loadTurnstile(config.turnstileSiteKey);
       if(googleButton){
-        const configured=Boolean(config.providers&&config.providers.google);
+        const configured=Boolean(config.providers&&config.providers.google&&supabaseClient);
         googleButton.disabled=!configured;
         googleButton.dataset.configured=configured?"true":"false";
         let badge=googleButton.querySelector(".nt-auth-soon");
@@ -1474,6 +1519,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
 
   if(logoutButton)logoutButton.addEventListener("click",()=>{
+    if(supabaseClient)supabaseClient.auth.signOut().catch(error=>console.warn("Supabase sign-out:",error));
     const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
     if(token){
       fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
