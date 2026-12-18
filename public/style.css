@@ -531,12 +531,7 @@ body::before {
   transform: scale(1.04);
   margin-bottom: 32px;
   background-color: #050a14;
-  background-image:
-    linear-gradient(180deg, rgba(5, 10, 20, 0.22) 0%, rgba(5, 10, 20, 0.42) 100%),
-    url("/images/de371aec-bf01-4d67-8ce5-ce560a319723.webp");
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+  /* Background hero lama dihapus; tidak ada gambar yang dipaksakan saat refresh. */
 }
 
 .hero > * {
