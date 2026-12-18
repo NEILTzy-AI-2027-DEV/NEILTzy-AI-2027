@@ -1508,3 +1508,39 @@ body::before {
 }
 /* Jangan mengubah warna kartu/panel formulir autentikasi. */
 /* === END NEILTZY-LOGIN-OUTER-BACKGROUND-NAVY === */
+
+/* === NEILTZY-AUTH-CHOOSER-STYLE === */
+.nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,8,20,.78);-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)}
+.nt-auth-backdrop.is-open{display:flex}
+.nt-auth-shell{position:relative;width:min(430px,100%);max-height:min(92vh,850px);overflow:auto;padding:25px 22px 20px;border:1px solid #dfe7ef;border-radius:19px;background:#fbfdff;color:#172334;box-shadow:0 28px 90px #0009}
+.nt-auth-close{position:absolute;right:13px;top:9px;border:0;background:transparent;color:#8391a2;font-size:26px;cursor:pointer}
+.nt-auth-brand{text-align:center;font-weight:750;font-size:15px;margin:1px 0 24px;color:#19283a}
+.nt-auth-brand span{color:#238fba}
+.nt-auth-shell h2{text-align:center;font-size:22px;line-height:1.3;font-weight:500;letter-spacing:-.035em;margin:0 0 5px}
+.nt-auth-subtitle{text-align:center;color:#9aa5b2;font-size:12px;margin:0 0 25px}
+.nt-auth-email,.nt-auth-social{width:100%;height:49px;border-radius:12px;font-size:13px;cursor:pointer}
+.nt-auth-email{border:1px solid #1b3554;background:linear-gradient(105deg,#12233d,#1e3a5b);color:#fff;box-shadow:0 8px 20px #1b355420}
+.nt-auth-or{display:flex;align-items:center;gap:13px;margin:18px 0;color:#aab4c0;font-size:10px}
+.nt-auth-or i{height:1px;flex:1;background:#dce4ec}
+.nt-auth-social{display:block;margin:0 0 11px;border:1px solid #dce4ec;background:#fff;color:#293747;box-shadow:0 3px 9px #20334c0a}
+.nt-google{font-size:17px;color:#4285f4;margin-right:9px}.nt-github{font-size:14px;color:#172334;margin-right:9px}
+.nt-auth-legal{text-align:center;color:#a0aab5;font-size:9px;line-height:1.7;margin:48px 10px 18px}
+.nt-auth-legal a,.nt-auth-create button,.nt-auth-switch button{border:0;background:none;color:#315d8c;text-decoration:none;cursor:pointer;font:inherit}
+.nt-auth-create{text-align:center;border-top:1px solid #e7edf3;padding-top:15px;color:#8793a1;font-size:11px}
+.nt-auth-backsite{display:block;margin:12px auto 0;border:0;background:none;color:#9aa6b3;font-size:10px;cursor:pointer}
+.nt-auth-back{border:0;background:none;color:#24415f;font-size:14px;padding:0 0 16px;cursor:pointer}
+.nt-auth-shell #ntAuthEmailView h2{text-align:left;margin-bottom:5px}
+.nt-auth-shell .nt-left{text-align:left;margin-bottom:19px}
+.nt-auth-shell label{display:block;color:#344255;font-size:12px;margin:0 0 13px}
+.nt-auth-shell label input{display:block;box-sizing:border-box;width:100%;height:47px;margin-top:6px;padding:0 13px;border:1px solid #d9e1e9;border-radius:5px;background:#fff;color:#172334;font:14px inherit;outline:none}
+.nt-auth-shell label input:focus{border-color:#7aa9cf;box-shadow:0 0 0 3px #6ea8d51c}
+.nt-password-rules{list-style:none;margin:3px 0 18px;padding:0;color:#209b50;font-size:12px;line-height:1.95}
+.nt-password-rules li::before{content:"• ";}.nt-password-rules li.valid{color:#209b50}.nt-password-rules li:not(.valid){color:#8b98a6}
+.nt-auth-captcha-note{font-size:10px;color:#8a96a4;margin:0 0 13px}
+.nt-auth-submit{width:100%;height:45px;border:0;border-radius:24px;background:#314ec9;color:white;font-size:12px;cursor:pointer}
+.nt-auth-submit:disabled{opacity:.6;cursor:wait}
+.nt-auth-form-status{min-height:16px;font-size:11px;color:#68778a;margin:9px 0 0}
+.nt-auth-form-status.is-error{color:#c03939}.nt-auth-form-status.is-success{color:#16844a}.nt-auth-form-status.is-info{color:#46698e}
+.nt-auth-switch{text-align:center;color:#9aa5b2;font-size:11px;margin:19px 0 0}
+@media(max-width:480px){.nt-auth-backdrop{padding:14px}.nt-auth-shell{padding:23px 18px 18px;border-radius:16px}.nt-auth-legal{margin-top:36px}}
+/* === END NEILTZY-AUTH-CHOOSER-STYLE === */
