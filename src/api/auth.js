@@ -318,6 +318,16 @@ export async function handleAuth(request, env) {
 
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
 
+    if (action === "logout") {
+      const token = String(body.token || "");
+      if (!/^[a-f0-9]{64}$/i.test(token)) {
+        return json({ success: false, error: "Token sesi tidak valid." }, 401);
+      }
+      const tokenHash = await hashToken(token);
+      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+      return json({ success: true, message: "Sesi berhasil diakhiri." });
+    }
+
     if (action === "session") {
       const token = String(body.token || "");
       if (!/^[a-f0-9]{64}$/i.test(token)) return json({ success: false, error: "Sesi tidak valid." }, 401);
