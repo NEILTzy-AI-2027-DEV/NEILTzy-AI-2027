@@ -1240,22 +1240,13 @@ chatForm.addEventListener('submit', async (e) => {
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
-  const googleError=oauthParams.get("google_error");
-  const googleToken=oauthParams.get("google_token");
   const githubError=oauthParams.get("github_error");
   const githubToken=oauthParams.get("github_token");
-  let googleSessionError="";
   let githubSessionError="";
   let supabaseSessionError="";
+  let supabaseIdentityVerified=false;
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    document.body.classList.add("auth-locked");
-    window.history.replaceState(null,"",window.location.pathname+window.location.search);
-  }
-  if(googleError && providerStatus){
-    providerStatus.textContent=googleError;
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
     document.body.classList.add("auth-locked");
@@ -1380,19 +1371,69 @@ chatForm.addEventListener('submit', async (e) => {
     if(document.body.dataset.authenticated==="true")return true;
     if(supabaseExchangePromise)return supabaseExchangePromise;
     supabaseExchangePromise=(async()=>{
+      // Tahap 1: Worker meminta Supabase Auth membuktikan identitas dari access token.
+      const verified=await postAuth({action:"supabase_verify",accessToken:session.access_token});
+      if(!verified||!verified.identity||!verified.identity.id||!verified.identity.email){
+        throw new Error("Supabase Auth tidak mengonfirmasi identitas Google.");
+      }
+      supabaseIdentityVerified=true;
+      // Tahap 2: buat sesi internal NEILTzy hanya setelah identitas terverifikasi.
       const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
-      if(!exchanged||!exchanged.token)throw new Error("Server belum menerbitkan sesi NEILTzy.");
-      // Konfirmasi sesi aplikasi (D1), bukan mengulang autentikasi Google.
-      // Menu utama hanya dibuka setelah token yang baru diterbitkan benar-benar
-      // dikenali oleh endpoint sesi aplikasi.
+      if(!exchanged||!exchanged.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
+      // Tahap 3: validasi token D1 sebelum membuka menu utama.
       const confirmed=await postAuth({action:"session",token:exchanged.token});
-      if(!confirmed||!confirmed.user)throw new Error("Sesi NEILTzy belum aktif di database.");
+      if(!confirmed||!confirmed.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
       finishLogin({...exchanged,...confirmed,token:exchanged.token});
       return true;
     })();
     try{return await supabaseExchangePromise;}
     finally{supabaseExchangePromise=null;}
+  }
+  function showSupabaseFinalizationError(message){
+    document.body.classList.add("auth-locked");
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    chooser.hidden=true;
+    emailScreen.hidden=true;
+    let notice=document.getElementById("ntSupabaseFinalizeNotice");
+    const shell=root.querySelector(".nt-auth-shell");
+    if(!notice){
+      notice=document.createElement("p");
+      notice.id="ntSupabaseFinalizeNotice";
+      notice.className="nt-auth-note";
+      notice.setAttribute("role","status");
+      notice.setAttribute("aria-live","polite");
+      shell.insertBefore(notice,chooser);
+    }
+    notice.hidden=false;
+    notice.textContent="Google terverifikasi oleh Supabase. Sesi internal NEILTzy belum selesai: "+message;
+    let retry=document.getElementById("ntSupabaseFinalizeRetry");
+    if(!retry){
+      retry=document.createElement("button");
+      retry.id="ntSupabaseFinalizeRetry";
+      retry.type="button";
+      retry.className="nt-auth-action nt-auth-submit";
+      retry.textContent="Coba selesaikan sesi";
+      retry.addEventListener("click",async()=>{
+        retry.disabled=true;
+        retry.textContent="Memeriksa sesi…";
+        try{
+          const result=await supabaseClient.auth.getSession();
+          if(result.error)throw result.error;
+          if(!result.data.session)throw new Error("Sesi Google tidak lagi tersedia. Mulai login Google kembali.");
+          await completeSupabaseLogin(result.data.session);
+        }catch(error){
+          const notice=document.getElementById("ntSupabaseFinalizeNotice");
+          if(notice)notice.textContent="Google tetap terverifikasi, tetapi sesi internal belum selesai: "+(error.message||"Kesalahan tidak diketahui.");
+        }finally{
+          retry.disabled=false;
+          retry.textContent="Coba selesaikan sesi";
+        }
+      });
+      shell.appendChild(retry);
+    }
+    retry.hidden=false;
   }
   function renderTurnstile(){
     if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
@@ -1433,7 +1474,7 @@ chatForm.addEventListener('submit', async (e) => {
       if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
         const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
         supabaseClient=createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
-          auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+          auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
         });
         // Tangkap callback Google segera setelah Supabase menyelesaikan sesi.
         // Callback dijadwalkan keluar dari auth lock sebelum meminta sesi aplikasi ke Worker.
@@ -1442,28 +1483,14 @@ chatForm.addEventListener('submit', async (e) => {
             setTimeout(()=>completeSupabaseLogin(session).catch(error=>{
               supabaseSessionError=error.message||"Kesalahan saat menyelesaikan sesi aplikasi.";
               console.error("Google sign-in completion failed:",error);
-              if(providerStatus)providerStatus.textContent="Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError;
+              if(supabaseIdentityVerified)showSupabaseFinalizationError(supabaseSessionError);
+              else if(providerStatus)providerStatus.textContent="Identitas Google belum dapat diverifikasi oleh Supabase: "+supabaseSessionError;
             }),0);
           }
         });
       }
     } catch(error) {
       console.warn("Supabase client initialization unavailable:",error);
-    }
-    if(googleToken){
-      window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      try{
-        const data=await postAuth({action:"session",token:googleToken});
-        localStorage.setItem("neiltzy_token",googleToken);
-        localStorage.removeItem("auth_token");
-        finishLogin({...data,token:googleToken});
-        return;
-      }catch(error){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
-        googleSessionError=error.message||"Verifikasi sesi Google gagal.";
-        if(providerStatus)providerStatus.textContent="Login Google belum selesai: "+googleSessionError;
-      }
     }
     if(githubToken){
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
@@ -1506,13 +1533,20 @@ chatForm.addEventListener('submit', async (e) => {
         if(isOAuthCallback&&!session){
           const params=new URLSearchParams(callbackUrl.replace(/^#/,""));
           const callbackError=params.get("error_description")||params.get("error");
-          supabaseSessionError=callbackError||"Google belum mengirim sesi autentikasi setelah menunggu 8 detik. Halaman tetap terbuka agar proses dapat diperiksa.";
+          supabaseSessionError=callbackError
+            ?"Google menolak atau membatalkan autentikasi: "+callbackError
+            :"Sesi Google belum tersedia untuk diverifikasi oleh Supabase Auth.";
         }
       }catch(error){
         supabaseSessionError=error.message||"Kesalahan saat menyelesaikan sesi aplikasi.";
         console.error("Supabase session exchange failed:",error);
-        if(providerStatus)providerStatus.textContent="Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError;
+        if(supabaseIdentityVerified)showSupabaseFinalizationError(supabaseSessionError);
+        else if(providerStatus)providerStatus.textContent="Identitas Google belum dapat diverifikasi oleh Supabase: "+supabaseSessionError;
       }
+    }
+    if(supabaseIdentityVerified){
+      showSupabaseFinalizationError(supabaseSessionError||"Sesi internal belum selesai.");
+      return;
     }
     document.body.classList.add("auth-locked");
     root.hidden=false;
@@ -1548,10 +1582,8 @@ chatForm.addEventListener('submit', async (e) => {
       }
       if(providerStatus){
         providerStatus.textContent=supabaseSessionError
-          ?"Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError
-          :googleSessionError
-            ?"Login Google belum selesai: "+googleSessionError
-            :githubSessionError
+          ?"Google belum dapat diverifikasi atau callback tidak lengkap: "+supabaseSessionError
+          :githubSessionError
               ?"Login GitHub belum selesai: "+githubSessionError
               :(config.providers&&config.providers.google&&config.providers.github
                 ?"Masuk dengan email, Google, atau GitHub."

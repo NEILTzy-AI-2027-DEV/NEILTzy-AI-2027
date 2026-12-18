@@ -329,6 +329,10 @@ export async function verifySupabaseAccessToken(env, accessToken) {
       !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return null;
   }
+  const identities = Array.isArray(identity.identities) ? identity.identities : [];
+  const googleIdentity = identity.app_metadata?.provider === "google" ||
+    identities.some(item => item && item.provider === "google");
+  if (!googleIdentity) return null;
   const metadata = identity.user_metadata || {};
   const name = String(metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0])
     .trim().slice(0, 80);
@@ -344,7 +348,6 @@ export async function handleAuth(request, env) {
     "auth:" + rateLimitIp
   );
   if (rateLimitResponse) return rateLimitResponse;
-  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") return handleGoogleOAuth(request, env);
   if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
   try {
@@ -362,6 +365,12 @@ export async function handleAuth(request, env) {
         supabaseUrl: env.SUPABASE_URL || null,
         supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
       });
+    }
+
+    if (action === "supabase_verify") {
+      const identity = await verifySupabaseAccessToken(env, body.accessToken);
+      if (!identity) return json({ success: false, error: "Identitas Google belum berhasil diverifikasi oleh Supabase Auth." }, 401);
+      return json({ success: true, identity: { id: identity.id, email: identity.email, name: identity.name } });
     }
 
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
