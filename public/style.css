@@ -1526,3 +1526,35 @@ body {
   .hero::after { animation: none !important; }
 }
 /* === NEILTZY-PRO-BLUR-BANNER-LOGIN END === */
+
+
+/* === NEILTZY-DARK-BLUR-CORRECTION START === */
+html, body { background: #070b13 !important; background-color: #070b13 !important; }
+body {
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(37,99,235,.18) 0%, transparent 56%),
+    radial-gradient(ellipse at 0% 45%, rgba(71,85,105,.16) 0%, transparent 48%),
+    radial-gradient(ellipse at 100% 70%, rgba(30,64,175,.12) 0%, transparent 50%) !important;
+  background-attachment: fixed !important;
+}
+.hero {
+  background: rgba(8,14,26,.90) !important;
+  background-image: linear-gradient(140deg, rgba(15,23,42,.94), rgba(8,15,29,.84)) !important;
+  border-color: rgba(148,163,184,.24) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(110%) !important;
+  backdrop-filter: blur(22px) saturate(110%) !important;
+}
+.guest-login-modal-backdrop {
+  background: rgba(2,6,18,.84) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(105%) !important;
+  backdrop-filter: blur(14px) saturate(105%) !important;
+}
+.guest-login-modal {
+  background: linear-gradient(145deg, #111c30, #080f1d) !important;
+  border-color: rgba(148,163,184,.28) !important;
+}
+.top-banner {
+  background: linear-gradient(90deg, #0b1424, #111c30 50%, #0b1424) !important;
+  border-bottom: 1px solid rgba(148,163,184,.20) !important;
+}
+/* === NEILTZY-DARK-BLUR-CORRECTION END === */
