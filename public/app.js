@@ -283,7 +283,7 @@ chatForm.addEventListener('submit', async (e) => {
       const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
       if (data.conversationId) conversationId = data.conversationId;
       addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
-      setStatus('Siap');
+      setStatus(data.historySaved === false ? 'Balasan siap • riwayat belum tersimpan' : 'Siap', data.historySaved === false ? 'error' : '');
     }
   } catch {
     pending.remove();
