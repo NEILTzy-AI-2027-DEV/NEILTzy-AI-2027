@@ -1383,25 +1383,25 @@ chatForm.addEventListener('submit', async (e) => {
     @keyframes ntAccountYahooMotion{0%,100%{transform:translateY(0) rotate(0deg)}22%{transform:translateY(-3px) rotate(-1.2deg)}48%{transform:translateY(1px) rotate(.6deg)}72%{transform:translateY(-1px) rotate(-.4deg)}}
     .nt-account-word{display:inline-block;color:#fff;font-size:1.04em;font-weight:900;letter-spacing:-.035em;text-transform:none;transform-origin:50% 80%;animation:ntAccountYahooMotion 2.8s ease-in-out infinite}
     @media(prefers-reduced-motion:reduce){.nt-account-word{animation:none}}
-    .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,6vh,54px);padding:28px 20px;overflow-y:auto;background:radial-gradient(ellipse at 50% 8%,rgba(8,145,178,.14),transparent 42%),radial-gradient(ellipse at 90% 88%,rgba(5,150,105,.09),transparent 38%),linear-gradient(145deg,rgba(5,11,20,.66),rgba(9,24,39,.70) 54%,rgba(6,18,28,.66));backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+    .nt-auth-backdrop{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,6vh,54px);padding:28px 20px;overflow-y:auto;background:rgba(0,0,0,.64);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
     .nt-auth-backdrop::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(148,197,230,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(148,197,230,.10) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,#000,transparent 90%)}
     .nt-auth-card{position:relative;width:min(100%,460px);box-sizing:border-box;padding:clamp(26px,5vw,42px);border:1px solid rgba(103,232,249,.38);border-radius:26px;background:linear-gradient(150deg,rgba(18,35,54,.98),rgba(7,17,30,.99));color:#e8f1ff;box-shadow:0 34px 100px rgba(0,0,0,.58),0 0 38px rgba(8,145,178,.12),inset 0 1px 0 rgba(255,255,255,.13)}
     .nt-auth-card::before{content:"";position:absolute;inset:0 18% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(103,232,249,.75),rgba(52,211,153,.65),transparent)}
-    .nt-auth-portal-head{position:relative;z-index:1;width:min(100%,460px);display:flex;align-items:center;justify-content:space-between;color:#e8f4ff;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+    .nt-auth-portal-head{position:relative;z-index:1;width:min(100%,460px);display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
     .nt-auth-portal-brand{font-weight:900;letter-spacing:-.02em;font-size:17px;text-transform:none}
     .nt-auth-portal-brand span{color:#34d399}
-    .nt-auth-portal-caption{color:#8ea7bd;font-size:10px;letter-spacing:.16em}
-    .nt-auth-back{position:relative;z-index:1;width:min(100%,460px);color:#9fb5c9;font-size:13px;text-decoration:none}
+    .nt-auth-portal-caption{color:#fff;font-size:10px;letter-spacing:.16em;opacity:.78}
+    .nt-auth-back{position:relative;z-index:1;width:min(100%,460px);color:#fff;font-size:13px;text-decoration:none}
     .nt-auth-back:hover{color:#67e8f9}
-    .nt-auth-card h2{margin:0 0 8px;font-size:25px}.nt-auth-card p{color:#9aabc2;line-height:1.55;margin:0 0 20px}
+    .nt-auth-card h2{margin:0 0 8px;font-size:25px;color:#fff}.nt-auth-card p{color:#fff;line-height:1.55;margin:0 0 20px}
     .nt-auth-card input{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:14px;border:1px solid #263b57;border-radius:11px;background:#07101e;color:#fff;font:inherit}
     .nt-auth-actions{display:flex;gap:10px;margin-top:16px}.nt-auth-actions button,.nt-auth-switch{border:0;border-radius:11px;padding:12px 16px;font:inherit;cursor:pointer}
-    .nt-auth-primary{flex:1;background:#22c55e !important;background-image:none !important;color:#051309 !important;font-weight:800;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}.nt-auth-secondary{background:#17263b;color:#dcecff}
-    .nt-auth-switch{padding:10px 0;background:transparent;color:#34d399}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
+    .nt-auth-primary{flex:1;background:#22c55e !important;background-image:none !important;color:#051309 !important;font-weight:800;border:1px solid rgba(134,239,172,.5) !important;animation:none !important;box-shadow:0 8px 22px rgba(34,197,94,.16) !important}.nt-auth-secondary{background:#17263b;color:#fff}
+    .nt-auth-switch{padding:10px 0;background:transparent;color:#fff}.nt-auth-error{min-height:20px;color:#fca5a5;font-size:13px}
     .nt-auth-user{font-size:12px;color:#93c5fd;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     /* Mobile-only authentication polish. Desktop workspace and login remain unchanged. */
     @media (max-width:640px){
-      .nt-auth-backdrop{padding:24px 16px;gap:26px;align-items:center;background:radial-gradient(ellipse at 50% 8%,rgba(8,145,178,.12),transparent 42%),linear-gradient(145deg,rgba(5,11,20,.62),rgba(9,24,39,.68) 54%,rgba(6,18,28,.62));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+      .nt-auth-backdrop{padding:24px 16px;gap:26px;align-items:center;background:rgba(0,0,0,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
       .nt-auth-card{width:100%;max-width:420px;box-sizing:border-box;padding:29px 23px 25px;border-radius:24px;border:1px solid rgba(103,232,249,.34);background:linear-gradient(155deg,#12243a 0%,#0a1728 68%,#081321 100%);box-shadow:0 24px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.09)}
       .nt-auth-portal-head,.nt-auth-back{width:100%;max-width:420px}
       .nt-auth-portal-caption{font-size:9px}
