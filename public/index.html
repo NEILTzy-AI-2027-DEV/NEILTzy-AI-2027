@@ -1,116 +1,40 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEILTzy AI 2027 — AI Workspace</title>
-  <link rel="stylesheet" href="/style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081426">
+  <title>Masuk — NEILTzy AI</title>
+  <link rel="stylesheet" href="/auth.css">
 </head>
 <body>
-  <div class="top-banner">
-    <span>NEILTzy <span class="neltzy-ai-accent">AI</span> 2027 • Multi-Engine Workspace</span>
-    <a href="#workspace" class="banner-cta">Mulai Chat →</a>
-  </div>
+  <main class="auth-shell">
+    <section class="auth-card" aria-label="Akses NEILTzy AI">
+      <div class="brand-mark" aria-hidden="true">N</div>
+      <p class="eyebrow">NEILTzy AI 2027</p>
+      <h1 id="panelTitle">Selamat datang</h1>
+      <p class="subtitle" id="panelSubtitle">Pilih metode masuk untuk melanjutkan ke workspace Anda.</p>
 
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-mark">✦</span>
-        <span>NEILTzy <span class="neltzy-ai-accent">AI</span></span>
-        <span class="brand-tag">2027</span>
-      </div>
-      <div class="topbar-actions">
-        <button id="authOpenBtn" class="ghost-btn" type="button">Masuk / Daftar</button>
-        <button id="resetTopBtn" class="ghost-btn" type="button">Sesi Baru</button>
-        <a href="#workspace" class="primary-pill">Workspace</a>
-      </div>
-    </div>
-  </header>
-
-  <main class="container page">
-    <section class="hero">
-      <h1>NEILTzy AI 2027 Workspace</h1>
-      <p class="hero-sub">
-        Ruang chat, perancang prompt, dan pengujian logika AI dengan antarmuka tajam dan terstruktur.
-      </p>
-      <div class="pills">
-        <span class="pill">⚡ Multi-Engine Routing</span>
-        <span class="pill">✦ Mode Terfokus</span>
-        <span class="pill">🛡️ Validasi Respon</span>
-      </div>
-    </section>
-
-    <section id="workspace" class="workspace-card" aria-label="Ruang Kerja AI">
-      <div class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="chat" type="button">Chat Utama</button>
-        <button class="mode-tab" data-mode="prompt" type="button">Prompt Generator</button>
-        <button class="mode-tab" data-mode="debug" type="button">Uji &amp; Debug</button>
+      <div id="choicePanel" class="choice-panel">
+        <button class="auth-option email" id="emailChoice" type="button"><span class="option-icon">✉</span><span><strong>Sign in with Email</strong><small>Gunakan akun email Anda</small></span><span class="chevron">›</span></button>
+        <button class="auth-option" id="googleChoice" type="button"><span class="option-icon google">G</span><span><strong>Sign in with Google</strong><small>Lanjutkan dengan Google</small></span><span class="chevron">›</span></button>
+        <button class="auth-option" id="githubChoice" type="button"><span class="option-icon github">⌘</span><span><strong>Sign in with GitHub</strong><small>Lanjutkan dengan GitHub</small></span><span class="chevron">›</span></button>
       </div>
 
-      <form id="chatForm" class="composer">
-        <textarea
-          id="promptInput"
-          rows="3"
-          placeholder="Tulis pesan, ide prompt, atau skenario uji di sini... (Enter untuk kirim, Shift+Enter baris baru)"
-          required
-        ></textarea>
-
-        <div class="multimodal-tools" aria-label="Lampiran gambar dan suara">
-          <button id="attachImageBtn" class="ghost-btn" type="button">＋ Gambar</button>
-          <input id="imageFileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-          <button id="attachAudioBtn" class="ghost-btn" type="button">＋ Suara</button>
-          <input id="audioFileInput" type="file" accept="audio/*" hidden />
-          <span id="multimodalFileLabel" class="multimodal-file-label">Gambar maks. 4 MB • Audio maks. 6 MB</span>
-        </div>
-
-        <div class="composer-toolbar">
-          <div class="toolbar-left">
-            <select id="providerSelect" aria-label="Pilih Engine AI">
-              <option value="auto">Auto • Smart Fallback</option>
-              <option value="gemini">Gemini Engine</option>
-              <option value="openai">OpenAI Engine</option>
-              <option value="cloudflare">Cloudflare AI</option>
-            </select>
-            <span id="statusBadge" class="status-pill">Siap</span>
-          </div>
-
-          <button id="sendBtn" class="submit-btn" type="submit">Kirim →</button>
-        </div>
+      <form id="emailPanel" class="email-panel" hidden>
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" placeholder="nama@email.com" autocomplete="email">
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" placeholder="Masukkan password" autocomplete="current-password">
+        <button class="continue-button" type="submit">Lanjutkan</button>
+        <p class="form-note" id="emailNotice" role="status">Form autentikasi ditampilkan. Pengiriman login belum diaktifkan pada halaman ini.</p>
+        <button class="back-button" id="backChoice" type="button">← Kembali ke pilihan masuk</button>
       </form>
-
-      <div class="thread-panel">
-        <div class="thread-header">
-          <span id="activeModeLabel">Percakapan Aktif • Chat Utama</span>
-          <button id="clearThreadBtn" class="link-btn" type="button">Bersihkan</button>
-        </div>
-
-        <div id="messages" class="messages" aria-live="polite">
-          <div class="msg ai">
-            <div class="msg-meta">NEILTzy AI 2027 • Sistem Aktif</div>
-            <div class="msg-body">Halo! Pilih mode di atas lalu ketik perintahmu untuk mulai berinteraksi.</div>
-          </div>
-        </div>
-      </div>
+      <p class="notice" id="providerNotice" role="status" hidden></p>
+      <div class="card-footer"><span class="secure-dot"></span> Akses aman ke NEILTzy AI</div>
     </section>
-
-    <section class="info-grid">
-      <article class="info-card">
-        <span class="info-eyebrow">✦ Mode Adaptif</span>
-        <h2>Satu Workspace, Tiga Fokus Kerja</h2>
-        <p>
-          Beralih cepat antara obrolan harian, penyusunan prompt terstruktur, dan pemeriksaan logika tanpa kehilangan konteks sesi.
-        </p>
-      </article>
-      <article class="info-card">
-        <span class="info-eyebrow">⚡ Kendali Engine</span>
-        <h2>Pilih Jalur Model Sesuai Kebutuhan</h2>
-        <p>
-          Gunakan mode otomatis dengan <em>fallback</em> atau tentukan <em>engine</em> tertentu langsung dari <em>toolbar</em>.
-        </p>
-      </article>
-    </section>
+    <p class="page-foot">© 2027 NEILTzy AI</p>
   </main>
-
-  <script src="/app.js"></script>
+  <script src="/auth-gateway.js" defer></script>
 </body>
 </html>
