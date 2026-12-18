@@ -1174,3 +1174,78 @@ chatForm.addEventListener('submit', async (e) => {
     delete window.__NEILTZY_TOP_HERO_IMG_URL__;
   } catch (_) {}
 })();
+
+/* === NEILTZY-AUTH-CHOOSER-FLOW === */
+(function initNeiltzyAuthChooser(){
+ const modal=document.getElementById("neiltzyAuthModal");
+ if(!modal) return;
+ const chooser=document.getElementById("ntAuthChooser");
+ const emailView=document.getElementById("ntAuthEmailView");
+ const open=document.getElementById("neiltzyOpenAuth");
+ const form=document.getElementById("ntRegisterForm");
+ const password=document.getElementById("ntPassword");
+ const status=document.getElementById("ntAuthFormStatus");
+ function show(view){
+   chooser.hidden=view!=="chooser";
+   emailView.hidden=view!=="email";
+   modal.classList.add("is-open");
+   modal.setAttribute("aria-hidden","false");
+ }
+ function close(){
+   modal.classList.remove("is-open");
+   modal.setAttribute("aria-hidden","true");
+ }
+ if(open) open.addEventListener("click",()=>show("chooser"));
+ modal.querySelectorAll("[data-auth-close]").forEach(el=>el.addEventListener("click",close));
+ modal.addEventListener("click",e=>{if(e.target===modal) close();});
+ document.getElementById("ntChooseEmail").addEventListener("click",()=>show("email"));
+ document.getElementById("ntCreateAccount").addEventListener("click",()=>show("email"));
+ document.getElementById("ntAuthBack").addEventListener("click",()=>show("chooser"));
+ document.getElementById("ntShowLogin").addEventListener("click",()=>{
+   status.textContent="Login email akan ditambahkan setelah alur pendaftaran ini terhubung sepenuhnya.";
+   status.className="nt-auth-form-status is-info";
+ });
+ modal.querySelectorAll("[data-auth-provider]").forEach(btn=>btn.addEventListener("click",()=>{
+   status.textContent=btn.dataset.authProvider+" belum diaktifkan pada backend NEILTzy.";
+   status.className="nt-auth-form-status is-info";
+   show("email");
+ }));
+ const rules={
+   length:p=>p.length>=12, lower:p=>/[a-z]/.test(p), upper:p=>/[A-Z]/.test(p),
+   number:p=>/[0-9]/.test(p), special:p=>/[^A-Za-z0-9\s]/.test(p), space:p=>!/\s/.test(p)
+ };
+ function validate(){
+   const p=password.value;
+   Object.entries(rules).forEach(([key,fn])=>{
+     const li=form.querySelector('[data-rule="'+key+'"]');
+     if(li) li.classList.toggle("valid",fn(p));
+   });
+   return Object.values(rules).every(fn=>fn(p));
+ }
+ password.addEventListener("input",validate);
+ form.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const name=document.getElementById("ntFullName").value.trim();
+   const email=document.getElementById("ntEmail").value.trim();
+   const pass=password.value;
+   if(!name||!email||!validate()){
+     status.textContent="Lengkapi nama, email, dan semua syarat kata sandi.";
+     status.className="nt-auth-form-status is-error"; return;
+   }
+   status.textContent="Menghubungkan ke layanan akun...";
+   status.className="nt-auth-form-status";
+   const submit=form.querySelector('button[type="submit"]'); submit.disabled=true;
+   try{
+     const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"register",name,email,password:pass})});
+     const data=await response.json();
+     if(!response.ok||!data.success) throw new Error(data.error||"Pendaftaran gagal.");
+     status.textContent="Akun berhasil dibuat. Silakan masuk menggunakan email dan kata sandi.";
+     status.className="nt-auth-form-status is-success";
+     form.reset(); validate();
+   }catch(err){
+     status.textContent=err.message||"Tidak dapat menghubungi layanan akun.";
+     status.className="nt-auth-form-status is-error";
+   }finally{submit.disabled=false;}
+ });
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});
+})();
