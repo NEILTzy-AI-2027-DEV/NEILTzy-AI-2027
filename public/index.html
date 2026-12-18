@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
-  <link rel="stylesheet" href="/style.css?v=20261218-auth-chooser3" />
+  <link rel="stylesheet" href="/style.css?v=20261218-auth-rebuild1" />
+  <link rel="stylesheet" href="/auth.css?v=20261218-auth-rebuild1" />
 </head>
 <body>
   <div class="top-banner">
@@ -105,23 +106,36 @@
 
 
   <section id="neiltzyAuthModal" class="nt-auth-backdrop" aria-hidden="true">
-    <div class="nt-auth-shell" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-      <button class="nt-auth-close" type="button" aria-label="Tutup" data-auth-close>×</button>
-      <div class="nt-auth-brand">NEILTzy <span>AI</span></div>
-      <div id="ntAuthChooser">
-        <h2 id="ntAuthTitle">Welcome to NEILTzy AI!</h2>
-        <p class="nt-auth-subtitle">Get’s started · it’s Free</p>
-        <button class="nt-auth-email" type="button" id="ntChooseEmail">✉ <span>Sign in with email</span></button>
-        <div class="nt-auth-or"><i></i>OR<i></i></div>
-        <button class="nt-auth-social" type="button" data-auth-provider="Google"><b class="nt-google">G</b> Sign in with Google</button>
-        <button class="nt-auth-social" type="button" data-auth-provider="GitHub"><b class="nt-github">●</b> Sign in with GitHub</button>
-        <p id="ntProviderStatus" class="nt-auth-form-status" role="status"></p>
-        <p class="nt-auth-legal">By signing up, you indicate that you have read, understood and agree to NEILTzy AI <a href="#" data-auth-legal>Terms of Service</a> and <a href="#" data-auth-legal>Privacy Policy</a></p>
-        <div class="nt-auth-create">Don't have an Account? <button type="button" id="ntCreateAccount">Create</button></div>
-        <button class="nt-auth-backsite" type="button" data-auth-close>Back to website</button>
-      </div>
+  <div class="nt-auth-shell" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
+    <button class="nt-auth-close" type="button" aria-label="Tutup" data-auth-close>×</button>
+    <div class="nt-auth-brand">NEILTzy <span>AI</span></div>
+    <div id="ntAuthChooser" class="nt-auth-screen">
+      <h2 id="ntAuthTitle">Welcome to NEILTzy AI!</h2>
+      <p class="nt-auth-subtitle">Get started · it’s Free</p>
+      <button class="nt-auth-action primary" type="button" id="ntChooseEmail">✉ <span>Sign in with email</span></button>
+      <div class="nt-auth-divider">OR</div>
+      <button class="nt-auth-action" type="button" data-auth-provider="Google"><span class="nt-auth-provider-icon" style="color:#4285f4">G</span> Sign in with Google</button>
+      <button class="nt-auth-action" type="button" data-auth-provider="GitHub"><span class="nt-auth-provider-icon">●</span> Sign in with GitHub</button>
+      <p id="ntProviderStatus" class="nt-auth-form-status" role="status"></p>
+      <p class="nt-auth-legal">By signing up, you agree to NEILTzy AI <a href="#" data-auth-legal>Terms of Service</a> and <a href="#" data-auth-legal>Privacy Policy</a>.</p>
+      <button class="nt-auth-backsite" type="button" data-auth-close>Back to website</button>
     </div>
-  </section>
-\n  <script src="/app.js?v=20261218-auth-chooser3"></script>
+    <div id="ntAuthEmailScreen" class="nt-auth-screen" hidden>
+      <button class="nt-auth-back" type="button" id="ntAuthBack">← Back</button>
+      <h2 id="ntEmailTitle">Create your account</h2>
+      <p class="nt-auth-subtitle" id="ntEmailSubtitle">Enter your details to get started.</p>
+      <form id="ntEmailForm" class="nt-auth-form">
+        <label class="nt-auth-field" id="ntNameField">Full name<input id="ntAuthName" name="name" autocomplete="name" placeholder="Your name" required /></label>
+        <label class="nt-auth-field">Email address<input id="ntAuthEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required /></label>
+        <label class="nt-auth-field">Password<input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required /></label>
+        <p class="nt-auth-password-rules">Password requirements: at least 8 characters, including a letter and a number.</p>
+        <button class="nt-auth-action primary" type="submit" id="ntEmailSubmit">Create account</button>
+      </form>
+      <p class="nt-auth-switch" id="ntAuthSwitchText">Already have an account? <button type="button" id="ntAuthSwitch">Sign in</button></p>
+      <p id="ntEmailStatus" class="nt-auth-form-status" role="status"></p>
+    </div>
+  </div>
+</section>
+\n  <script src="/app.js?v=20261218-auth-rebuild1"></script>
 </body>
 </html>
