@@ -9,38 +9,7 @@ function json(data, status = 200) {
   return Response.json(data, { status });
 }
 
-async function authenticate(request, env) {
-  const authorization = request.headers.get("Authorization") || "";
-
-  if (!authorization.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authorization.slice(7);
-
-  if (!/^[a-f0-9]{64}$/i.test(token)) {
-    return null;
-  }
-
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(token)
-  );
-
-  const tokenHash = Array.from(new Uint8Array(digest))
-    .map(byte => byte.toString(16).padStart(2, "0"))
-    .join("");
-
-  const session = await env.DB.prepare(`
-    SELECT user_id
-    FROM sessions
-    WHERE token_hash = ? AND expires_at > ?
-  `).bind(tokenHash, new Date().toISOString()).first();
-
-  return session?.user_id || null;
-}
-
-export async function handleMemory(request, env) {
+export async function handleMemory(request, env, userId) {
   if (!env.DB) {
     return json({ success: false, error: "Database belum tersedia." }, 503);
   }
@@ -50,11 +19,7 @@ export async function handleMemory(request, env) {
   }
 
   try {
-    const userId = await authenticate(request, env);
-
-    if (!userId) {
-      return json({ success: false, error: "Unauthorized" }, 401);
-    }
+    if (!userId) return json({ success: false, error: "Unauthorized" }, 401);
 
     if (request.method === "GET") {
       const memories = await getMemories(env, userId);
