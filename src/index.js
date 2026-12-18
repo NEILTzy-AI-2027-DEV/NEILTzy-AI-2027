@@ -56,6 +56,7 @@ async function checkRequestCommunityGuard(request) {
 import { handleCors, addCorsHeaders } from "./middleware/cors.js";
 import { requireUser } from "./middleware/auth-guard.js";
 import { securityHeaders } from "./middleware/security.js";
+import { enforceRateLimit } from "./middleware/rate-limit.js";
 
 import { handleAuth } from "./api/auth.js";
 import { handleChat } from "./api/chat.js";
@@ -109,9 +110,16 @@ const app = {
       ) {
         const auth = await requireUser(request, env);
 
-        response = auth.authorized
-          ? await handleMemory(request, env, auth.userId)
-          : auth.response;
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(
+            env,
+            "ACCOUNT_API_RATE_LIMITER",
+            "user:" + auth.userId
+          );
+          response = limited || await handleMemory(request, env, auth.userId);
+        }
 
       } else if (
         path === "/api/conversations" ||
@@ -119,9 +127,16 @@ const app = {
       ) {
         const auth = await requireUser(request, env);
 
-        response = auth.authorized
-          ? await handleConversations(request, env, auth.userId)
-          : auth.response;
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(
+            env,
+            "ACCOUNT_API_RATE_LIMITER",
+            "user:" + auth.userId
+          );
+          response = limited || await handleConversations(request, env, auth.userId);
+        }
 
       } else if (
         path === "/api/messages" ||
@@ -129,9 +144,16 @@ const app = {
       ) {
         const auth = await requireUser(request, env);
 
-        response = auth.authorized
-          ? await handleMessages(request, env, auth.userId)
-          : auth.response;
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(
+            env,
+            "ACCOUNT_API_RATE_LIMITER",
+            "user:" + auth.userId
+          );
+          response = limited || await handleMessages(request, env, auth.userId);
+        }
 
       } else {
         response = Response.json(
