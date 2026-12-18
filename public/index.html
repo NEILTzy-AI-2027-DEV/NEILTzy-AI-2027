@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
-  <link rel="stylesheet" href="/style.css?v=20261218-auth-rebuild1" />
-  <link rel="stylesheet" href="/auth.css?v=20261218-auth-rebuild1" />
+  <link rel="stylesheet" href="/style.css?v=20261218-login-gateway1" />
+  <link rel="stylesheet" href="/auth.css?v=20261218-login-gateway1" />
 </head>
-<body>
+<body class="auth-locked">
   <div class="top-banner">
     <span>NEILTzy <span class="neltzy-ai-accent">AI</span> 2027 • Multi-Engine Workspace</span>
     <a href="#workspace" class="banner-cta">Mulai Chat →</a>
@@ -105,38 +105,58 @@
   </main>
 
 
-  <section id="neiltzyAuthModal" class="nt-auth-backdrop" aria-hidden="true">
-  <div class="nt-auth-shell" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
-    <button class="nt-auth-close" type="button" aria-label="Tutup" data-auth-close>×</button>
-    <div class="nt-auth-brand">NEILTzy <span>AI</span></div>
-    <div id="ntAuthChooser" class="nt-auth-screen">
-      <h2 id="ntAuthTitle">Welcome to NEILTzy AI!</h2>
-      <p class="nt-auth-subtitle">Get started · it’s Free</p>
-      <button class="nt-auth-action primary" type="button" id="ntChooseEmail">✉ <span>Sign in with email</span></button>
-      <div class="nt-auth-divider">OR</div>
-      <button class="nt-auth-action" type="button" data-auth-provider="Google"><span class="nt-auth-provider-icon" style="color:#4285f4">G</span> Sign in with Google</button>
-      <button class="nt-auth-action" type="button" data-auth-provider="GitHub"><span class="nt-auth-provider-icon">●</span> Sign in with GitHub</button>
-      <p id="ntProviderStatus" class="nt-auth-form-status" role="status"></p>
-      <p class="nt-auth-legal">By signing up, you agree to NEILTzy AI <a href="#" data-auth-legal>Terms of Service</a> and <a href="#" data-auth-legal>Privacy Policy</a>.</p>
-      <button class="nt-auth-backsite" type="button" data-auth-close>Back to website</button>
+  <section id="neiltzyAuthModal" class="nt-auth-backdrop" aria-hidden="false">
+    <div class="nt-auth-shell" role="main" aria-labelledby="ntAuthTitle">
+      <div class="nt-auth-brand">NEILTzy <span>AI</span></div>
+      <div id="ntAuthChooser" class="nt-auth-screen">
+        <h1 id="ntAuthTitle">Welcome to NEILTzy AI</h1>
+        <p class="nt-auth-subtitle">Sign in to continue to your workspace</p>
+        <div class="nt-auth-options">
+          <button class="nt-auth-action nt-auth-email" type="button" id="ntChooseEmail">
+            <span class="nt-auth-icon" aria-hidden="true">✉</span>
+            <span>Sign in with Email</span>
+            <span class="nt-auth-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="nt-auth-action" type="button" disabled aria-describedby="ntOAuthNotice">
+            <span class="nt-auth-provider-google" aria-hidden="true">G</span>
+            <span>Sign in with Google</span>
+            <span class="nt-auth-soon">Not configured</span>
+          </button>
+          <button class="nt-auth-action" type="button" disabled aria-describedby="ntOAuthNotice">
+            <span class="nt-auth-provider-github" aria-hidden="true">●</span>
+            <span>Sign in with GitHub</span>
+            <span class="nt-auth-soon">Not configured</span>
+          </button>
+        </div>
+        <p id="ntOAuthNotice" class="nt-auth-note">Google dan GitHub OAuth belum dikonfigurasi pada Worker. Tombol akan diaktifkan setelah kredensial dan callback OAuth disiapkan.</p>
+        <p class="nt-auth-legal">Dengan melanjutkan, kamu menyetujui ketentuan layanan dan kebijakan privasi NEILTzy AI.</p>
+      </div>
+      <div id="ntAuthEmailScreen" class="nt-auth-screen" hidden>
+        <button class="nt-auth-back" type="button" id="ntAuthBack">← Kembali ke pilihan login</button>
+        <h1 id="ntEmailTitle">Create Account</h1>
+        <p class="nt-auth-subtitle" id="ntEmailSubtitle">Buat akun NEILTzy AI untuk melanjutkan.</p>
+        <form id="ntEmailForm" class="nt-auth-form" novalidate>
+          <label class="nt-auth-field" id="ntNameField">Name
+            <input id="ntAuthName" name="name" autocomplete="name" maxlength="80" placeholder="Nama lengkap" required />
+          </label>
+          <label class="nt-auth-field">Email
+            <input id="ntAuthEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required />
+          </label>
+          <label class="nt-auth-field">Password
+            <input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Minimal 12 karakter" required />
+          </label>
+          <p class="nt-auth-password-rules">Persyaratan password: minimal 12 karakter, mengandung setidaknya satu huruf dan satu angka.</p>
+          <div id="ntCaptchaContainer" class="nt-auth-captcha" hidden>
+            <div id="ntTurnstileWidget"></div>
+          </div>
+          <button class="nt-auth-action nt-auth-submit" type="submit" id="ntEmailSubmit">Create Account</button>
+        </form>
+        <p class="nt-auth-switch" id="ntAuthSwitchText">Sudah memiliki akun? <button type="button" id="ntAuthSwitch">Sign In</button></p>
+        <p id="ntEmailStatus" class="nt-auth-form-status" role="status" aria-live="polite"></p>
+      </div>
     </div>
-    <div id="ntAuthEmailScreen" class="nt-auth-screen" hidden>
-      <button class="nt-auth-back" type="button" id="ntAuthBack">← Back</button>
-      <h2 id="ntEmailTitle">Create your account</h2>
-      <p class="nt-auth-subtitle" id="ntEmailSubtitle">Enter your details to get started.</p>
-      <form id="ntEmailForm" class="nt-auth-form">
-        <label class="nt-auth-field" id="ntNameField">Full name<input id="ntAuthName" name="name" autocomplete="name" placeholder="Your name" required /></label>
-        <label class="nt-auth-field">Email address<input id="ntAuthEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required /></label>
-        <label class="nt-auth-field">Password<input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required /></label>
-        <p class="nt-auth-password-rules">Password requirements: at least 8 characters, including a letter and a number.</p>
-        <button class="nt-auth-action primary" type="submit" id="ntEmailSubmit">Create account</button>
-      </form>
-      <p class="nt-auth-switch" id="ntAuthSwitchText">Already have an account? <button type="button" id="ntAuthSwitch">Sign in</button></p>
-      <p id="ntEmailStatus" class="nt-auth-form-status" role="status"></p>
-    </div>
-  </div>
-</section>
+  </section>
 
-  <script src="/app.js?v=20261218-auth-rebuild1"></script>
+  <script src="/app.js?v=20261218-login-gateway1"></script>
 </body>
 </html>

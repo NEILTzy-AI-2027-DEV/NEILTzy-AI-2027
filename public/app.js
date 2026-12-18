@@ -1175,34 +1175,139 @@ chatForm.addEventListener('submit', async (e) => {
   } catch (_) {}
 })();
 
-/* === NEILTZY-AUTH-REBUILT-FLOW === */
-(function initNeiltzyAuth(){
- const modal=document.getElementById("neiltzyAuthModal");if(!modal)return;
- const chooser=document.getElementById("ntAuthChooser"),emailScreen=document.getElementById("ntAuthEmailScreen");
- const status=document.getElementById("ntProviderStatus"),emailStatus=document.getElementById("ntEmailStatus");
- const nameField=document.getElementById("ntNameField"),title=document.getElementById("ntEmailTitle"),subtitle=document.getElementById("ntEmailSubtitle");
- const submit=document.getElementById("ntEmailSubmit"),switchText=document.getElementById("ntAuthSwitchText"),form=document.getElementById("ntEmailForm");
- let mode="signup";
- function showChooser(){chooser.hidden=false;emailScreen.hidden=true;if(status)status.textContent="";}
- function show(){modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");showChooser();}
- function close(){modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");}
- function showEmail(nextMode){
-  mode=nextMode;chooser.hidden=true;emailScreen.hidden=false;
-  title.textContent=mode==="signup"?"Create your account":"Welcome back";
-  subtitle.textContent=mode==="signup"?"Enter your details to get started.":"Sign in with your email and password.";
-  nameField.hidden=mode!=="signup";document.getElementById("ntAuthName").required=mode==="signup";
-  document.getElementById("ntAuthPassword").autocomplete=mode==="signup"?"new-password":"current-password";
-  submit.textContent=mode==="signup"?"Create account":"Sign in";
-  switchText.innerHTML=mode==="signup"?'Already have an account? <button type="button" id="ntAuthSwitch">Sign in</button>':'New to NEILTzy AI? <button type="button" id="ntAuthSwitch">Create account</button>';
-  document.getElementById("ntAuthSwitch").addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
-  if(emailStatus)emailStatus.textContent="";
- }
- const open=document.getElementById("neiltzyOpenAuth");if(open)open.addEventListener("click",show);
- modal.querySelectorAll("[data-auth-close]").forEach(el=>el.addEventListener("click",close));
- modal.addEventListener("click",e=>{if(e.target===modal)close();});
- document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
- document.getElementById("ntAuthBack").addEventListener("click",showChooser);
- modal.querySelectorAll("[data-auth-provider]").forEach(btn=>btn.addEventListener("click",()=>{status.textContent=btn.dataset.authProvider+" OAuth belum dikonfigurasi. Tombol tidak akan berpura-pura berhasil.";}));
- form.addEventListener("submit",e=>{e.preventDefault();const password=document.getElementById("ntAuthPassword").value;const name=document.getElementById("ntAuthName").value.trim();if(mode==="signup"&&(!name||password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))){emailStatus.textContent="Lengkapi nama dan gunakan password minimal 8 karakter yang mengandung huruf dan angka.";return;}emailStatus.textContent="Formulir siap, tetapi layanan autentikasi email belum tersedia di backend. Akun belum dibuat.";});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});
+/* === NEILTZY-AUTH-GATEWAY === */
+(function initNeiltzyAuthGateway(){
+  const root=document.getElementById("neiltzyAuthModal");
+  if(!root)return;
+  const chooser=document.getElementById("ntAuthChooser");
+  const emailScreen=document.getElementById("ntAuthEmailScreen");
+  const form=document.getElementById("ntEmailForm");
+  const nameField=document.getElementById("ntNameField");
+  const nameInput=document.getElementById("ntAuthName");
+  const emailInput=document.getElementById("ntAuthEmail");
+  const passwordInput=document.getElementById("ntAuthPassword");
+  const submit=document.getElementById("ntEmailSubmit");
+  const switchText=document.getElementById("ntAuthSwitchText");
+  const status=document.getElementById("ntEmailStatus");
+  const providerStatus=document.getElementById("ntOAuthNotice");
+  const captchaContainer=document.getElementById("ntCaptchaContainer");
+  let mode="signup";
+  let turnstileSiteKey=null;
+  let turnstileWidgetId=null;
+
+  function showStatus(message,success=false){
+    status.textContent=message||"";
+    status.classList.toggle("success",Boolean(success));
+  }
+  function setBusy(busy){
+    submit.disabled=busy;
+    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Create Account":"Sign In");
+  }
+  function showChooser(){
+    chooser.hidden=false;
+    emailScreen.hidden=true;
+    showStatus("");
+  }
+  function showEmail(nextMode){
+    mode=nextMode;
+    chooser.hidden=true;
+    emailScreen.hidden=false;
+    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create Account":"Sign In";
+    document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
+    nameField.hidden=mode!=="signup";
+    nameInput.required=mode==="signup";
+    passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
+    passwordInput.minLength=mode==="signup"?12:1;
+    submit.textContent=mode==="signup"?"Create Account":"Sign In";
+    switchText.innerHTML=mode==="signup"?'Sudah memiliki akun? <button type="button" id="ntAuthSwitch">Sign In</button>':'Belum memiliki akun? <button type="button" id="ntAuthSwitch">Create Account</button>';
+    captchaContainer.hidden=!(mode==="signup"&&turnstileSiteKey);
+    showStatus("");
+    const switchButton=document.getElementById("ntAuthSwitch");
+    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+    if(mode==="signup"&&turnstileSiteKey)renderTurnstile();
+  }
+  function finishLogin(data){
+    if(data.token)localStorage.setItem("neiltzy_token",data.token);
+    if(data.user)window.__NEILTZY_USER__=data.user;
+    document.body.dataset.authenticated="true";
+    document.body.classList.remove("auth-locked");
+    root.hidden=true;
+    root.setAttribute("aria-hidden","true");
+    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||null}));
+  }
+  async function postAuth(payload){
+    const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
+    if(!response.ok||!data.success)throw new Error(data.error||"Autentikasi gagal.");
+    return data;
+  }
+  function renderTurnstile(){
+    if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
+    const target=document.getElementById("ntTurnstileWidget");
+    if(!target)return;
+    try{turnstileWidgetId=window.turnstile.render(target,{sitekey:turnstileSiteKey,theme:"light"});}catch(_){}
+  }
+  function loadTurnstile(siteKey){
+    turnstileSiteKey=siteKey||null;
+    if(!turnstileSiteKey)return;
+    captchaContainer.hidden=mode!=="signup";
+    if(window.turnstile){renderTurnstile();return;}
+    if(document.querySelector('script[data-neiltzy-turnstile]'))return;
+    const script=document.createElement("script");
+    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async=true;script.defer=true;script.dataset.neiltzyTurnstile="true";
+    script.onload=renderTurnstile;
+    document.head.appendChild(script);
+  }
+  async function initialize(){
+    const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(existing){
+      try{
+        const data=await postAuth({action:"session",token:existing});
+        localStorage.setItem("neiltzy_token",existing);
+        finishLogin({...data,token:existing});
+        return;
+      }catch(_){
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+      }
+    }
+    document.body.classList.add("auth-locked");
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    try{
+      const config=await postAuth({action:"config"});
+      loadTurnstile(config.turnstileSiteKey);
+    }catch(_){}
+  }
+
+  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const email=emailInput.value.trim();
+    const password=passwordInput.value;
+    const name=nameInput.value.trim();
+    if(!email||!password){showStatus("Masukkan email dan password.");return;}
+    if(mode==="signup"&&(!name||password.length<12||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))){
+      showStatus("Isi nama dan gunakan password minimal 12 karakter dengan huruf serta angka.");return;
+    }
+    let captchaToken="";
+    if(mode==="signup"&&turnstileSiteKey){
+      captchaToken=window.turnstile&&turnstileWidgetId!==null?window.turnstile.getResponse(turnstileWidgetId):"";
+      if(!captchaToken){showStatus("Selesaikan verifikasi CAPTCHA terlebih dahulu.");return;}
+    }
+    setBusy(true);showStatus("");
+    try{
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,turnstileToken:captchaToken});
+      finishLogin(data);
+    }catch(error){
+      showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
+      if(window.turnstile&&turnstileWidgetId!==null){window.turnstile.reset(turnstileWidgetId);}
+    }finally{setBusy(false);}
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&emailScreen&&!emailScreen.hidden)showChooser();
+  });
+  initialize();
 })();
