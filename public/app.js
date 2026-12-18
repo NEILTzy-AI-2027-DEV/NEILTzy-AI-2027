@@ -1190,6 +1190,7 @@ chatForm.addEventListener('submit', async (e) => {
   const switchText=document.getElementById("ntAuthSwitchText");
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
+  const logoutButton=document.getElementById("neiltzyOpenAuth");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
   let turnstileSiteKey=null;
@@ -1230,6 +1231,7 @@ chatForm.addEventListener('submit', async (e) => {
     if(data.token)localStorage.setItem("neiltzy_token",data.token);
     if(data.user)window.__NEILTZY_USER__=data.user;
     document.body.dataset.authenticated="true";
+    if(logoutButton)logoutButton.textContent="Keluar";
     document.body.classList.remove("auth-locked");
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
@@ -1281,6 +1283,12 @@ chatForm.addEventListener('submit', async (e) => {
     }catch(_){}
   }
 
+  if(logoutButton)logoutButton.addEventListener("click",()=>{
+    localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+    delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+    document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
+    logoutButton.textContent="Masuk / Daftar";showChooser();
+  });
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   form.addEventListener("submit",async event=>{
