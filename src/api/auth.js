@@ -23,8 +23,12 @@ function oauthRedirect(origin, key, value) {
 async function handleGithubOAuth(request, env) {
   const url = new URL(request.url);
   const callbackUrl = env.GITHUB_REDIRECT_URI || `${url.origin}/api/auth/github/callback`;
-  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
-    return oauthRedirect(url.origin, "github_error", "GitHub login belum dikonfigurasi di Cloudflare.");
+  const missingGithubConfig = [
+    !env.GITHUB_CLIENT_ID ? "GITHUB_CLIENT_ID" : null,
+    !env.GITHUB_CLIENT_SECRET ? "GITHUB_CLIENT_SECRET" : null
+  ].filter(Boolean);
+  if (missingGithubConfig.length) {
+    return oauthRedirect(url.origin, "github_error", `Konfigurasi OAuth belum terbaca oleh Worker Production: ${missingGithubConfig.join(", ")}.`);
   }
   if (url.pathname === "/api/auth/github" && request.method === "GET") {
     const state = toHex(crypto.getRandomValues(new Uint8Array(32)));
