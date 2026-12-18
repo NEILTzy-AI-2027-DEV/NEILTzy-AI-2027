@@ -1191,6 +1191,22 @@ chatForm.addEventListener('submit', async (e) => {
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
   const githubButton=document.getElementById("ntGithubLogin");
+  if(githubButton){
+    githubButton.disabled=false;
+    githubButton.removeAttribute("disabled");
+    githubButton.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const configured=githubButton.dataset.configured==="true";
+      if(!configured){
+        if(providerStatus)providerStatus.textContent="Login GitHub belum dikonfigurasi. Tombol berfungsi, tetapi autentikasi menunggu GitHub OAuth Client ID dan Client Secret.";
+        return;
+      }
+      const label=githubButton.querySelector("span:nth-child(2)");
+      if(label)label.textContent="Menghubungkan ke GitHub…";
+      window.location.assign("/api/auth/github");
+    });
+  }
   const logoutButton=document.getElementById("neiltzyOpenAuth");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
