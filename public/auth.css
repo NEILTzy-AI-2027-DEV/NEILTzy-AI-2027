@@ -142,3 +142,7 @@ body.auth-locked> :not(#neiltzyAuthModal){display:none!important}
     translate: none !important;
   }
 }
+
+
+/* Ensure the auth overlay can actually close when the back button is used. */
+#neiltzyAuthModal.nt-auth-backdrop[hidden]{display:none!important;}
