@@ -107,7 +107,11 @@ const app = {
         path === "/api/memory" ||
         path.startsWith("/api/memory/")
       ) {
-        response = await handleMemory(request, env);
+        const auth = await requireUser(request, env);
+
+        response = auth.authorized
+          ? await handleMemory(request, env, auth.userId)
+          : auth.response;
 
       } else if (
         path === "/api/conversations" ||
