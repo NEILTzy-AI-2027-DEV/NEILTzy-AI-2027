@@ -49,6 +49,14 @@
         "limit": 20,
         "period": 60
       }
+    },
+    {
+      "name": "ACCOUNT_API_RATE_LIMITER",
+      "namespace_id": "2026121803",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
     }
   ]
 }
