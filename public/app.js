@@ -1406,6 +1406,10 @@ chatForm.addEventListener('submit', async (e) => {
   }
 
   if(logoutButton)logoutButton.addEventListener("click",()=>{
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(token){
+      fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
+    }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
     document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
