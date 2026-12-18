@@ -1252,6 +1252,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function finishLogin(data){
     if(data.token)localStorage.setItem("neiltzy_token",data.token);
+    localStorage.removeItem("auth_token");
     if(data.user)window.__NEILTZY_USER__=data.user;
     document.body.dataset.authenticated="true";
     if(logoutButton)logoutButton.textContent="Keluar";
@@ -1259,6 +1260,7 @@ chatForm.addEventListener('submit', async (e) => {
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
     window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||null}));
+    window.location.replace("/dashboard.html");
   }
   async function postAuth(payload){
     const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
