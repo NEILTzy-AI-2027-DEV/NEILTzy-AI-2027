@@ -1416,8 +1416,8 @@ chatForm.addEventListener('submit', async (e) => {
     }
     /* NEILTzy AI secure account portal — reference-matched UI only. */
     .nt-auth-backdrop{
-      position:fixed;inset:0;z-index:9999;
-      display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+      position:fixed;inset:0;z-index:99999;
+      flex-direction:column;align-items:center;justify-content:flex-start;
       gap:0;overflow-y:auto;overscroll-behavior:contain;
       padding:42px 22px 28px;
       background:
