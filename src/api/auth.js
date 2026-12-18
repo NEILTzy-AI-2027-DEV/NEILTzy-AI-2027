@@ -306,7 +306,7 @@ export async function verifySupabaseAccessToken(env, accessToken) {
       typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 8192) {
     return null;
   }
-  const baseUrl = String(env.SUPABASE_URL).replace(/\\/+$/, "");
+  const baseUrl = String(env.SUPABASE_URL).replace(/\/+$/, "");
   let response;
   try {
     response = await fetch(baseUrl + "/auth/v1/user", {
@@ -326,7 +326,7 @@ export async function verifySupabaseAccessToken(env, accessToken) {
   const email = normalizeEmail(identity && identity.email);
   if (!identity || !identity.id ||
       !(identity.email_confirmed_at || identity.confirmed_at) ||
-      !email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return null;
   }
   const metadata = identity.user_metadata || {};
