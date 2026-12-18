@@ -20,6 +20,7 @@
         <span class="brand-tag">2027</span>
       </div>
       <div class="topbar-actions">
+        <button id="neiltzyOpenAuth" class="ghost-btn" type="button">Masuk / Daftar</button>
         <button id="resetTopBtn" class="ghost-btn" type="button">Sesi Baru</button>
         <a href="#workspace" class="primary-pill">Workspace</a>
       </div>
@@ -102,6 +103,43 @@
     </section>
   </main>
 
-  <script src="/app.js?v=20261218-clean1"></script>
+
+  <section id="neiltzyAuthModal" class="nt-auth-backdrop" aria-hidden="true">
+    <div class="nt-auth-shell" role="dialog" aria-modal="true" aria-labelledby="ntAuthTitle">
+      <button class="nt-auth-close" type="button" aria-label="Tutup" data-auth-close>×</button>
+      <div class="nt-auth-brand">NEILTzy <span>AI</span></div>
+      <div id="ntAuthChooser">
+        <h2 id="ntAuthTitle">Welcome to NEILTzy AI!</h2>
+        <p class="nt-auth-subtitle">Get’s started · it’s Free</p>
+        <button class="nt-auth-email" type="button" id="ntChooseEmail">✉ <span>Sign in with email</span></button>
+        <div class="nt-auth-or"><i></i>OR<i></i></div>
+        <button class="nt-auth-social" type="button" data-auth-provider="Google"><b class="nt-google">G</b> Sign in with Google</button>
+        <button class="nt-auth-social" type="button" data-auth-provider="GitHub"><b class="nt-github">●</b> Sign in with GitHub</button>
+        <p class="nt-auth-legal">By signing up, you indicate that you have read, understood and agree to NEILTzy AI <a href="#" data-auth-legal>Terms of Service</a> and <a href="#" data-auth-legal>Privacy Policy</a></p>
+        <div class="nt-auth-create">Don't have an Account? <button type="button" id="ntCreateAccount">Create</button></div>
+        <button class="nt-auth-backsite" type="button" data-auth-close>Back to website</button>
+      </div>
+      <div id="ntAuthEmailView" hidden>
+        <button class="nt-auth-back" type="button" id="ntAuthBack">‹ Back</button>
+        <h2>Create your account</h2>
+        <p class="nt-auth-subtitle nt-left">Create an account to continue to NEILTzy AI.</p>
+        <form id="ntRegisterForm" novalidate>
+          <label>Full name<input id="ntFullName" name="name" autocomplete="name" placeholder="Nama lengkap" required></label>
+          <label>Email<input id="ntEmail" name="email" type="email" autocomplete="email" placeholder="nama@email.com" required></label>
+          <label>Password<input id="ntPassword" name="password" type="password" autocomplete="new-password" placeholder="Buat kata sandi" required></label>
+          <ul class="nt-password-rules">
+            <li data-rule="length">12 characters minimum</li><li data-rule="lower">1 lowercase character</li>
+            <li data-rule="upper">1 uppercase character</li><li data-rule="number">1 number</li>
+            <li data-rule="special">1 special character</li><li data-rule="space">No spaces</li>
+          </ul>
+          <p class="nt-auth-captcha-note">Verifikasi keamanan akan tersedia setelah CAPTCHA resmi dikonfigurasi.</p>
+          <button class="nt-auth-submit" type="submit">GET STARTED NOW</button>
+          <p class="nt-auth-form-status" id="ntAuthFormStatus" role="status"></p>
+        </form>
+        <p class="nt-auth-switch">Already have an account? <button type="button" id="ntShowLogin">Log in</button></p>
+      </div>
+    </div>
+  </section>
+\n  <script src="/app.js?v=20261218-auth-layout2"></script>
 </body>
 </html>
