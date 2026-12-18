@@ -1474,3 +1474,37 @@ nav .neltzy-ai-accent,
   z-index: 1;
 }
 /* === HERO-BG-SHARP-END === */
+
+
+/* === NEILTZY-LOGIN-OUTER-BACKGROUND-NAVY === */
+/* Latar luar halaman autentikasi harus gelap; panel formulir di dalamnya tetap putih. */
+html, body {
+  background-color: #070b13 !important;
+  background-image: none !important;
+  color-scheme: dark;
+}
+body {
+  min-height: 100vh !important;
+  background: #070b13 !important;
+}
+body::before {
+  background: none !important;
+  background-image: none !important;
+  opacity: 0 !important;
+}
+.guest-login-modal-backdrop,
+.auth-backdrop,
+.login-backdrop,
+.auth-overlay,
+.login-overlay {
+  background: rgba(3, 8, 20, 0.90) !important;
+  background-color: rgba(3, 8, 20, 0.90) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+.auth-page, .login-page, .auth-screen, .login-screen, #authPage, #loginPage {
+  background-color: #070b13 !important;
+  background-image: none !important;
+}
+/* Jangan mengubah warna kartu/panel formulir autentikasi. */
+/* === END NEILTZY-LOGIN-OUTER-BACKGROUND-NAVY === */
