@@ -1262,8 +1262,10 @@ chatForm.addEventListener('submit', async (e) => {
   }
   const googleButton=document.getElementById("ntGoogleLogin");
   if(googleButton){
-    googleButton.disabled=false;
-    googleButton.removeAttribute("disabled");
+    // Fail closed: Google login stays unavailable until Worker confirms OAuth config.
+    googleButton.disabled=true;
+    const initialBadge=googleButton.querySelector(".nt-auth-soon");
+    if(initialBadge)initialBadge.textContent="Checking…";
     googleButton.addEventListener("click",event=>{
       event.preventDefault();
       event.stopPropagation();
@@ -1421,7 +1423,7 @@ chatForm.addEventListener('submit', async (e) => {
       loadTurnstile(config.turnstileSiteKey);
       if(googleButton){
         const configured=Boolean(config.providers&&config.providers.google);
-        googleButton.disabled=false;
+        googleButton.disabled=!configured;
         googleButton.dataset.configured=configured?"true":"false";
         let badge=googleButton.querySelector(".nt-auth-soon");
         if(!badge){
@@ -1458,7 +1460,16 @@ chatForm.addEventListener('submit', async (e) => {
                   ?"Masuk dengan email atau akun GitHub."
                   :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
       }
-    }catch(_){}
+    }catch(_){
+      if(googleButton){
+        googleButton.disabled=true;
+        googleButton.dataset.configured="false";
+        const badge=googleButton.querySelector(".nt-auth-soon");
+        if(badge)badge.textContent="Unavailable";
+        googleButton.setAttribute("aria-label","Google sign-in belum dapat diverifikasi");
+      }
+      if(providerStatus)providerStatus.textContent="Status login Google belum dapat diverifikasi. Gunakan metode email sementara.";
+    }
   }
 
   if(logoutButton)logoutButton.addEventListener("click",()=>{
