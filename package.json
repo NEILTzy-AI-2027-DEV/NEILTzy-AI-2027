@@ -8,7 +8,7 @@
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create neiltzy-ai-2027-db",
     "db:migrate": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/schema.sql",
-    "check": "node --check public/app.js && node --check src/api/auth.js",
+    "check": "node --check public/app.js && node --check src/index.js && node --check src/api/auth.js && node --check src/api/chat.js && node --check src/api/memory.js && node --check src/middleware/auth.js",
     "db:migrate:user-name": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0002_add_user_name.sql"
   },
   "devDependencies": {
