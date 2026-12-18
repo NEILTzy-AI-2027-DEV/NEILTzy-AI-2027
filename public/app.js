@@ -1190,6 +1190,7 @@ chatForm.addEventListener('submit', async (e) => {
   const switchText=document.getElementById("ntAuthSwitchText");
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
+  const githubButton=document.getElementById("ntGithubLogin");
   const logoutButton=document.getElementById("neiltzyOpenAuth");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
@@ -1280,6 +1281,23 @@ chatForm.addEventListener('submit', async (e) => {
     try{
       const config=await postAuth({action:"config"});
       loadTurnstile(config.turnstileSiteKey);
+      if(githubButton){
+        const configured=Boolean(config.providers&&config.providers.github);
+        githubButton.disabled=!configured;
+        let badge=githubButton.querySelector(".nt-auth-soon");
+        if(!badge){
+          badge=document.createElement("span");
+          badge.className="nt-auth-soon";
+          githubButton.appendChild(badge);
+        }
+        badge.textContent=configured?"Ready":"Not configured";
+        githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
+      }
+      if(providerStatus){
+        providerStatus.textContent=config.providers&&config.providers.github
+          ?"Masuk dengan email atau akun GitHub."
+          :"Masuk dengan email. GitHub login akan aktif setelah Client ID dan Client Secret terbaca oleh Worker.";
+      }
     }catch(_){}
   }
 
