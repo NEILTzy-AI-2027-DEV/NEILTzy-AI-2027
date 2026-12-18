@@ -364,6 +364,12 @@ export async function handleAuth(request, env) {
       });
     }
 
+    if (action === "supabase_verify") {
+      const identity = await verifySupabaseAccessToken(env, body.accessToken);
+      if (!identity) return json({ success: false, error: "Identitas Google belum berhasil diverifikasi oleh Supabase Auth." }, 401);
+      return json({ success: true, identity: { id: identity.id, email: identity.email, name: identity.name } });
+    }
+
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
 
     if (action === "supabase_exchange") {
