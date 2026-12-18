@@ -48,26 +48,31 @@ export async function handleChat(request, env, ctx) {
     // ID percakapan dari browser tidak pernah dipercaya tanpa pemeriksaan kepemilikan.
     if (userId) {
       let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
-      let conversation = null;
+      try {
+        let conversation = null;
 
-      if (conversationId) {
-        conversation = await env.DB.prepare(
-          "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
-        ).bind(conversationId, userId).first();
+        if (conversationId) {
+          conversation = await env.DB.prepare(
+            "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
+          ).bind(conversationId, userId).first();
+        }
+
+        if (!conversation) {
+          const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
+          conversationId = created.id;
+        }
+
+        await saveMessage(env, userId, conversationId, "user", cleanMessage);
+        const reply = result?.response || result?.reply || result?.message || result?.text;
+        if (typeof reply === "string" && reply.trim()) {
+          await saveMessage(env, userId, conversationId, "assistant", reply.slice(0, 50000));
+        }
+
+        return Response.json({ ...result, conversationId, historySaved: true });
+      } catch (storageError) {
+        console.error("Chat history persistence error:", storageError);
+        return Response.json({ ...result, historySaved: false, conversationId: conversationId || null });
       }
-
-      if (!conversation) {
-        const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
-        conversationId = created.id;
-      }
-
-      await saveMessage(env, userId, conversationId, "user", cleanMessage);
-      const reply = result?.reply || result?.response || result?.message || result?.text;
-      if (typeof reply === "string" && reply.trim()) {
-        await saveMessage(env, userId, conversationId, "assistant", reply);
-      }
-
-      return Response.json({ ...result, conversationId });
     }
 
     return Response.json(result);
