@@ -48,11 +48,17 @@ export async function handleMessages(
     if (request.method === "POST") {
       const body = await request.json();
 
+      // Klien hanya boleh menambahkan pesan pengguna.
+      // Pesan assistant hanya boleh ditulis oleh jalur Chat server.
+      if (body.role !== "user" || typeof body.content !== "string" || body.content.length > 12000) {
+        return errorResponse("Pesan pengguna tidak valid.", 400, "VALIDATION_ERROR");
+      }
+
       const result = await saveMessage(
         env,
         userId,
         body.conversationId,
-        body.role,
+        "user",
         body.content
       );
 
