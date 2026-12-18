@@ -172,6 +172,50 @@ function resetSession() {
   setStatus('Siap');
 }
 
+async function restoreLatestConversation() {
+  const token = localStorage.getItem('neiltzy_token') || localStorage.getItem('auth_token');
+  if (!token) return;
+
+  try {
+    const headers = { Authorization: 'Bearer ' + token };
+    const listResponse = await fetch('/api/conversations', { headers });
+    if (!listResponse.ok) return;
+    const listPayload = await listResponse.json();
+    const conversations = listPayload?.data?.conversations;
+    if (!Array.isArray(conversations) || !conversations.length) return;
+
+    const latest = conversations[0];
+    const messageResponse = await fetch(
+      '/api/messages?conversationId=' + encodeURIComponent(latest.id),
+      { headers }
+    );
+    if (!messageResponse.ok) return;
+    const messagePayload = await messageResponse.json();
+    const savedMessages = messagePayload?.data?.messages;
+    if (!Array.isArray(savedMessages) || !savedMessages.length) return;
+
+    // Abaikan hasil lama jika pengguna sudah logout atau berganti sesi.
+    const currentToken = localStorage.getItem('neiltzy_token') || localStorage.getItem('auth_token');
+    if (currentToken !== token) return;
+
+    conversationId = latest.id;
+    messagesEl.textContent = '';
+    for (const item of savedMessages) {
+      const role = item.role === 'assistant' ? 'ai' : 'user';
+      addMsg(role, item.content, role === 'ai' ? 'NEILTzy AI • Riwayat' : 'Kamu • Riwayat');
+    }
+    setStatus('Riwayat dipulihkan');
+  } catch (error) {
+    console.warn('Pemulihan riwayat percakapan gagal:', error);
+  }
+}
+
+window.addEventListener('neiltzy:authenticated', restoreLatestConversation);
+window.addEventListener('neiltzy:loggedout', () => {
+  conversationId = null;
+  messagesEl.textContent = '';
+});
+
 modeTabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     modeTabs.forEach((t) => t.classList.remove('active'));
@@ -1424,6 +1468,7 @@ chatForm.addEventListener('submit', async (e) => {
     }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+    window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
     if(accountWrap)accountWrap.hidden=true;
     if(accountPanel)accountPanel.hidden=true;
     if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
