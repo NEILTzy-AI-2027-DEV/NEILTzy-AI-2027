@@ -1532,7 +1532,7 @@ body::before {
 .nt-auth-shell #ntAuthEmailView h2{text-align:left;margin-bottom:5px}
 .nt-auth-shell .nt-left{text-align:left;margin-bottom:19px}
 .nt-auth-shell label{display:block;color:#344255;font-size:12px;margin:0 0 13px}
-.nt-auth-shell label input{display:block;box-sizing:border-box;width:100%;height:47px;margin-top:6px;padding:0 13px;border:1px solid #d9e1e9;border-radius:5px;background:#fff;color:#172334;font:14px inherit;outline:none}
+.nt-auth-shell label input{display:block;box-sizing:border-box;width:100%;height:47px;margin-top:6px;padding:0 13px;border:1px solid #d9e1e9;border-radius:5px;background:#fff;color:#172334;font-size:14px;font-family:inherit;outline:none}
 .nt-auth-shell label input:focus{border-color:#7aa9cf;box-shadow:0 0 0 3px #6ea8d51c}
 .nt-password-rules{list-style:none;margin:3px 0 18px;padding:0;color:#209b50;font-size:12px;line-height:1.95}
 .nt-password-rules li::before{content:"• ";}.nt-password-rules li.valid{color:#209b50}.nt-password-rules li:not(.valid){color:#8b98a6}
