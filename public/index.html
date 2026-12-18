@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
-  <link rel="stylesheet" href="/style.css?v=20261218-login-gateway1" />
+  <link rel="stylesheet" href="/style.css?v=20261218-account-menu1" />
   <link rel="stylesheet" href="/auth.css?v=20261218-github-octocat1" />
 </head>
 <body class="auth-locked">
@@ -21,6 +21,15 @@
         <span class="brand-tag">2027</span>
       </div>
       <div class="topbar-actions">
+        <div id="neiltzyAccountWrap" class="nt-account-wrap" hidden>
+          <button id="neiltzyAccountToggle" class="ghost-btn" type="button" aria-expanded="false" aria-controls="neiltzyAccountPanel">Account</button>
+          <div id="neiltzyAccountPanel" class="nt-account-panel" hidden>
+            <span class="nt-account-eyebrow">AKUN AKTIF</span>
+            <strong id="neiltzyAccountName">Pengguna</strong>
+            <span id="neiltzyAccountEmail"></span>
+            <span id="neiltzyAccountRole" class="nt-account-role">Akun terverifikasi</span>
+          </div>
+        </div>
         <button id="neiltzyOpenAuth" class="ghost-btn" type="button">Masuk / Daftar</button>
         <button id="resetTopBtn" class="ghost-btn" type="button">Sesi Baru</button>
         <a href="#workspace" class="primary-pill">Workspace</a>
@@ -179,7 +188,7 @@
     </div>
   </section>
 
-  <script src="/app.js?v=20261218-auth-single-flow1"></script>
+  <script src="/app.js?v=20261218-account-menu1"></script>
   <script>
     (() => {
       const back = document.getElementById("ntAuthBackTop");
