@@ -28,7 +28,17 @@ async function handleGithubOAuth(request, env) {
     !env.GITHUB_CLIENT_SECRET ? "GITHUB_CLIENT_SECRET" : null
   ].filter(Boolean);
   if (missingGithubConfig.length) {
-    return oauthRedirect(url.origin, "github_error", `Konfigurasi OAuth belum terbaca oleh Worker Production: ${missingGithubConfig.join(", ")}.`);
+    return new Response(JSON.stringify({
+      success: false,
+      error: `Konfigurasi OAuth belum terbaca oleh Worker Production: ${missingGithubConfig.join(", ")}.`,
+      missing: missingGithubConfig
+    }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    });
   }
   if (url.pathname === "/api/auth/github" && request.method === "GET") {
     const state = toHex(crypto.getRandomValues(new Uint8Array(32)));
