@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEILTzy AI — Login Preview</title>
+<style>
+:root{color-scheme:light;--ink:#172235;--muted:#8491a2;--line:#e5eaf0;--blue:#244b70}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100svh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 18% 16%,rgba(37,103,151,.25),transparent 38%),radial-gradient(ellipse at 85% 82%,rgba(39,72,111,.3),transparent 42%),#081321;color:var(--ink)}
+.stage{width:min(100%,460px)}.preview-tag{margin:0 0 14px;text-align:center;color:#b7c8d9;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.panel{position:relative;background:#fff;border:1px solid rgba(255,255,255,.7);border-radius:24px;padding:34px 34px 26px;box-shadow:0 28px 90px rgba(0,0,0,.38)}
+.brand{display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:34px;font-weight:800;font-size:15px;letter-spacing:.02em;color:#172b43}.brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#183a5c;color:white;font-size:15px}.brand em{font-style:normal;color:#4384ac}
+h1{margin:0;text-align:center;font-size:25px;letter-spacing:-.04em;line-height:1.2;font-weight:750}.sub{margin:9px 0 27px;text-align:center;color:var(--muted);font-size:13px}
+.action{width:100%;height:52px;border:1px solid #dfe5ec;border-radius:12px;background:#fff;color:#25364b;display:flex;align-items:center;justify-content:center;gap:11px;font-size:14px;font-weight:650;cursor:pointer;margin:0 0 11px;transition:.18s}
+.action:hover{background:#f8fafc;border-color:#b8c7d7;transform:translateY(-1px)}.action.primary{background:var(--blue);border-color:var(--blue);color:#fff}.action.primary:hover{background:#315d85}
+.icon{width:20px;height:20px;display:grid;place-items:center;font-weight:800;font-size:16px}.google{font-size:17px;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 0 50%,#fbbc05 0 75%,#ea4335 0);background-clip:text;color:transparent}
+.sep{display:flex;align-items:center;gap:13px;margin:17px 0;color:#a3adba;font-size:10px;letter-spacing:.12em}.sep:before,.sep:after{content:"";height:1px;background:var(--line);flex:1}
+.legal{margin:20px 6px 0;text-align:center;color:#9aa5b2;font-size:10px;line-height:1.7}.back{display:block;margin:15px auto 0;padding:5px;border:0;background:none;color:#8290a0;font-size:11px;cursor:pointer}
+.screen[hidden]{display:none}.backlink{border:0;background:none;padding:0;margin:0 0 19px;color:#496783;font-size:12px;cursor:pointer}
+.fields{display:grid;gap:13px;margin-top:23px}.field{display:grid;gap:7px;color:#455468;font-size:12px;font-weight:650}.field input{height:47px;width:100%;border:1px solid #dfe5ec;border-radius:10px;padding:0 13px;font:400 14px inherit;color:#172235;outline:none}.field input:focus{border-color:#6b9bbd;box-shadow:0 0 0 3px rgba(77,137,179,.12)}
+.switch{margin:19px 0 0;text-align:center;color:#8995a3;font-size:12px}.switch button{border:0;background:none;color:#315e83;font-weight:700;cursor:pointer}
+@media(max-width:480px){body{padding:16px}.panel{padding:29px 22px 23px;border-radius:21px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main class="stage">
+<p class="preview-tag">Standalone design preview · not connected to live login</p>
+<section class="panel">
+<div class="brand"><span class="brand-mark">✦</span><span>NEILTzy <em>AI</em></span></div>
+<div id="chooser" class="screen">
+<h1>Welcome to NEILTzy AI</h1>
+<p class="sub">Get started — it’s free</p>
+<button class="action primary" id="email"><span class="icon">✉</span>Continue with email</button>
+<div class="sep">OR</div>
+<button class="action" type="button"><span class="icon google">G</span>Continue with Google</button>
+<button class="action" type="button"><span class="icon">◉</span>Continue with GitHub</button>
+<p class="legal">By continuing, you agree to NEILTzy AI’s Terms of Service and Privacy Policy.</p>
+<button class="back" type="button">Back to website · Preview only</button>
+</div>
+<div id="emailScreen" class="screen" hidden>
+<button class="backlink" id="back">← Back</button>
+<h1 id="formTitle">Create your account</h1>
+<p class="sub" id="formSub">Enter your details to get started.</p>
+<form class="fields" onsubmit="event.preventDefault();document.getElementById('note').textContent='Preview only — authentication is not connected.'">
+<label class="field" id="nameField">Full name<input placeholder="Your name" autocomplete="name"></label>
+<label class="field">Email address<input type="email" placeholder="name@example.com" autocomplete="email"></label>
+<label class="field">Password<input type="password" placeholder="At least 8 characters" autocomplete="new-password"></label>
+<button class="action primary" id="submit" type="submit">Create account</button>
+</form>
+<p class="switch" id="switchText">Already have an account? <button type="button" id="switch">Sign in</button></p>
+<p class="legal" id="note">Design preview only. No account will be created.</p>
+</div>
+</section>
+</main>
+<script>
+const chooser=document.getElementById('chooser'),emailScreen=document.getElementById('emailScreen');let signup=true;
+function showForm(){chooser.hidden=true;emailScreen.hidden=false;document.getElementById('formTitle').textContent=signup?'Create your account':'Welcome back';document.getElementById('formSub').textContent=signup?'Enter your details to get started.':'Sign in with your email and password.';document.getElementById('nameField').hidden=!signup;document.getElementById('submit').textContent=signup?'Create account':'Sign in';document.getElementById('switchText').innerHTML=signup?'Already have an account? <button type="button" id="switch">Sign in</button>':'New to NEILTzy AI? <button type="button" id="switch">Create account</button>';document.getElementById('switch').onclick=()=>{signup=!signup;showForm()}}
+document.getElementById('email').onclick=showForm;document.getElementById('back').onclick=()=>{emailScreen.hidden=true;chooser.hidden=false;document.getElementById('note').textContent='Design preview only. No account will be created.'};
+</script>
+</body></html>
