@@ -1396,7 +1396,18 @@ chatForm.addEventListener('submit', async (e) => {
     root.setAttribute("aria-hidden","false");
     chooser.hidden=true;
     emailScreen.hidden=true;
-    if(providerStatus)providerStatus.textContent="Google terverifikasi oleh Supabase. Sesi internal NEILTzy belum selesai: "+message;
+    let notice=document.getElementById("ntSupabaseFinalizeNotice");
+    const shell=root.querySelector(".nt-auth-shell");
+    if(!notice){
+      notice=document.createElement("p");
+      notice.id="ntSupabaseFinalizeNotice";
+      notice.className="nt-auth-note";
+      notice.setAttribute("role","status");
+      notice.setAttribute("aria-live","polite");
+      shell.insertBefore(notice,chooser);
+    }
+    notice.hidden=false;
+    notice.textContent="Google terverifikasi oleh Supabase. Sesi internal NEILTzy belum selesai: "+message;
     let retry=document.getElementById("ntSupabaseFinalizeRetry");
     if(!retry){
       retry=document.createElement("button");
@@ -1419,7 +1430,7 @@ chatForm.addEventListener('submit', async (e) => {
           retry.textContent="Coba selesaikan sesi";
         }
       });
-      root.appendChild(retry);
+      shell.appendChild(retry);
     }
     retry.hidden=false;
   }
