@@ -2,11 +2,15 @@ import { runAI } from "../ai/engine.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
+import { authenticateRequest } from "../middleware/auth.js";
+import { createConversation } from "../core/conversation-manager.js";
+import { saveMessage } from "../core/message-manager.js";
 
 export async function handleChat(request, env, ctx) {
   if (request.method !== "POST") {
     return Response.json({ success: false, error: "Method not allowed" }, { status: 405 });
   }
+
   try {
     const body = await request.json();
     const message = body.message;
@@ -19,6 +23,18 @@ export async function handleChat(request, env, ctx) {
       return Response.json({ success: false, error: "Pesan tidak valid." }, { status: 400 });
     }
 
+    // Chat tamu tetap diizinkan. Jika token dikirim, token wajib valid.
+    const authorization = request.headers.get("Authorization") || "";
+    let userId = null;
+    if (authorization) {
+      if (!authorization.startsWith("Bearer ")) {
+        return Response.json({ success: false, error: "Format token autentikasi tidak valid." }, { status: 401 });
+      }
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      userId = authentication.userId;
+    }
+
     const cleanMessage = message.trim();
     const mathContext = buildVerifiedMathContext(cleanMessage);
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
@@ -27,6 +43,33 @@ export async function handleChat(request, env, ctx) {
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+
+    // Riwayat disimpan hanya untuk akun yang sesi servernya sudah terverifikasi.
+    // ID percakapan dari browser tidak pernah dipercaya tanpa pemeriksaan kepemilikan.
+    if (userId) {
+      let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
+      let conversation = null;
+
+      if (conversationId) {
+        conversation = await env.DB.prepare(
+          "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
+        ).bind(conversationId, userId).first();
+      }
+
+      if (!conversation) {
+        const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
+        conversationId = created.id;
+      }
+
+      await saveMessage(env, userId, conversationId, "user", cleanMessage);
+      const reply = result?.reply || result?.response || result?.message || result?.text;
+      if (typeof reply === "string" && reply.trim()) {
+        await saveMessage(env, userId, conversationId, "assistant", reply);
+      }
+
+      return Response.json({ ...result, conversationId });
+    }
+
     return Response.json(result);
   } catch (error) {
     console.error("Chat API error:", error);
