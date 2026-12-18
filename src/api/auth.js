@@ -300,6 +300,41 @@ async function verifyTurnstile(env, token, request) {
   return { ok: Boolean(response.ok && result && result.success), configured: true };
 }
 
+
+export async function verifySupabaseAccessToken(env, accessToken) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY ||
+      typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 8192) {
+    return null;
+  }
+  const baseUrl = String(env.SUPABASE_URL).replace(/\\/+$/, "");
+  let response;
+  try {
+    response = await fetch(baseUrl + "/auth/v1/user", {
+      method: "GET",
+      headers: {
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + accessToken,
+        Accept: "application/json"
+      }
+    });
+  } catch (error) {
+    console.error("Supabase identity request failed:", error);
+    return null;
+  }
+  if (!response.ok) return null;
+  const identity = await response.json().catch(() => null);
+  const email = normalizeEmail(identity && identity.email);
+  if (!identity || !identity.id ||
+      !(identity.email_confirmed_at || identity.confirmed_at) ||
+      !email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return null;
+  }
+  const metadata = identity.user_metadata || {};
+  const name = String(metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0])
+    .trim().slice(0, 80);
+  return { id: String(identity.id), email, name };
+}
+
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -320,11 +355,37 @@ export async function handleAuth(request, env) {
       return json({
         success: true,
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-        providers: { google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) }
+        providers: {
+          google: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
+          github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
+        },
+        supabaseUrl: env.SUPABASE_URL || null,
+        supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
       });
     }
 
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
+
+    if (action === "supabase_exchange") {
+      const identity = await verifySupabaseAccessToken(env, body.accessToken);
+      if (!identity) return json({ success: false, error: "Identitas Supabase tidak valid atau email belum terverifikasi." }, 401);
+      let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?")
+        .bind(identity.email).first();
+      if (!user) {
+        const id = crypto.randomUUID();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+        const passwordHash = await hashPassword(randomPassword, salt);
+        await env.DB.prepare(
+          "INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
+        user = { id, name: identity.name, email: identity.email };
+      }
+      const session = await createSession(env, user);
+      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
+      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
+      return json({ success: true, ...session, isDeveloper, role: isDeveloper ? "developer" : "user" });
+    }
 
     if (action === "logout") {
       const token = String(body.token || "");
