@@ -11,7 +11,7 @@ const modeTabs = document.querySelectorAll('.mode-tab');
 
 let mode = 'chat';
 let sending = false;
-let conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+let conversationId = null;
 
 const modeLabels = {
   chat: 'Percakapan Aktif • Chat Utama',
@@ -166,7 +166,7 @@ function addMsg(role, text, metaText, isErr = false) {
 }
 
 function resetSession() {
-  conversationId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  conversationId = null;
   messagesEl.textContent = '';
   addMsg('ai', 'Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.', 'NEILTzy AI 2027 • Sesi Baru');
   setStatus('Siap');
@@ -208,9 +208,13 @@ chatForm.addEventListener('submit', async (e) => {
   const pending = addMsg('ai', 'Sedang menyusun balasan...', `NEILTzy AI • ${providerSelect.value}`);
 
   try {
+    const authToken = localStorage.getItem('neiltzy_token') || localStorage.getItem('auth_token');
+    const chatHeaders = { 'Content-Type': 'application/json' };
+    if (authToken) chatHeaders.Authorization = 'Bearer ' + authToken;
+
     const res = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: chatHeaders,
       body: JSON.stringify({
         message: text,
         mode,
@@ -233,6 +237,7 @@ chatForm.addEventListener('submit', async (e) => {
       setStatus('Error', 'error');
     } else {
       const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
+      if (data.conversationId) conversationId = data.conversationId;
       addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
       setStatus('Siap');
     }
