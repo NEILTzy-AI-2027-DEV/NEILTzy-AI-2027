@@ -16,14 +16,14 @@ body{background:radial-gradient(ellipse at 80% 0%,#244c6655,transparent 38%),#07
 .nd-tile:after{content:"";position:absolute;z-index:-1;inset:55px 0 auto;height:95px;background:linear-gradient(180deg,transparent,#101b29 76%)}
 .nd-tile:hover{border-color:#8be8f4;box-shadow:0 15px 35px #0009,0 0 0 1px #8be8f433}
 .nd-tile:hover:before{transform:scale(1.045);filter:saturate(1.18) contrast(1.12)}
-.nd-tile:nth-child(1):before{background-image:url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(2):before{background-image:url('https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(3):before{background-image:url('https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(4):before{background-image:url('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(5):before{background-image:url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(6):before{background-image:url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(7):before{background-image:url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85')}
-.nd-tile:nth-child(8):before{background-image:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(1){--tile-photo:url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(2){--tile-photo:url('https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(3){--tile-photo:url('https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(4){--tile-photo:url('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(5){--tile-photo:url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(6){--tile-photo:url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(7){--tile-photo:url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85')}
+.nd-tile:nth-child(8){--tile-photo:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85')}
 .nd-tile>i{width:30px;height:30px;border:1px solid #a6e8f477;background:#0a1825d9;color:#c8f8ff;box-shadow:0 3px 14px #0008}
 .nd-tile>small{top:13px;right:13px;padding:5px 7px;border:1px solid #ffffff55;border-radius:5px;background:#07111dcc;color:#e4f8ff}
 .nd-tile h3{font-size:15px;margin:8px 0 5px;text-shadow:0 2px 9px #000}
@@ -39,3 +39,9 @@ body{background:radial-gradient(ellipse at 80% 0%,#244c6655,transparent 38%),#07
 .nd-footer{border-top:1px solid #26384d}
 @media(max-width:760px){.nd-hero{background-position:58% center}.nd-tile{min-height:190px;padding-top:100px}.nd-tile:before{height:112px}.nd-tile:after{inset:50px 0 auto;height:95px}}
 @media(max-width:430px){.nd-tile{min-height:182px;padding:98px 13px 13px}.nd-tile:before{height:108px}.nd-tile:after{inset:48px 0 auto;height:92px}}
+
+.nd-tile:before{background-image:var(--tile-photo)!important}
+.nd-photo-edit{position:absolute;z-index:3;top:10px;left:10px;padding:7px 10px;border:1px solid #d8faff99;border-radius:8px;background:rgba(4,12,22,.82);color:#effcff;font:700 9px 'DM Sans',sans-serif;letter-spacing:.2px;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 3px 14px #0008}
+.nd-photo-edit:hover{background:#176078;border-color:#a6f5ff;transform:translateY(-1px)}
+.nd-hero>.nd-photo-edit{top:12px;right:12px;left:auto}
+@media(max-width:760px){.nd-photo-edit{top:8px;left:8px;padding:7px 8px;font-size:8px}.nd-hero>.nd-photo-edit{top:9px;right:9px}}
