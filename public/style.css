@@ -1529,18 +1529,4 @@ body::before {
 .nt-auth-create{text-align:center;border-top:1px solid #e7edf3;padding-top:15px;color:#8793a1;font-size:11px}
 .nt-auth-backsite{display:block;margin:12px auto 0;border:0;background:none;color:#9aa6b3;font-size:10px;cursor:pointer}
 .nt-auth-back{border:0;background:none;color:#24415f;font-size:14px;padding:0 0 16px;cursor:pointer}
-.nt-auth-shell #ntAuthEmailView h2{text-align:left;margin-bottom:5px}
-.nt-auth-shell .nt-left{text-align:left;margin-bottom:19px}
-.nt-auth-shell label{display:block;color:#344255;font-size:12px;margin:0 0 13px}
-.nt-auth-shell label input{display:block;box-sizing:border-box;width:100%;height:47px;margin-top:6px;padding:0 13px;border:1px solid #d9e1e9;border-radius:5px;background:#fff;color:#172334;font-size:14px;font-family:inherit;outline:none}
-.nt-auth-shell label input:focus{border-color:#7aa9cf;box-shadow:0 0 0 3px #6ea8d51c}
-.nt-password-rules{list-style:none;margin:3px 0 18px;padding:0;color:#209b50;font-size:12px;line-height:1.95}
-.nt-password-rules li::before{content:"• ";}.nt-password-rules li.valid{color:#209b50}.nt-password-rules li:not(.valid){color:#8b98a6}
-.nt-auth-captcha-note{font-size:10px;color:#8a96a4;margin:0 0 13px}
-.nt-auth-submit{width:100%;height:45px;border:0;border-radius:24px;background:#314ec9;color:white;font-size:12px;cursor:pointer}
-.nt-auth-submit:disabled{opacity:.6;cursor:wait}
-.nt-auth-form-status{min-height:16px;font-size:11px;color:#68778a;margin:9px 0 0}
-.nt-auth-form-status.is-error{color:#c03939}.nt-auth-form-status.is-success{color:#16844a}.nt-auth-form-status.is-info{color:#46698e}
-.nt-auth-switch{text-align:center;color:#9aa5b2;font-size:11px;margin:19px 0 0}
-@media(max-width:480px){.nt-auth-backdrop{padding:14px}.nt-auth-shell{padding:23px 18px 18px;border-radius:16px}.nt-auth-legal{margin-top:36px}}
 /* === END NEILTZY-AUTH-CHOOSER-STYLE === */
