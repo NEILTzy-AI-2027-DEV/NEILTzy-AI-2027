@@ -1368,23 +1368,42 @@ chatForm.addEventListener('submit', async (e) => {
   }
   async function completeSupabaseLogin(session){
     if(!session||!session.access_token)return false;
-    if(document.body.dataset.authenticated==="true")return true;
+    if(supabaseIdentityVerified&&localStorage.getItem("neiltzy_token"))return true;
     if(supabaseExchangePromise)return supabaseExchangePromise;
     supabaseExchangePromise=(async()=>{
-      // Tahap 1: Worker meminta Supabase Auth membuktikan identitas dari access token.
+      // Google/Supabase diverifikasi oleh Worker. Hanya hasil verifikasi server
+      // yang boleh membuka akses menu utama; callback URL tidak pernah dianggap bukti.
       const verified=await postAuth({action:"supabase_verify",accessToken:session.access_token});
       if(!verified||!verified.identity||!verified.identity.id||!verified.identity.email){
         throw new Error("Supabase Auth tidak mengonfirmasi identitas Google.");
       }
+
       supabaseIdentityVerified=true;
-      // Tahap 2: buat sesi internal NEILTzy hanya setelah identitas terverifikasi.
-      const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
-      if(!exchanged||!exchanged.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
-      // Tahap 3: validasi token D1 sebelum membuka menu utama.
-      const confirmed=await postAuth({action:"session",token:exchanged.token});
-      if(!confirmed||!confirmed.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      finishLogin({...exchanged,...confirmed,token:exchanged.token});
+
+      // Buka menu utama segera setelah identitas Google terverifikasi.
+      // Sesi D1 adalah sesi internal aplikasi, bukan syarat kedua untuk masuk menu.
+      finishLogin({user:verified.identity,role:"user"});
+
+      // Pembuatan sesi internal berjalan setelah menu terbuka. Kegagalannya
+      // tidak boleh mengunci ulang aplikasi atau mengirim pengguna ke halaman login.
+      try{
+        const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
+        if(!exchanged||!exchanged.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
+        const confirmed=await postAuth({action:"session",token:exchanged.token});
+        if(!confirmed||!confirmed.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
+        finishLogin({...exchanged,...confirmed,token:exchanged.token});
+        supabaseSessionError="";
+      }catch(error){
+        supabaseSessionError=error.message||"Sesi internal belum tersedia.";
+        if(accountRole)accountRole.textContent="Google terverifikasi • sesi aplikasi tertunda";
+        const badge=document.getElementById("statusBadge");
+        if(badge){
+          badge.textContent="Google aktif • sesi aplikasi tertunda";
+          badge.className="status-pill error";
+        }
+        console.warn("Google verified; internal app session will retry later:",error);
+      }
       return true;
     })();
     try{return await supabaseExchangePromise;}
