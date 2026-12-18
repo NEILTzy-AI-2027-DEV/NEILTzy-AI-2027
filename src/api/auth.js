@@ -1,5 +1,90 @@
 const SESSION_DAYS = 7;
 
+function cookieValue(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+}
+function oauthRedirect(origin, key, value) {
+  const url = new URL("/", origin);
+  url.hash = new URLSearchParams({ [key]: value }).toString();
+  return Response.redirect(url.toString(), 302);
+}
+async function handleGithubOAuth(request, env) {
+  const url = new URL(request.url);
+  const callbackUrl = env.GITHUB_REDIRECT_URI || `${url.origin}/api/auth/github/callback`;
+  if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    return oauthRedirect(url.origin, "github_error", "GitHub login belum dikonfigurasi di Cloudflare.");
+  }
+  if (url.pathname === "/api/auth/github" && request.method === "GET") {
+    const state = toHex(crypto.getRandomValues(new Uint8Array(32)));
+    const authorize = new URL("https://github.com/login/oauth/authorize");
+    authorize.searchParams.set("client_id", env.GITHUB_CLIENT_ID);
+    authorize.searchParams.set("redirect_uri", callbackUrl);
+    authorize.searchParams.set("scope", "read:user user:email");
+    authorize.searchParams.set("state", state);
+    return new Response(null, { status: 302, headers: {
+      Location: authorize.toString(),
+      "Set-Cookie": `nt_github_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=600`,
+      "Cache-Control": "no-store"
+    }});
+  }
+  if (url.pathname === "/api/auth/github/callback" && request.method === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const savedState = cookieValue(request, "nt_github_state");
+    const clearCookie = "nt_github_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=0";
+    const finishError = (message) => {
+      const response = oauthRedirect(url.origin, "github_error", message);
+      response.headers.append("Set-Cookie", clearCookie);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    };
+    if (!state || !savedState || !safeEqual(state, savedState)) return finishError("Verifikasi GitHub tidak valid. Coba masuk lagi.");
+    const code = url.searchParams.get("code");
+    if (!code) return finishError("GitHub membatalkan proses masuk.");
+    try {
+      const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: callbackUrl })
+      });
+      const tokenData = await tokenResponse.json();
+      if (!tokenResponse.ok || !tokenData.access_token) return finishError("GitHub tidak memberikan akses. Periksa konfigurasi OAuth.");
+      const headers = { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+      const profileResponse = await fetch("https://api.github.com/user", { headers });
+      if (!profileResponse.ok) return finishError("Profil GitHub tidak dapat dibaca.");
+      const profile = await profileResponse.json();
+      const emailResponse = await fetch("https://api.github.com/user/emails", { headers });
+      if (!emailResponse.ok) return finishError("Email GitHub tidak dapat diverifikasi.");
+      const emails = await emailResponse.json();
+      const verifiedEmail = Array.isArray(emails) ? (emails.find(item => item.primary && item.verified)?.email || emails.find(item => item.verified)?.email) : null;
+      const email = normalizeEmail(verifiedEmail);
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return finishError("Akun GitHub harus memiliki email terverifikasi.");
+      if (!env.DB) return finishError("Database autentikasi belum tersedia.");
+      let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?").bind(email).first();
+      if (!user) {
+        const id = crypto.randomUUID();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+        const passwordHash = await hashPassword(randomPassword, salt);
+        const name = String(profile.name || profile.login || "GitHub User").trim().slice(0, 80);
+        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
+        user = { id, name, email };
+      }
+      const session = await createSession(env, user);
+      const response = oauthRedirect(url.origin, "github_token", session.token);
+      response.headers.append("Set-Cookie", clearCookie);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    } catch (error) {
+      console.error("GitHub OAuth error:", error);
+      return finishError("Login GitHub gagal. Silakan coba lagi.");
+    }
+  }
+  return json({ success: false, error: "Endpoint GitHub OAuth tidak ditemukan." }, 404);
+}
+
 function json(data, status = 200) {
   return Response.json(data, { status });
 }
@@ -50,6 +135,8 @@ async function verifyTurnstile(env, token, request) {
 }
 
 export async function handleAuth(request, env) {
+  const requestUrl = new URL(request.url);
+  if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
   try {
     const body = await request.json();
