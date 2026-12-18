@@ -1,56 +1,35 @@
+export async function enforceRateLimit(env, bindingName, key) {
+  const limiter = env[bindingName];
 
-const DEFAULT_LIMIT = 30;
-const DEFAULT_WINDOW = 60;
-
-export async function checkRateLimit(
-  env,
-  identifier,
-  limit = DEFAULT_LIMIT,
-  windowSeconds = DEFAULT_WINDOW
-) {
-  if (!env.RATE_LIMIT) {
-    throw new Error("KV Rate Limit belum dikonfigurasi.");
+  // Fail closed: production must have the binding declared in wrangler.jsonc.
+  if (!limiter || typeof limiter.limit !== "function") {
+    console.error("Rate limit binding unavailable:", bindingName);
+    return Response.json(
+      { success: false, error: "Perlindungan batas permintaan belum tersedia." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
   }
 
-  if (
-    typeof identifier !== "string" ||
-    !identifier.trim()
-  ) {
-    throw new Error("Identifier tidak valid.");
-  }
-
-  const windowId = Math.floor(
-    Date.now() / (windowSeconds * 1000)
-  );
-
-  const key = `rate:${identifier}:${windowId}`;
-
-  const current = Number(
-    await env.RATE_LIMIT.get(key) || 0
-  );
-
-  if (current >= limit) {
-    return {
-      allowed: false,
-      limit,
-      remaining: 0,
-      retryAfter: windowSeconds -
-        Math.floor((Date.now() / 1000) % windowSeconds)
-    };
-  }
-
-  await env.RATE_LIMIT.put(
-    key,
-    String(current + 1),
-    {
-      expirationTtl: windowSeconds * 2
+  try {
+    const result = await limiter.limit({ key: String(key || "unknown") });
+    if (!result.success) {
+      return Response.json(
+        { success: false, error: "Terlalu banyak permintaan. Coba lagi sebentar." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": "60",
+            "Cache-Control": "no-store"
+          }
+        }
+      );
     }
-  );
-
-  return {
-    allowed: true,
-    limit,
-    remaining: Math.max(0, limit - current - 1),
-    retryAfter: 0
-  };
+    return null;
+  } catch (error) {
+    console.error("Rate limit check failed:", error);
+    return Response.json(
+      { success: false, error: "Perlindungan permintaan sedang tidak tersedia." },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
 }
