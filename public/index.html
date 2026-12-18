@@ -179,27 +179,14 @@
     </div>
   </section>
 
-  <script src="/app.js?v=20261218-github-oauth-navfix2"></script>
+  <script src="/app.js?v=20261218-auth-single-flow1"></script>
   <script>
     (() => {
-      const githubButton = document.getElementById("ntGithubLogin");
       const googleButton = document.getElementById("ntGoogleLogin");
       const notice = document.getElementById("ntOAuthNotice");
       if (googleButton) googleButton.addEventListener("click", () => {
-        if (notice) notice.textContent = "Login Google belum diintegrasikan. Tombol ini sudah aktif dan akan tersedia setelah konfigurasi Google OAuth selesai.";
+        if (notice) notice.textContent = "Login Google belum diintegrasikan.";
       });
-      const params = new URLSearchParams(location.hash.slice(1));
-      const token = params.get("github_token");
-      const error = params.get("github_error");
-      if (token) {
-        localStorage.setItem("neiltzy_token", token);
-        history.replaceState(null, "", location.pathname + location.search);
-        location.reload();
-      } else if (error) {
-        history.replaceState(null, "", location.pathname + location.search);
-        const notice = document.getElementById("ntOAuthNotice");
-        if (notice) notice.textContent = error;
-      }
     })();
   </script>
   <script>
