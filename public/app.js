@@ -1247,8 +1247,8 @@ chatForm.addEventListener('submit', async (e) => {
    const name=document.getElementById("ntFullName").value.trim();
    const email=document.getElementById("ntEmail").value.trim();
    const pass=password.value;
-   if(!name||!email||!validate()){
-     status.textContent="Lengkapi nama, email, dan semua syarat kata sandi.";
+   if((authMode==="register"&&!name)||!email||(authMode==="register"&&!validate())||!pass){
+     status.textContent=authMode==="register"?"Lengkapi nama, email, dan semua syarat kata sandi.":"Masukkan email dan kata sandi.";
      status.className="nt-auth-form-status is-error"; return;
    }
    status.textContent="Menghubungkan ke layanan akun...";
