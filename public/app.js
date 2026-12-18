@@ -1283,7 +1283,8 @@ chatForm.addEventListener('submit', async (e) => {
       loadTurnstile(config.turnstileSiteKey);
       if(githubButton){
         const configured=Boolean(config.providers&&config.providers.github);
-        githubButton.disabled=!configured;
+        githubButton.disabled=false;
+        githubButton.dataset.configured=configured?"true":"false";
         let badge=githubButton.querySelector(".nt-auth-soon");
         if(!badge){
           badge=document.createElement("span");
