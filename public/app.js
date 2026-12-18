@@ -1514,6 +1514,25 @@ chatForm.addEventListener('submit', async (e) => {
         if(providerStatus)providerStatus.textContent="Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError;
       }
     }
+    // Google callback sudah menandakan pengguna menyelesaikan autentikasi.
+    // Jangan tampilkan ulang pilihan login jika yang gagal hanya sesi internal NEILTzy.
+    if(isOAuthCallback&&supabaseSessionError){
+      document.body.classList.add("auth-locked");
+      root.hidden=false;
+      root.setAttribute("aria-hidden","false");
+      chooser.hidden=true;
+      emailScreen.hidden=true;
+      if(providerStatus){
+        providerStatus.textContent="Google berhasil menyelesaikan autentikasi. NEILTzy sedang menunggu penyelesaian sesi aplikasi: "+supabaseSessionError;
+        providerStatus.setAttribute("role","status");
+        providerStatus.setAttribute("aria-live","polite");
+      }
+      const title=document.getElementById("ntAuthTitle");
+      if(title)title.textContent="Menyelesaikan Sesi NEILTzy";
+      const subtitle=document.getElementById("ntAuthSubtitle");
+      if(subtitle)subtitle.textContent="Autentikasi Google tidak diulang. Status sesi aplikasi dipertahankan untuk ditangani."; 
+      return;
+    }
     document.body.classList.add("auth-locked");
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
