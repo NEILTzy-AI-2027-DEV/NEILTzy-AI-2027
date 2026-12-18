@@ -248,3 +248,102 @@ body { overflow-x:hidden; }
   .back-button { top:6px !important; left:10px !important; width:34px !important;height:34px !important; }
 }
 /* === END LOGIN OVERLAY === */
+
+
+/* === LOGIN RESET: NO HOMEPAGE LAYER + CLEAN WHITE UI === */
+html, body {
+  min-height:100%;
+  background:#080808 !important;
+}
+body { overflow-x:hidden; }
+.background-site { display:none !important; }
+.login-banner {
+  position:fixed !important;
+  top:0 !important;left:0 !important;right:0 !important;
+  min-height:48px !important;
+  color:#111 !important;
+  background:#fff !important;
+  border-bottom:1px solid #dedede !important;
+  box-shadow:0 3px 14px rgba(0,0,0,.24) !important;
+}
+.login-banner small { color:#555 !important; }
+.page-shell {
+  position:relative !important;
+  z-index:2 !important;
+  min-height:100vh !important;
+  padding:82px 18px 28px !important;
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.portal {
+  width:min(100%,520px) !important;
+  color:#171717 !important;
+  background:linear-gradient(155deg,#fff 0%,#f5f5f5 100%) !important;
+  border:1px solid #fff !important;
+  border-radius:24px !important;
+  box-shadow:0 24px 70px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 #fff !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.brand-name { color:#111 !important;text-shadow:0 1px 0 #fff,0 2px 0 #bbb,0 4px 10px rgba(0,0,0,.15) !important; }
+.brand-name span { color:#555 !important; }
+.brand-caption,.welcome p { color:#666 !important; }
+.welcome h1 { color:#111 !important;text-shadow:0 1px 0 #fff !important; }
+.brand-caption { color:#555 !important; }
+.brand-rule { background:linear-gradient(90deg,transparent,#999,transparent) !important; }
+.google-button {
+  color:#111 !important;
+  background:linear-gradient(180deg,#fff,#ededed) !important;
+  border:1px solid #d2d2d2 !important;
+  box-shadow:0 4px 0 #c3c3c3,0 8px 16px rgba(0,0,0,.12),inset 0 1px 0 #fff !important;
+}
+.google-button:hover { background:#fff !important; }
+.arrow { stroke:#444 !important; }
+.separator { color:#777 !important; }
+.separator span { background:#d5d5d5 !important; }
+.email-box {
+  color:#111 !important;
+  background:linear-gradient(155deg,#fff,#f0f0f0) !important;
+  border:1px solid #d7d7d7 !important;
+  box-shadow:0 5px 0 #d1d1d1,0 12px 22px rgba(0,0,0,.10),inset 0 1px 0 #fff !important;
+}
+.email-heading h2 { color:#111 !important; }
+.email-heading p { color:#666 !important; }
+.email-icon { background:linear-gradient(145deg,#fff,#e5e5e5) !important;border:1px solid #d4d4d4 !important; }
+.email-icon svg { stroke:#222 !important; }
+.field { background:#fff !important;border:1px solid #ccc !important;box-shadow:inset 0 1px 3px rgba(0,0,0,.06) !important; }
+.field svg { stroke:#555 !important; }
+.field input { color:#111 !important; }
+.field input::placeholder { color:#888 !important; }
+.field:focus-within { border-color:#777 !important;box-shadow:0 0 0 3px rgba(0,0,0,.07) !important; }
+.send-button,.verify-button {
+  color:#fff !important;
+  background:linear-gradient(145deg,#333,#111) !important;
+  border:1px solid #222 !important;
+  box-shadow:0 4px 0 #000,0 8px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.2) !important;
+}
+.verify-button svg { stroke:#fff !important; }
+.resend-note,.security-note { color:#666 !important; }
+.resend-note span { color:#222 !important; }
+.security-note svg { stroke:#555 !important; }
+.status-message { color:#222 !important;background:#fff !important;border-color:#ccc !important; }
+.copyright { color:rgba(255,255,255,.58) !important; }
+.back-button {
+  position:fixed !important;
+  z-index:1000 !important;
+  top:6px !important;left:12px !important;bottom:auto !important;
+  width:36px !important;height:36px !important;min-height:36px !important;
+  padding:0 !important;display:grid !important;place-items:center !important;
+  border-radius:50% !important;
+  color:#111 !important;background:linear-gradient(145deg,#fff,#e5e5e5) !important;
+  border:1px solid #fff !important;
+  box-shadow:0 2px 0 #aaa,0 4px 10px rgba(0,0,0,.2) !important;
+}
+.back-button svg { width:19px !important;height:19px !important; }
+@media(max-width:480px) {
+  .page-shell { padding:72px 14px 22px !important; }
+  .login-banner { padding-left:58px !important; }
+  .back-button { top:6px !important;left:10px !important; }
+}
+/* === END LOGIN RESET === */
