@@ -59,7 +59,7 @@ export async function handleAuth(request, env) {
       return json({
         success: true,
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-        providers: { google: false, github: false }
+        providers: { google: false, github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) }
       });
     }
 
