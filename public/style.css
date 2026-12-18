@@ -1632,3 +1632,38 @@ body::before {
 }
 .guest-login-modal p { color: #b8c6d9 !important; }
 /* === NEILTZY-DARK-BLUR-FINAL-OVERRIDE END === */
+
+/* === NEILTZY-PERMANENT-LEGACY-HERO-IMAGE-REMOVAL === */
+/* Hero lama dinonaktifkan sepenuhnya: tidak ada gambar, canvas, atau background lama. */
+.hero {
+  background: linear-gradient(135deg, rgba(13, 25, 43, 0.96), rgba(7, 14, 27, 0.98)) !important;
+  background-image: linear-gradient(135deg, rgba(255,255,255,0.045), rgba(96,165,250,0.035)) !important;
+  min-height: 250px !important;
+  height: auto !important;
+  padding: 28px 16px !important;
+  margin-bottom: 12px !important;
+  justify-content: center !important;
+}
+.hero img,
+.hero picture,
+.hero canvas,
+.hero .hero-bg,
+.hero .banner-bg,
+.hero .neiltzy-hero-sharp-bg,
+.neiltzy-hero-sharp-bg img,
+.neiltzy-hero-sharp-bg canvas,
+.neiltzy-hero-sharp-bg .hero-bg,
+.neiltzy-hero-sharp-bg .banner-bg {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  background-image: none !important;
+}
+.hero::before,
+.hero::after {
+  background-image: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === END NEILTZY-PERMANENT-LEGACY-HERO-IMAGE-REMOVAL === */
