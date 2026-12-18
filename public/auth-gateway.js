@@ -1,0 +1,10 @@
+const choicePanel=document.getElementById("choicePanel");
+const emailPanel=document.getElementById("emailPanel");
+const title=document.getElementById("panelTitle");
+const subtitle=document.getElementById("panelSubtitle");
+const notice=document.getElementById("providerNotice");
+document.getElementById("emailChoice").addEventListener("click",()=>{choicePanel.hidden=true;emailPanel.hidden=false;notice.hidden=true;title.textContent="Masuk dengan Email";subtitle.textContent="Masukkan email dan password akun Anda.";document.getElementById("emailInput").focus();});
+document.getElementById("backChoice").addEventListener("click",()=>{emailPanel.hidden=true;choicePanel.hidden=false;title.textContent="Selamat datang";subtitle.textContent="Pilih metode masuk untuk melanjutkan ke workspace Anda.";});
+document.getElementById("googleChoice").addEventListener("click",async()=>{notice.hidden=false;notice.textContent="Memeriksa konfigurasi Google…";try{const r=await fetch("/api/auth/google/config");const d=await r.json();notice.textContent=d.success?"Google OAuth tersedia, tetapi alur otorisasi belum dihubungkan pada halaman ini.":"Google OAuth belum dikonfigurasi di Worker."; }catch{notice.textContent="Tidak dapat memeriksa konfigurasi Google saat ini.";}});
+document.getElementById("githubChoice").addEventListener("click",()=>{notice.hidden=false;notice.textContent="GitHub OAuth belum dihubungkan. Tombol ini tidak akan mengaku berhasil masuk.";});
+emailPanel.addEventListener("submit",e=>{e.preventDefault();document.getElementById("emailNotice").textContent="Tampilan form siap. Proses autentikasi belum dihubungkan pada halaman uji ini.";});
