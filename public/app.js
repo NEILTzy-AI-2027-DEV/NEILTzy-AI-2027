@@ -1412,7 +1412,22 @@ chatForm.addEventListener('submit', async (e) => {
     script.onload=renderTurnstile;
     document.head.appendChild(script);
   }
+  async function waitForSupabaseCallbackSession(client,timeoutMs=8000){
+    const deadline=Date.now()+timeoutMs;
+    let lastError=null;
+    while(Date.now()<deadline){
+      const result=await client.auth.getSession();
+      if(result.error)lastError=result.error;
+      if(result.data&&result.data.session)return result.data.session;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    if(lastError)throw lastError;
+    return null;
+  }
   async function initialize(){
+    const callbackUrl=window.location.hash+window.location.search;
+    const isOAuthCallback=/(?:access_token|code|error|error_description)=/i.test(callbackUrl);
+    if(isOAuthCallback&&providerStatus)providerStatus.textContent="Google sedang menyelesaikan autentikasi. Menunggu sesi aplikasi tanpa memutus alur…";
     try {
       authConfig=await postAuth({action:"config"});
       if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
@@ -1479,9 +1494,20 @@ chatForm.addEventListener('submit', async (e) => {
     }
     if(supabaseClient){
       try{
-        const {data,error}=await supabaseClient.auth.getSession();
-        if(error)throw error;
-        if(data.session&&await completeSupabaseLogin(data.session))return;
+        let session=null;
+        if(isOAuthCallback){
+          session=await waitForSupabaseCallbackSession(supabaseClient,8000);
+        }else{
+          const {data,error}=await supabaseClient.auth.getSession();
+          if(error)throw error;
+          session=data.session;
+        }
+        if(session&&await completeSupabaseLogin(session))return;
+        if(isOAuthCallback&&!session){
+          const params=new URLSearchParams(callbackUrl.replace(/^#/,""));
+          const callbackError=params.get("error_description")||params.get("error");
+          supabaseSessionError=callbackError||"Google belum mengirim sesi autentikasi setelah menunggu 8 detik. Halaman tetap terbuka agar proses dapat diperiksa.";
+        }
       }catch(error){
         supabaseSessionError=error.message||"Kesalahan saat menyelesaikan sesi aplikasi.";
         console.error("Supabase session exchange failed:",error);
