@@ -1558,3 +1558,77 @@ body {
   border-bottom: 1px solid rgba(148,163,184,.20) !important;
 }
 /* === NEILTZY-DARK-BLUR-CORRECTION END === */
+
+/* === NEILTZY-DARK-BLUR-FINAL-OVERRIDE START === */
+/* Paksa palet latar konsisten: navy, slate, dan biru lembut. */
+:root {
+  color-scheme: dark !important;
+  --bg: #070b13 !important;
+  --surface: #0e1726 !important;
+  --surface-2: #142033 !important;
+  --surface-3: #1b2a40 !important;
+  --border: #26364d !important;
+  --border-strong: #3a506d !important;
+  --text: #f1f5f9 !important;
+  --muted: #a8b6c9 !important;
+}
+html, body {
+  background: #070b13 !important;
+  background-color: #070b13 !important;
+  color: #f1f5f9 !important;
+}
+body::before {
+  background:
+    radial-gradient(900px 520px at 50% -8%, rgba(59,130,246,.18), transparent 68%),
+    radial-gradient(620px 420px at 88% 22%, rgba(71,85,105,.16), transparent 72%),
+    linear-gradient(180deg, #0b1423 0%, #070b13 58%, #080e19 100%) !important;
+  opacity: 1 !important;
+}
+.top-banner {
+  background: linear-gradient(90deg, #0b1424 0%, #14243b 50%, #0b1424 100%) !important;
+  color: #dbeafe !important;
+  border-bottom: 1px solid rgba(148,163,184,.24) !important;
+}
+.topbar {
+  background: rgba(7, 11, 19, .96) !important;
+  border-bottom-color: #26364d !important;
+}
+.page, main, .workspace-card, .thread-panel, .info-card, .neltzy-footer-col {
+  background-color: transparent;
+}
+.workspace-card, .thread-panel, .info-card, .neltzy-footer-col {
+  background: rgba(13, 22, 37, .94) !important;
+  border-color: rgba(148,163,184,.22) !important;
+}
+.hero {
+  background: linear-gradient(145deg, rgba(18,32,52,.96), rgba(7,13,25,.98)) !important;
+  background-color: #0b1424 !important;
+  border-color: rgba(125,170,220,.30) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(115%) !important;
+  backdrop-filter: blur(20px) saturate(115%) !important;
+}
+.hero::before {
+  background: linear-gradient(180deg, rgba(7,15,29,.12) 0%, rgba(7,15,29,.32) 55%, rgba(5,10,20,.96) 100%) !important;
+}
+.hero::after {
+  background: linear-gradient(90deg, transparent, rgba(147,197,253,.10), transparent) !important;
+}
+.guest-login-modal-backdrop {
+  background: rgba(2, 6, 18, .88) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(110%) !important;
+  backdrop-filter: blur(16px) saturate(110%) !important;
+}
+.guest-login-modal {
+  background: linear-gradient(145deg, #142238 0%, #0a1220 100%) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(148,163,184,.34) !important;
+  box-shadow: 0 28px 76px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.guest-login-modal input,
+.guest-login-modal select {
+  background: #0b1424 !important;
+  color: #f1f5f9 !important;
+  border-color: #33465f !important;
+}
+.guest-login-modal p { color: #b8c6d9 !important; }
+/* === NEILTZY-DARK-BLUR-FINAL-OVERRIDE END === */
