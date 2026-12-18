@@ -1241,6 +1241,12 @@ chatForm.addEventListener('submit', async (e) => {
     });
   }
   const logoutButton=document.getElementById("neiltzyOpenAuth");
+  const accountWrap=document.getElementById("neiltzyAccountWrap");
+  const accountToggle=document.getElementById("neiltzyAccountToggle");
+  const accountPanel=document.getElementById("neiltzyAccountPanel");
+  const accountName=document.getElementById("neiltzyAccountName");
+  const accountEmail=document.getElementById("neiltzyAccountEmail");
+  const accountRole=document.getElementById("neiltzyAccountRole");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
   let turnstileSiteKey=null;
@@ -1281,6 +1287,12 @@ chatForm.addEventListener('submit', async (e) => {
     if(data.token)localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
     if(data.user)window.__NEILTZY_USER__=data.user;
+    if(data.user){
+      if(accountName)accountName.textContent=data.user.name||"Pengguna";
+      if(accountEmail)accountEmail.textContent=data.user.email||"";
+      if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
+      if(accountWrap)accountWrap.hidden=false;
+    }
     document.body.dataset.authenticated="true";
     if(logoutButton)logoutButton.textContent="Keluar";
     document.body.classList.remove("auth-locked");
@@ -1412,9 +1424,34 @@ chatForm.addEventListener('submit', async (e) => {
     }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+    if(accountWrap)accountWrap.hidden=true;
+    if(accountPanel)accountPanel.hidden=true;
+    if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
+    if(accountName)accountName.textContent="Pengguna";
+    if(accountEmail)accountEmail.textContent="";
+    if(accountRole)accountRole.textContent="Akun terverifikasi";
     document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
     logoutButton.textContent="Masuk / Daftar";showChooser();
   });
+  if(accountToggle&&accountPanel){
+    accountToggle.addEventListener("click",()=>{
+      const willOpen=accountPanel.hidden;
+      accountPanel.hidden=!willOpen;
+      accountToggle.setAttribute("aria-expanded",String(willOpen));
+    });
+    document.addEventListener("click",event=>{
+      if(accountWrap&&!accountWrap.contains(event.target)){
+        accountPanel.hidden=true;
+        accountToggle.setAttribute("aria-expanded","false");
+      }
+    });
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"){
+        accountPanel.hidden=true;
+        accountToggle.setAttribute("aria-expanded","false");
+      }
+    });
+  }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   form.addEventListener("submit",async event=>{
