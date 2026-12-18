@@ -1302,6 +1302,8 @@ chatForm.addEventListener('submit', async (e) => {
   const accountName=document.getElementById("neiltzyAccountName");
   const accountEmail=document.getElementById("neiltzyAccountEmail");
   const accountRole=document.getElementById("neiltzyAccountRole");
+  const presence=document.getElementById("neiltzyPresence");
+  const presenceText=document.getElementById("neiltzyPresenceText");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
   let turnstileSiteKey=null;
@@ -1351,6 +1353,8 @@ chatForm.addEventListener('submit', async (e) => {
       if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
       if(accountWrap)accountWrap.hidden=false;
     }
+    if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
+    if(presenceText)presenceText.textContent="Online";
     document.body.dataset.authenticated="true";
     if(logoutButton)logoutButton.textContent="Keluar";
     document.body.classList.remove("auth-locked");
@@ -1632,6 +1636,8 @@ chatForm.addEventListener('submit', async (e) => {
     }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+    if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+    if(presenceText)presenceText.textContent="Offline";
     window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
     if(accountWrap)accountWrap.hidden=true;
     if(accountPanel)accountPanel.hidden=true;
