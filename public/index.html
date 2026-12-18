@@ -150,7 +150,7 @@
             <span class="nt-auth-arrow" aria-hidden="true">›</span>
           </button>
         </div>
-        <p id="ntOAuthNotice" class="nt-auth-note">Masuk dengan email atau akun GitHub. Google login akan tersedia setelah integrasinya disiapkan.</p>
+        <p id="ntOAuthNotice" class="nt-auth-note">Masuk dengan email, Google, atau GitHub.</p>
         <p class="nt-auth-legal">Dengan melanjutkan, kamu menyetujui ketentuan layanan dan kebijakan privasi NEILTzy AI.</p>
       </div>
       <div id="ntAuthEmailScreen" class="nt-auth-screen" hidden>
@@ -180,15 +180,6 @@
   </section>
 
   <script src="/app.js?v=20261218-auth-single-flow1"></script>
-  <script>
-    (() => {
-      const googleButton = document.getElementById("ntGoogleLogin");
-      const notice = document.getElementById("ntOAuthNotice");
-      if (googleButton) googleButton.addEventListener("click", () => {
-        if (notice) notice.textContent = "Login Google belum diintegrasikan.";
-      });
-    })();
-  </script>
   <script>
     (() => {
       const back = document.getElementById("ntAuthBackTop");
