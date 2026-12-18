@@ -1282,7 +1282,8 @@ chatForm.addEventListener('submit', async (e) => {
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
     window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||null}));
-    window.location.replace("/dashboard.html");
+    // Semua metode login tetap berada di halaman utama (/).
+    // Dashboard tidak menjadi tujuan redirect otomatis.
   }
   async function postAuth(payload){
     const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
