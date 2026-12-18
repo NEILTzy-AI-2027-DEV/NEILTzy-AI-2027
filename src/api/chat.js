@@ -3,6 +3,7 @@ import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { authenticateRequest } from "../middleware/auth.js";
+import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { createConversation } from "../core/conversation-manager.js";
 import { saveMessage } from "../core/message-manager.js";
 
@@ -34,6 +35,16 @@ export async function handleChat(request, env, ctx) {
       if (!authentication.authenticated) return authentication.response;
       userId = authentication.userId;
     }
+
+    const rateLimitKey = userId
+      ? "user:" + userId
+      : "guest:" + (request.headers.get("CF-Connecting-IP") || "unknown");
+    const rateLimitResponse = await enforceRateLimit(
+      env,
+      "CHAT_RATE_LIMITER",
+      rateLimitKey
+    );
+    if (rateLimitResponse) return rateLimitResponse;
 
     const cleanMessage = message.trim();
     const mathContext = buildVerifiedMathContext(cleanMessage);
