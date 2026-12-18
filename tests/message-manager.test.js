@@ -52,3 +52,33 @@ test("message manager rejects messages for a conversation not owned by the user"
     /Percakapan tidak ditemukan/
   );
 });
+
+test("message history uses insertion order to break identical timestamps", async () => {
+  let query = "";
+  const env = {
+    DB: {
+      prepare(sql) {
+        query = sql;
+        return {
+          bind() {
+            return {
+              async first() { return { id: "conversation-1" }; },
+              async all() {
+                return {
+                  results: [
+                    { id: "m2", role: "assistant", content: "reply", created_at: "2026-12-18T10:00:00.000Z" },
+                    { id: "m1", role: "user", content: "question", created_at: "2026-12-18T10:00:00.000Z" }
+                  ]
+                };
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const messages = await (await import("../src/core/message-manager.js"))
+    .getMessages(env, "user-1", "conversation-1");
+  assert.match(query, /ORDER BY created_at DESC, rowid DESC/);
+  assert.deepEqual(messages.map(message => message.id), ["m1", "m2"]);
+});
