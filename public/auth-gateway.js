@@ -1,10 +1,55 @@
-const choicePanel=document.getElementById("choicePanel");
-const emailPanel=document.getElementById("emailPanel");
-const title=document.getElementById("panelTitle");
-const subtitle=document.getElementById("panelSubtitle");
-const notice=document.getElementById("providerNotice");
-document.getElementById("emailChoice").addEventListener("click",()=>{choicePanel.hidden=true;emailPanel.hidden=false;notice.hidden=true;title.textContent="Masuk dengan Email";subtitle.textContent="Masukkan email dan password akun Anda.";document.getElementById("emailInput").focus();});
-document.getElementById("backChoice").addEventListener("click",()=>{emailPanel.hidden=true;choicePanel.hidden=false;title.textContent="Selamat datang";subtitle.textContent="Pilih metode masuk untuk melanjutkan ke workspace Anda.";});
-document.getElementById("googleChoice").addEventListener("click",async()=>{notice.hidden=false;notice.textContent="Memeriksa konfigurasi Google…";try{const r=await fetch("/api/auth/google/config");const d=await r.json();notice.textContent=d.success?"Google OAuth tersedia, tetapi alur otorisasi belum dihubungkan pada halaman ini.":"Google OAuth belum dikonfigurasi di Worker."; }catch{notice.textContent="Tidak dapat memeriksa konfigurasi Google saat ini.";}});
-document.getElementById("githubChoice").addEventListener("click",()=>{notice.hidden=false;notice.textContent="GitHub OAuth belum dihubungkan. Tombol ini tidak akan mengaku berhasil masuk.";});
-emailPanel.addEventListener("submit",e=>{e.preventDefault();document.getElementById("emailNotice").textContent="Tampilan form siap. Proses autentikasi belum dihubungkan pada halaman uji ini.";});
+const statusMessage = document.getElementById("statusMessage");
+const emailInput = document.getElementById("emailInput");
+const otpInput = document.getElementById("otpInput");
+
+function showStatus(message, type = "info") {
+  statusMessage.hidden = false;
+  statusMessage.textContent = message;
+  statusMessage.dataset.type = type;
+}
+
+document.getElementById("googleButton").addEventListener("click", async () => {
+  showStatus("Memeriksa konfigurasi Google…");
+  try {
+    const response = await fetch("/api/auth/google/config", { headers: { Accept: "application/json" } });
+    const data = await response.json();
+    if (data.success && data.clientId) {
+      showStatus("Google OAuth sudah memiliki Client ID. Integrasi tombol Google masih perlu diselesaikan sebelum login dapat dilakukan.", "info");
+    } else {
+      showStatus(data.error || "Google OAuth belum dikonfigurasi di Cloudflare.", "warning");
+    }
+  } catch {
+    showStatus("Tidak dapat menghubungi layanan autentikasi. Silakan coba lagi.", "warning");
+  }
+});
+
+document.getElementById("sendOtpButton").addEventListener("click", () => {
+  const email = emailInput.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    emailInput.focus();
+    showStatus("Masukkan alamat email yang valid terlebih dahulu.", "warning");
+    return;
+  }
+  showStatus("Tampilan OTP sudah disiapkan. Pengiriman kode belum aktif karena layanan email dan API key pengirim belum dikonfigurasi.", "warning");
+});
+
+document.getElementById("otpForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const email = emailInput.value.trim();
+  const code = otpInput.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    emailInput.focus();
+    showStatus("Masukkan alamat email yang valid.", "warning");
+    return;
+  }
+  if (!/^\d{6}$/.test(code)) {
+    otpInput.focus();
+    showStatus("Masukkan kode OTP 6 digit yang Anda terima melalui email.", "warning");
+    return;
+  }
+  showStatus("Verifikasi OTP belum dapat diproses. Backend OTP dan layanan email belum diaktifkan.", "warning");
+});
+
+otpInput.addEventListener("input", () => {
+  otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
+});
