@@ -20,6 +20,147 @@ function oauthRedirect(origin, key, value) {
     }
   });
 }
+
+async function handleGoogleOAuth(request, env) {
+  const url = new URL(request.url);
+  const callbackUrl = env.GOOGLE_REDIRECT_URI || `${url.origin}/api/auth/google/callback`;
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return json({ success: false, error: "Konfigurasi Google OAuth belum tersedia." }, 503);
+  }
+
+  if (url.pathname === "/api/auth/google" && request.method === "GET") {
+    const state = toHex(crypto.getRandomValues(new Uint8Array(32)));
+    const nonce = toHex(crypto.getRandomValues(new Uint8Array(32)));
+    const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authorize.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+    authorize.searchParams.set("redirect_uri", callbackUrl);
+    authorize.searchParams.set("response_type", "code");
+    authorize.searchParams.set("scope", "openid email profile");
+    authorize.searchParams.set("state", state);
+    authorize.searchParams.set("nonce", nonce);
+    authorize.searchParams.set("prompt", "select_account");
+    const response = new Response(null, { status: 302, headers: {
+      Location: authorize.toString(),
+      "Cache-Control": "no-store"
+    }});
+    response.headers.append("Set-Cookie", `nt_google_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600`);
+    response.headers.append("Set-Cookie", `nt_google_nonce=${nonce}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600`);
+    return response;
+  }
+
+  if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
+    const state = url.searchParams.get("state") || "";
+    const savedState = cookieValue(request, "nt_google_state");
+    const nonce = cookieValue(request, "nt_google_nonce");
+    const clearState = "nt_google_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0";
+    const clearNonce = "nt_google_nonce=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0";
+    const fail = message => {
+      const response = oauthRedirect(url.origin, "google_error", message);
+      response.headers.append("Set-Cookie", clearState);
+      response.headers.append("Set-Cookie", clearNonce);
+      return response;
+    };
+
+    if (!state || !savedState || !safeEqual(state, savedState) || !nonce) {
+      return fail("Verifikasi keamanan Google gagal. Silakan coba lagi.");
+    }
+    if (url.searchParams.get("error")) return fail("Login Google dibatalkan.");
+    const code = url.searchParams.get("code");
+    if (!code) return fail("Kode autentikasi Google tidak ditemukan.");
+    if (!env.DB) return fail("Database autentikasi belum tersedia.");
+
+    try {
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: callbackUrl,
+          grant_type: "authorization_code"
+        })
+      });
+      const tokenData = await tokenResponse.json();
+      if (!tokenResponse.ok || !tokenData.id_token) return fail("Google tidak memberikan ID token yang valid.");
+
+      const parts = String(tokenData.id_token).split(".");
+      if (parts.length !== 3) return fail("ID token Google tidak valid.");
+      const decodePart = value => {
+        const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+        const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      };
+      const header = decodePart(parts[0]);
+      const claims = decodePart(parts[1]);
+      if (header.alg !== "RS256" || !header.kid) return fail("Algoritma token Google tidak valid.");
+
+      const keysResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+      if (!keysResponse.ok) return fail("Kunci verifikasi Google tidak dapat diambil.");
+      const keys = await keysResponse.json();
+      const jwk = keys.keys?.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+      if (!jwk) return fail("Kunci tanda tangan Google tidak ditemukan.");
+
+      const publicKey = await crypto.subtle.importKey(
+        "jwk", jwk,
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+        false, ["verify"]
+      );
+      const signatureText = parts[2].replace(/-/g, "+").replace(/_/g, "/");
+      const signatureBinary = atob(signatureText.padEnd(Math.ceil(signatureText.length / 4) * 4, "="));
+      const signature = Uint8Array.from(signatureBinary, ch => ch.charCodeAt(0));
+      const signedBytes = new TextEncoder().encode(parts[0] + "." + parts[1]);
+      const validSignature = await crypto.subtle.verify(
+        { name: "RSASSA-PKCS1-v1_5" }, publicKey, signature, signedBytes
+      );
+      if (!validSignature) return fail("Tanda tangan ID token Google tidak valid.");
+
+      const now = Math.floor(Date.now() / 1000);
+      const issuerValid = ["accounts.google.com", "https://accounts.google.com"].includes(claims.iss);
+      const audienceValid = claims.aud === env.GOOGLE_CLIENT_ID ||
+        (Array.isArray(claims.aud) && claims.aud.includes(env.GOOGLE_CLIENT_ID));
+      if (!issuerValid || !audienceValid || !claims.sub ||
+          !claims.exp || Number(claims.exp) <= now ||
+          (claims.iat && Number(claims.iat) > now + 60) ||
+          claims.nonce !== nonce ||
+          (claims.email_verified !== true && claims.email_verified !== "true")) {
+        return fail("Identitas atau email Google tidak lolos verifikasi.");
+      }
+
+      const email = normalizeEmail(claims.email);
+      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return fail("Email Google tidak valid.");
+      }
+
+      let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?").bind(email).first();
+      if (!user) {
+        const id = crypto.randomUUID();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+        const passwordHash = await hashPassword(randomPassword, salt);
+        const name = String(claims.name || "Google User").trim().slice(0, 80);
+        await env.DB.prepare(
+          "INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
+        user = { id, name, email };
+      }
+
+      const session = await createSession(env, user);
+      const response = oauthRedirect(url.origin, "google_token", session.token);
+      response.headers.append("Set-Cookie", clearState);
+      response.headers.append("Set-Cookie", clearNonce);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    } catch (error) {
+      console.error("Google OAuth error:", error);
+      return fail("Login Google gagal. Silakan coba lagi.");
+    }
+  }
+
+  return json({ success: false, error: "Endpoint Google OAuth tidak ditemukan." }, 404);
+}
+
 async function handleGithubOAuth(request, env) {
   const url = new URL(request.url);
   const callbackUrl = env.GITHUB_REDIRECT_URI || `${url.origin}/api/auth/github/callback`;
@@ -160,6 +301,7 @@ async function verifyTurnstile(env, token, request) {
 
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
+  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") return handleGoogleOAuth(request, env);
   if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
   try {
@@ -170,7 +312,7 @@ export async function handleAuth(request, env) {
       return json({
         success: true,
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-        providers: { google: false, github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) }
+        providers: { google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) }
       });
     }
 
