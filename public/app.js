@@ -1240,8 +1240,6 @@ chatForm.addEventListener('submit', async (e) => {
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
-  const googleError=oauthParams.get("google_error");
-  const googleToken=oauthParams.get("google_token");
   const githubError=oauthParams.get("github_error");
   const githubToken=oauthParams.get("github_token");
   let githubSessionError="";
@@ -1249,13 +1247,6 @@ chatForm.addEventListener('submit', async (e) => {
   let supabaseIdentityVerified=false;
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    document.body.classList.add("auth-locked");
-    window.history.replaceState(null,"",window.location.pathname+window.location.search);
-  }
-  if(googleError && providerStatus){
-    providerStatus.textContent=googleError;
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
     document.body.classList.add("auth-locked");
@@ -1471,7 +1462,7 @@ chatForm.addEventListener('submit', async (e) => {
       if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
         const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
         supabaseClient=createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
-          auth:{flowType:"implicit",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+          auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
         });
         // Tangkap callback Google segera setelah Supabase menyelesaikan sesi.
         // Callback dijadwalkan keluar dari auth lock sebelum meminta sesi aplikasi ke Worker.
