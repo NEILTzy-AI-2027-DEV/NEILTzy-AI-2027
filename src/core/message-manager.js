@@ -120,7 +120,7 @@ export async function getMessages(
     SELECT id, role, content, created_at
     FROM messages
     WHERE conversation_id = ?
-    ORDER BY created_at DESC
+    ORDER BY created_at DESC, rowid DESC
     LIMIT ?
   `).bind(
     conversationId,
