@@ -1380,8 +1380,14 @@ chatForm.addEventListener('submit', async (e) => {
     if(supabaseExchangePromise)return supabaseExchangePromise;
     supabaseExchangePromise=(async()=>{
       const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
+      if(!exchanged||!exchanged.token)throw new Error("Server belum menerbitkan sesi NEILTzy.");
+      // Konfirmasi sesi aplikasi (D1), bukan mengulang autentikasi Google.
+      // Menu utama hanya dibuka setelah token yang baru diterbitkan benar-benar
+      // dikenali oleh endpoint sesi aplikasi.
+      const confirmed=await postAuth({action:"session",token:exchanged.token});
+      if(!confirmed||!confirmed.user)throw new Error("Sesi NEILTzy belum aktif di database.");
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      finishLogin(exchanged);
+      finishLogin({...exchanged,...confirmed,token:exchanged.token});
       return true;
     })();
     try{return await supabaseExchangePromise;}
