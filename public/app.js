@@ -1190,6 +1190,15 @@ chatForm.addEventListener('submit', async (e) => {
   const switchText=document.getElementById("ntAuthSwitchText");
   const status=document.getElementById("ntEmailStatus");
   const providerStatus=document.getElementById("ntOAuthNotice");
+  const oauthParams=new URLSearchParams(window.location.hash.slice(1));
+  const githubError=oauthParams.get("github_error");
+  if(githubError && providerStatus){
+    providerStatus.textContent=githubError;
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    document.body.classList.add("auth-locked");
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+  }
   const githubButton=document.getElementById("ntGithubLogin");
   if(githubButton){
     githubButton.disabled=false;
