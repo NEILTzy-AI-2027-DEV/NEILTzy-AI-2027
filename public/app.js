@@ -1175,36 +1175,34 @@ chatForm.addEventListener('submit', async (e) => {
   } catch (_) {}
 })();
 
-/* === NEILTZY-AUTH-CHOOSER-FLOW === */
-(function initNeiltzyAuthChooser(){
- const modal=document.getElementById("neiltzyAuthModal");
- if(!modal) return;
- const open=document.getElementById("neiltzyOpenAuth");
- const status=document.getElementById("ntProviderStatus");
- function show(){
-   modal.classList.add("is-open");
-   modal.setAttribute("aria-hidden","false");
-   if(status) status.textContent="";
+/* === NEILTZY-AUTH-REBUILT-FLOW === */
+(function initNeiltzyAuth(){
+ const modal=document.getElementById("neiltzyAuthModal");if(!modal)return;
+ const chooser=document.getElementById("ntAuthChooser"),emailScreen=document.getElementById("ntAuthEmailScreen");
+ const status=document.getElementById("ntProviderStatus"),emailStatus=document.getElementById("ntEmailStatus");
+ const nameField=document.getElementById("ntNameField"),title=document.getElementById("ntEmailTitle"),subtitle=document.getElementById("ntEmailSubtitle");
+ const submit=document.getElementById("ntEmailSubmit"),switchText=document.getElementById("ntAuthSwitchText"),form=document.getElementById("ntEmailForm");
+ let mode="signup";
+ function showChooser(){chooser.hidden=false;emailScreen.hidden=true;if(status)status.textContent="";}
+ function show(){modal.classList.add("is-open");modal.setAttribute("aria-hidden","false");showChooser();}
+ function close(){modal.classList.remove("is-open");modal.setAttribute("aria-hidden","true");}
+ function showEmail(nextMode){
+  mode=nextMode;chooser.hidden=true;emailScreen.hidden=false;
+  title.textContent=mode==="signup"?"Create your account":"Welcome back";
+  subtitle.textContent=mode==="signup"?"Enter your details to get started.":"Sign in with your email and password.";
+  nameField.hidden=mode!=="signup";document.getElementById("ntAuthName").required=mode==="signup";
+  document.getElementById("ntAuthPassword").autocomplete=mode==="signup"?"new-password":"current-password";
+  submit.textContent=mode==="signup"?"Create account":"Sign in";
+  switchText.innerHTML=mode==="signup"?'Already have an account? <button type="button" id="ntAuthSwitch">Sign in</button>':'New to NEILTzy AI? <button type="button" id="ntAuthSwitch">Create account</button>';
+  document.getElementById("ntAuthSwitch").addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+  if(emailStatus)emailStatus.textContent="";
  }
- function close(){
-   modal.classList.remove("is-open");
-   modal.setAttribute("aria-hidden","true");
- }
- if(open) open.addEventListener("click",show);
+ const open=document.getElementById("neiltzyOpenAuth");if(open)open.addEventListener("click",show);
  modal.querySelectorAll("[data-auth-close]").forEach(el=>el.addEventListener("click",close));
- modal.addEventListener("click",e=>{if(e.target===modal) close();});
- const email=document.getElementById("ntChooseEmail");
- if(email) email.addEventListener("click",()=>{
-   if(status){
-     status.textContent="Email sign-in belum dihubungkan ke penyedia autentikasi. Kolom email dan kata sandi manual telah dihapus.";
-     status.className="nt-auth-form-status is-info";
-   }
- });
- modal.querySelectorAll("[data-auth-provider]").forEach(btn=>btn.addEventListener("click",()=>{
-   if(status){
-     status.textContent=btn.dataset.authProvider+" sign-in belum dihubungkan ke OAuth NEILTzy.";
-     status.className="nt-auth-form-status is-info";
-   }
- }));
+ modal.addEventListener("click",e=>{if(e.target===modal)close();});
+ document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+ document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+ modal.querySelectorAll("[data-auth-provider]").forEach(btn=>btn.addEventListener("click",()=>{status.textContent=btn.dataset.authProvider+" OAuth belum dikonfigurasi. Tombol tidak akan berpura-pura berhasil.";}));
+ form.addEventListener("submit",e=>{e.preventDefault();const password=document.getElementById("ntAuthPassword").value;const name=document.getElementById("ntAuthName").value.trim();if(mode==="signup"&&(!name||password.length<8||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))){emailStatus.textContent="Lengkapi nama dan gunakan password minimal 8 karakter yang mengandung huruf dan angka.";return;}emailStatus.textContent="Formulir siap, tetapi layanan autentikasi email belum tersedia di backend. Akun belum dibuat.";});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal.classList.contains("is-open"))close();});
 })();
