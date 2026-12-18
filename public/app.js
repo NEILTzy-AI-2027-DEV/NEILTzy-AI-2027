@@ -1246,6 +1246,7 @@ chatForm.addEventListener('submit', async (e) => {
   const githubToken=oauthParams.get("github_token");
   let googleSessionError="";
   let githubSessionError="";
+  let supabaseSessionError="";
   if(githubError && providerStatus){
     providerStatus.textContent=githubError;
     root.hidden=false;
@@ -1411,7 +1412,22 @@ chatForm.addEventListener('submit', async (e) => {
     script.onload=renderTurnstile;
     document.head.appendChild(script);
   }
+  async function waitForSupabaseCallbackSession(client,timeoutMs=8000){
+    const deadline=Date.now()+timeoutMs;
+    let lastError=null;
+    while(Date.now()<deadline){
+      const result=await client.auth.getSession();
+      if(result.error)lastError=result.error;
+      if(result.data&&result.data.session)return result.data.session;
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    if(lastError)throw lastError;
+    return null;
+  }
   async function initialize(){
+    const callbackUrl=window.location.hash+window.location.search;
+    const isOAuthCallback=/(?:access_token|code|error|error_description)=/i.test(callbackUrl);
+    if(isOAuthCallback&&providerStatus)providerStatus.textContent="Google sedang menyelesaikan autentikasi. Menunggu sesi aplikasi tanpa memutus alur…";
     try {
       authConfig=await postAuth({action:"config"});
       if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
@@ -1424,8 +1440,9 @@ chatForm.addEventListener('submit', async (e) => {
         supabaseClient.auth.onAuthStateChange((event,session)=>{
           if(event==="SIGNED_IN"&&session){
             setTimeout(()=>completeSupabaseLogin(session).catch(error=>{
+              supabaseSessionError=error.message||"Kesalahan saat menyelesaikan sesi aplikasi.";
               console.error("Google sign-in completion failed:",error);
-              if(providerStatus)providerStatus.textContent="Google berhasil masuk, tetapi sesi NEILTzy belum selesai: "+(error.message||"coba muat ulang.");
+              if(providerStatus)providerStatus.textContent="Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError;
             }),0);
           }
         });
@@ -1477,12 +1494,24 @@ chatForm.addEventListener('submit', async (e) => {
     }
     if(supabaseClient){
       try{
-        const {data,error}=await supabaseClient.auth.getSession();
-        if(error)throw error;
-        if(data.session&&await completeSupabaseLogin(data.session))return;
+        let session=null;
+        if(isOAuthCallback){
+          session=await waitForSupabaseCallbackSession(supabaseClient,8000);
+        }else{
+          const {data,error}=await supabaseClient.auth.getSession();
+          if(error)throw error;
+          session=data.session;
+        }
+        if(session&&await completeSupabaseLogin(session))return;
+        if(isOAuthCallback&&!session){
+          const params=new URLSearchParams(callbackUrl.replace(/^#/,""));
+          const callbackError=params.get("error_description")||params.get("error");
+          supabaseSessionError=callbackError||"Google belum mengirim sesi autentikasi setelah menunggu 8 detik. Halaman tetap terbuka agar proses dapat diperiksa.";
+        }
       }catch(error){
+        supabaseSessionError=error.message||"Kesalahan saat menyelesaikan sesi aplikasi.";
         console.error("Supabase session exchange failed:",error);
-        if(providerStatus)providerStatus.textContent="Google berhasil masuk, tetapi sesi NEILTzy belum selesai: "+(error.message||"coba muat ulang.");
+        if(providerStatus)providerStatus.textContent="Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError;
       }
     }
     document.body.classList.add("auth-locked");
@@ -1518,17 +1547,19 @@ chatForm.addEventListener('submit', async (e) => {
         githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
       }
       if(providerStatus){
-        providerStatus.textContent=googleSessionError
-          ?"Login Google belum selesai: "+googleSessionError
-          :githubSessionError
-            ?"Login GitHub belum selesai: "+githubSessionError
-            :(config.providers&&config.providers.google&&config.providers.github
-              ?"Masuk dengan email, Google, atau GitHub."
-              :config.providers&&config.providers.google
-                ?"Masuk dengan email atau akun Google."
-                :config.providers&&config.providers.github
-                  ?"Masuk dengan email atau akun GitHub."
-                  :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
+        providerStatus.textContent=supabaseSessionError
+          ?"Google sudah terautentikasi, tetapi sesi aplikasi belum selesai: "+supabaseSessionError
+          :googleSessionError
+            ?"Login Google belum selesai: "+googleSessionError
+            :githubSessionError
+              ?"Login GitHub belum selesai: "+githubSessionError
+              :(config.providers&&config.providers.google&&config.providers.github
+                ?"Masuk dengan email, Google, atau GitHub."
+                :config.providers&&config.providers.google
+                  ?"Masuk dengan email atau akun Google."
+                  :config.providers&&config.providers.github
+                    ?"Masuk dengan email atau akun GitHub."
+                    :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
       }
     }catch(_){
       if(googleButton){
