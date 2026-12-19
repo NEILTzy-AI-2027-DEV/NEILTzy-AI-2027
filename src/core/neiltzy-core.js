@@ -113,7 +113,7 @@ export async function runNeiltzyCore({
         });
         const autonomousContext = buildAutonomousContext(autonomousPlan);
         const effectiveSystemPrompt = [systemPrompt, mathContext, codingAnalysis.guidance, autonomousContext]
-          .filter(Boolean).join("\\n\\n");
+          .filter(Boolean).join("\n\n");
         if (state.internalResult.handled) {
           state.response = state.internalResult.response || "";
           state.provider = "internal";
