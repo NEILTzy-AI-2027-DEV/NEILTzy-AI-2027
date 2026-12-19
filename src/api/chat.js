@@ -3,6 +3,7 @@ import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "../core/autonomous-engine.js";
+import { classifyTask } from "../core/task-classifier.js";
 import { authenticateRequest } from "../middleware/auth.js";
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { createConversation } from "../core/conversation-manager.js";
@@ -53,7 +54,7 @@ export async function handleChat(request, env, ctx) {
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const autonomousPlan = createAutonomousPlan({
       message: cleanMessage,
-      task: { category: "general" },
+      task: classifyTask(cleanMessage),
       mathContext,
       codingAnalysis,
       mode: effectiveMode
