@@ -15,6 +15,7 @@ import { withTimeout } from "../resilience/timeout-manager.js";
 import { evaluatePolicy } from "../governance/policy-engine.js";
 import { estimateExchangeTokens } from "../governance/token-manager.js";
 import { executeInternalTask } from "./internal-execution-engine.js";
+import { getProviderConfig } from "../config.js";
 
 const MODEL_EXECUTORS = Object.freeze({
   neiltzy: generateNeiltzyModel,
@@ -108,6 +109,14 @@ export async function runNeiltzyCore({
             { allowedTools: ["code_analysis"] }
           );
           if (codeResult.status === "completed") state.codeDiagnostics = codeResult.result;
+        }
+
+        const providersAvailable = Object.values(getProviderConfig(env)).some(Boolean);
+        if (state.codeDiagnostics && !providersAvailable) {
+          state.response = "Analisis statis kode selesai. Kode tidak dijalankan. Temuan: " +
+            JSON.stringify(state.codeDiagnostics);
+          state.provider = "internal";
+          return { mode: "static_code_analysis", executed: false };
         }
 
         const decision = await orchestrate({
