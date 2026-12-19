@@ -5,10 +5,12 @@ on:
     branches:
       - feat/self-hosted-model-foundation
       - feat/orchestration-governance-integration
+      - feat/neiltzy-core-central-control
   pull_request:
     branches:
       - main
       - feat/self-hosted-model-foundation
+      - feat/orchestration-governance-integration
 
 permissions:
   contents: read
