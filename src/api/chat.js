@@ -2,6 +2,7 @@ import { runAI } from "../ai/engine.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
+import { analyzeCodeSnippet } from "../core/code-analysis-engine.js";
 import { executeInternalTask } from "../core/internal-execution-engine.js";
 import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "../core/autonomous-engine.js";
 import { classifyTask } from "../core/task-classifier.js";
@@ -9,6 +10,13 @@ import { authenticateRequest } from "../middleware/auth.js";
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { createConversation } from "../core/conversation-manager.js";
 import { saveMessage } from "../core/message-manager.js";
+
+function extractCodeForAnalysis(message) {
+  const fence = String.fromCharCode(96).repeat(3);
+  const pattern = new RegExp(fence + "[\\\\w-]*\\\\s*\\\\n([\\\\s\\\\S]*?)" + fence, "g");
+  const blocks = [...message.matchAll(pattern)].map((match) => match[1]);
+  return blocks.length ? blocks.join("\\n\\n") : "";
+}
 
 export async function handleChat(request, env, ctx) {
   if (request.method !== "POST") {
@@ -47,6 +55,8 @@ export async function handleChat(request, env, ctx) {
     const cleanMessage = message.trim();
     const mathContext = buildVerifiedMathContext(cleanMessage);
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
+    const codeSnippet = extractCodeForAnalysis(cleanMessage);
+    const codeDiagnostics = codeSnippet ? analyzeCodeSnippet(codeSnippet) : null;
     const internalExecution = executeInternalTask({ message: cleanMessage });
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const autonomousPlan = createAutonomousPlan({
@@ -57,11 +67,13 @@ export async function handleChat(request, env, ctx) {
       internalExecution,
       mode: effectiveMode
     });
+    const codeAnalysisContext = codeDiagnostics
+      ? "NEILTzy STATIC CODE DIAGNOSTICS (not executed): " + JSON.stringify(codeDiagnostics)
+      : "";
     const autonomousContext = buildAutonomousContext(autonomousPlan);
-    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, autonomousContext].filter(Boolean).join("\n\n");
+    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, codeAnalysisContext, autonomousContext].filter(Boolean).join("\\n\\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
-    // Prefer deterministic internal execution when the request is safely recognized.
     const result = internalExecution.handled
       ? {
           success: true,
@@ -82,7 +94,9 @@ export async function handleChat(request, env, ctx) {
       execution: {
         status: internalExecution.status,
         capability: internalExecution.capability || null,
-        providerUsed: internalExecution.handled ? false : true
+        providerUsed: internalExecution.handled ? false : true,
+        codeDiagnostics: codeDiagnostics ? codeDiagnostics.status : "not_requested",
+        codeWasExecuted: false
       },
       evaluation: autonomousEvaluation
     };
