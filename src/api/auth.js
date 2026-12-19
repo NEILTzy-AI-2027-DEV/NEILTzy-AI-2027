@@ -51,6 +51,132 @@ function oauthRedirect(origin, key, value) {
   });
 }
 
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecode(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+function randomBase64Url(size = 32) {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(size)));
+}
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
+}
+export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
+  try {
+    if (!env.GOOGLE_CLIENT_ID || typeof idToken !== "string" || idToken.length > 8192) return null;
+    const parts = idToken.split(".");
+    if (parts.length !== 3) return null;
+    const header = decodeJwtPart(parts[0]);
+    const claims = decodeJwtPart(parts[1]);
+    if (header.alg !== "RS256" || !header.kid) return null;
+    if (!["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)) return null;
+    if (claims.aud !== env.GOOGLE_CLIENT_ID || (claims.azp && claims.azp !== env.GOOGLE_CLIENT_ID)) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isFinite(claims.exp) || claims.exp <= now || !Number.isFinite(claims.iat) || claims.iat > now + 60) return null;
+    if (typeof claims.nonce !== "string" || !safeEqual(claims.nonce, expectedNonce) || claims.email_verified !== true) return null;
+    const email = normalizeEmail(claims.email);
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+    if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) return null;
+    const keyResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs", { headers: { Accept: "application/json" } });
+    if (!keyResponse.ok) return null;
+    const keySet = await keyResponse.json();
+    const jwk = Array.isArray(keySet.keys) ? keySet.keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig") : null;
+    if (!jwk) return null;
+    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, base64UrlDecode(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+    if (!valid) return null;
+    return { id: claims.sub, email, name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80) };
+  } catch (error) {
+    console.error("Google ID token verification failed:", error);
+    return null;
+  }
+}
+async function handleGoogleOAuth(request, env) {
+  const url = new URL(request.url);
+  const callbackUrl = env.GOOGLE_REDIRECT_URI || (url.origin + "/api/auth/google/callback");
+  const missing = [!env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_ID" : null, !env.GOOGLE_CLIENT_SECRET ? "GOOGLE_CLIENT_SECRET" : null].filter(Boolean);
+  if (missing.length) return json({ success: false, error: "Konfigurasi Google OAuth belum tersedia: " + missing.join(", ") + ".", missing }, 503);
+  if (url.pathname === "/api/auth/google" && request.method === "GET") {
+    const state = randomBase64Url(), nonce = randomBase64Url(), verifier = randomBase64Url(48);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    const challenge = base64UrlEncode(new Uint8Array(digest));
+    const cookieData = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ state, nonce, verifier })));
+    const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authorize.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+    authorize.searchParams.set("redirect_uri", callbackUrl);
+    authorize.searchParams.set("response_type", "code");
+    authorize.searchParams.set("scope", "openid email profile");
+    authorize.searchParams.set("state", state);
+    authorize.searchParams.set("nonce", nonce);
+    authorize.searchParams.set("code_challenge", challenge);
+    authorize.searchParams.set("code_challenge_method", "S256");
+    authorize.searchParams.set("prompt", "select_account");
+    return new Response(null, { status: 302, headers: {
+      Location: authorize.toString(),
+      "Set-Cookie": "nt_google_oauth=" + cookieData + "; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600",
+      "Cache-Control": "no-store"
+    }});
+  }
+  if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
+    const clearCookie = "nt_google_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0";
+    const finishError = message => {
+      const response = oauthRedirect(url.origin, "google_error", message);
+      response.headers.append("Set-Cookie", clearCookie);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    };
+    let saved = null;
+    try {
+      const raw = cookieValue(request, "nt_google_oauth");
+      saved = raw ? JSON.parse(new TextDecoder().decode(base64UrlDecode(raw))) : null;
+    } catch (_) {}
+    const returnedState = url.searchParams.get("state") || "";
+    if (!saved || !saved.state || !saved.nonce || !saved.verifier || !returnedState || !safeEqual(returnedState, saved.state))
+      return finishError("Verifikasi keamanan Google tidak cocok. Silakan mulai login kembali.");
+    if (url.searchParams.get("error")) return finishError("Google membatalkan proses masuk. Silakan coba lagi.");
+    const code = url.searchParams.get("code");
+    if (!code || code.length > 2048) return finishError("Kode otorisasi Google tidak tersedia.");
+    try {
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+        body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: callbackUrl, grant_type: "authorization_code", code_verifier: saved.verifier })
+      });
+      const tokenData = await tokenResponse.json().catch(() => null);
+      if (!tokenResponse.ok || !tokenData || !tokenData.id_token) return finishError("Google tidak memberikan token identitas yang valid.");
+      const identity = await verifyGoogleIdToken(env, tokenData.id_token, saved.nonce);
+      if (!identity) return finishError("Identitas Google tidak lolos pemeriksaan keamanan.");
+      if (!env.DB) return finishError("Database akun NEILTzy AI belum tersedia.");
+      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(identity.email).first();
+      if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
+      if (!user) {
+        const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
+        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+        const passwordHash = await hashPassword(randomPassword, salt);
+        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
+        user = { id, name: identity.name, email: identity.email, account_status: "active" };
+      }
+      const session = await createSession(env, user);
+      const response = oauthRedirect(url.origin, "google_token", session.token);
+      response.headers.append("Set-Cookie", clearCookie);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    } catch (error) {
+      console.error("Google OAuth callback failed:", error);
+      return finishError("Login Google gagal diproses. Silakan coba lagi.");
+    }
+  }
+  return json({ success: false, error: "Endpoint Google OAuth tidak ditemukan." }, 404);
+}
+
 async function handleGithubOAuth(request, env) {
   const url = new URL(request.url);
   const callbackUrl = env.GITHUB_REDIRECT_URI || `${url.origin}/api/auth/github/callback`;
@@ -192,44 +318,6 @@ async function verifyTurnstile(env, token, request) {
 }
 
 
-export async function verifySupabaseAccessToken(env, accessToken) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY ||
-      typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 8192) {
-    return null;
-  }
-  const baseUrl = String(env.SUPABASE_URL).replace(/\/+$/, "");
-  let response;
-  try {
-    response = await fetch(baseUrl + "/auth/v1/user", {
-      method: "GET",
-      headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY,
-        Authorization: "Bearer " + accessToken,
-        Accept: "application/json"
-      }
-    });
-  } catch (error) {
-    console.error("Supabase identity request failed:", error);
-    return null;
-  }
-  if (!response.ok) return null;
-  const identity = await response.json().catch(() => null);
-  const email = normalizeEmail(identity && identity.email);
-  if (!identity || !identity.id ||
-      !(identity.email_confirmed_at || identity.confirmed_at) ||
-      !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return null;
-  }
-  const identities = Array.isArray(identity.identities) ? identity.identities : [];
-  const googleIdentity = identity.app_metadata?.provider === "google" ||
-    identities.some(item => item && item.provider === "google");
-  if (!googleIdentity) return null;
-  const metadata = identity.user_metadata || {};
-  const name = String(metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0])
-    .trim().slice(0, 80);
-  return { id: String(identity.id), email, name };
-}
-
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -239,6 +327,7 @@ export async function handleAuth(request, env) {
     "auth:" + rateLimitIp
   );
   if (rateLimitResponse) return rateLimitResponse;
+  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") return handleGoogleOAuth(request, env);
   if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
   try {
@@ -251,43 +340,13 @@ export async function handleAuth(request, env) {
         appOrigin: APP_ORIGIN,
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
         providers: {
-          google: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
+          google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
           github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
-        },
-        supabaseUrl: env.SUPABASE_URL || null,
-        supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
+        }
       });
     }
 
-    if (action === "supabase_verify") {
-      const identity = await verifySupabaseAccessToken(env, body.accessToken);
-      if (!identity) return json({ success: false, error: "Identitas Google belum berhasil diverifikasi oleh Supabase Auth." }, 401);
-      return json({ success: true, identity: { id: identity.id, email: identity.email, name: identity.name } });
-    }
-
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
-
-    if (action === "supabase_exchange") {
-      const identity = await verifySupabaseAccessToken(env, body.accessToken);
-      if (!identity) return json({ success: false, error: "Identitas Supabase tidak valid atau email belum terverifikasi." }, 401);
-      let user = await env.DB.prepare("undefined")
-        .bind(identity.email).first();
-      if (!user) {
-        const id = crypto.randomUUID();
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
-        const passwordHash = await hashPassword(randomPassword, salt);
-        await env.DB.prepare(
-          "INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-        ).bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
-        user = { id, name: identity.name, email: identity.email };
-      }
-      if (user.account_status !== "active") return blockedAccountResponse();
-      const session = await createSession(env, user);
-      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      return json({ success: true, ...session, isDeveloper, role: isDeveloper ? "developer" : "user" });
-    }
 
     if (action === "logout") {
       const token = String(body.token || "");
