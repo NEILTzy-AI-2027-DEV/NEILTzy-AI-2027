@@ -85,7 +85,7 @@ export async function handleChat(request, env, ctx) {
           response: internalExecution.response,
           status: "completed"
         }
-      : await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+      : await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt, teacherConsultation: body.teacherConsultation === true });
 
     const responseText = result?.response || result?.reply || result?.message || result?.text || "";
     const autonomousEvaluation = evaluateAutonomousResponse(responseText);
