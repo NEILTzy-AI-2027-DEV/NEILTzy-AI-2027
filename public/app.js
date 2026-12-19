@@ -1462,12 +1462,16 @@ chatForm.addEventListener('submit', async (e) => {
   function showChooser(){
     chooser.hidden=false;
     emailScreen.hidden=true;
+    const outsideCreate=document.getElementById("ntCreateAccountOutside");
+    if(outsideCreate)outsideCreate.hidden=false;
     showStatus("");
   }
   function showEmail(nextMode){
     mode=nextMode;
     chooser.hidden=true;
     emailScreen.hidden=false;
+    const outsideCreate=document.getElementById("ntCreateAccountOutside");
+    if(outsideCreate)outsideCreate.hidden=true;
     document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create Account":"Sign In";
     document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
     nameField.hidden=mode!=="signup";
@@ -1820,6 +1824,7 @@ chatForm.addEventListener('submit', async (e) => {
     });
   }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signin"));
+  document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   if(passwordToggle){
     passwordToggle.addEventListener("click",()=>{
