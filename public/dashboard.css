@@ -424,3 +424,40 @@ body{
  .nd-tile{min-height:190px;padding-top:110px}
  .nd-tile:before{height:126px}
 }
+
+
+/* Official uploaded NEILTzy mark — shared CGI identity across dashboard modules. */
+.nd-brand-mark{
+  position:relative;width:42px!important;height:42px!important;flex:0 0 42px;
+  display:grid!important;place-items:center;border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(27,91,129,.38),rgba(8,20,39,.72))!important;
+  border:1px solid rgba(116,224,255,.42);
+  box-shadow:inset 0 1px rgba(255,255,255,.24),0 7px 24px rgba(0,0,0,.38),0 0 24px rgba(38,181,232,.2)!important;
+  overflow:visible;
+}
+.nd-brand-mark img{
+  display:block;width:31px;height:34px;object-fit:contain;
+  filter:drop-shadow(0 2px 0 rgba(255,255,255,.25))
+    drop-shadow(0 4px 7px rgba(34,176,237,.42))
+    drop-shadow(0 0 13px rgba(64,209,255,.38));
+  transform:perspective(400px) rotateY(-8deg);
+}
+.nd-brand-mark:after{
+  content:"";position:absolute;inset:-5px;border-radius:15px;z-index:-1;
+  background:radial-gradient(circle,rgba(45,190,245,.2),transparent 70%);
+  filter:blur(5px);
+}
+.nd-top-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.nd-top-brand>img{
+  width:25px;height:27px;object-fit:contain;
+  filter:drop-shadow(0 2px 5px rgba(47,187,239,.5)) drop-shadow(0 0 10px rgba(56,194,255,.26));
+}
+.nd-top-brand>span:first-of-type{font-weight:800;color:#edfaff;letter-spacing:.15px}
+.nd-top-brand>span:nth-of-type(2){padding:0 3px;color:#53647d}
+.nd-top-brand>b{color:#f4f8ff}
+@media(max-width:760px){
+ .nd-brand-mark{width:39px!important;height:39px!important;flex-basis:39px}
+ .nd-brand-mark img{width:29px;height:31px}
+ .nd-top-brand{gap:6px}
+ .nd-top-brand>img{width:22px;height:24px}
+}
