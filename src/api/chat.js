@@ -60,7 +60,7 @@ export async function handleChat(request, env, ctx) {
       mode: effectiveMode
     });
     const autonomousContext = buildAutonomousContext(autonomousPlan);
-    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, autonomousContext].filter(Boolean).join("\\n\\n");
+    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, autonomousContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
