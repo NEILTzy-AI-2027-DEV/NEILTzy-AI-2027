@@ -22,7 +22,7 @@ export function createAutonomousPlan({ message, task, mathContext = "", codingAn
   if (category === "research") {
     steps.push({ id: "research", owner: "provider_assisted", purpose: "Cari dan bandingkan bukti; tandai kebutuhan sumber terkini." });
   }
-  steps.push({ id: "synthesize", owner: "neiltzy_core", purpose: "Susun jawaban berdasarkan hasil internal dan dukungan provider." });
+  steps.push({ id: "synthesize", owner: "provider_assisted", purpose: "Hasilkan draf jawaban berdasarkan rencana dan konteks yang disiapkan NEILTzy Core." });
   steps.push({ id: "quality_check", owner: "neiltzy_core", purpose: "Periksa kelengkapan, konsistensi, dan klaim yang belum diverifikasi." });
 
   return {
@@ -61,7 +61,6 @@ export function evaluateAutonomousResponse(response) {
   const checks = {
     nonEmpty: text.length > 0,
     withinOutputLimit: text.length <= 50000,
-    noProviderExecutionClaim: true
   };
   return {
     status: Object.values(checks).every(Boolean) ? "passed_basic_checks" : "needs_review",
