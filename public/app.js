@@ -1218,7 +1218,7 @@ chatForm.addEventListener('submit', async (e) => {
   const googleButton=document.getElementById("ntGoogleLogin");
   if(googleButton){
     googleButton.disabled=false;
-    googleButton.addEventListener("click",event=>{
+    googleButton.addEventListener("click",async event=>{
       event.preventDefault();
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
