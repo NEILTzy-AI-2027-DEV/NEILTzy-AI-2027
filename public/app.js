@@ -1206,6 +1206,8 @@ chatForm.addEventListener('submit', async (e) => {
   const githubToken=oauthParams.get("github_token");
   const googleError=oauthParams.get("google_error");
   const googleToken=oauthParams.get("google_token");
+  const supabaseCode=new URLSearchParams(window.location.search).get("code");
+  const supabaseAccessToken=oauthParams.get("access_token");
   let githubSessionError=githubError||"";
   let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
@@ -1225,13 +1227,22 @@ chatForm.addEventListener('submit', async (e) => {
       googleButton.disabled=true;
       if(label)label.textContent="Menghubungkan ke Google…";
       if(authInitializationPromise)await authInitializationPromise;
-      if(googleButton.dataset.configured!=="true"){
-        if(providerStatus)providerStatus.textContent="Google OAuth belum dikonfigurasi di Cloudflare Worker. Login email tetap tersedia.";
-        if(label)label.textContent="Sign in with Google";
-        googleButton.disabled=false;
+      if(googleButton.dataset.directConfigured==="true"){
+        window.location.assign("/api/auth/google");
         return;
       }
-      window.location.assign("/api/auth/google");
+      if(googleButton.dataset.fallbackConfigured==="true"){
+        try { await startSupabaseGoogleFallback(); }
+        catch(error) {
+          if(providerStatus)providerStatus.textContent="Jalur Google cadangan gagal dimulai: "+error.message;
+          if(label)label.textContent="Sign in with Google";
+          googleButton.disabled=false;
+        }
+        return;
+      }
+      if(providerStatus)providerStatus.textContent="Google OAuth belum dikonfigurasi. Login email tetap tersedia.";
+      if(label)label.textContent="Sign in with Google";
+      googleButton.disabled=false;
     });
   }
   const githubButton=document.getElementById("ntGithubLogin");
@@ -1522,6 +1533,35 @@ chatForm.addEventListener('submit', async (e) => {
     window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
     window.location.replace("/dashboard.html");
   }
+  let supabaseClientPromise=null;
+  async function getSupabaseClient(){
+    if(supabaseClientPromise)return supabaseClientPromise;
+    supabaseClientPromise=(async()=>{
+      let createClient;
+      try { ({createClient}=await import("https://esm.sh/@supabase/supabase-js@2")); }
+      catch(_) { ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")); }
+      if(!authConfig?.supabaseUrl||!authConfig?.supabasePublishableKey)throw new Error("Konfigurasi Supabase cadangan belum tersedia.");
+      return createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
+        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
+      });
+    })();
+    return supabaseClientPromise;
+  }
+  async function startSupabaseGoogleFallback(){
+    const client=await getSupabaseClient();
+    const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
+    if(error)throw error;
+  }
+  async function completeSupabaseFallback(){
+    const client=await getSupabaseClient();
+    const {data,error}=await client.auth.getSession();
+    if(error)throw error;
+    if(!data?.session?.access_token)throw new Error("Sesi Google cadangan belum tersedia setelah callback.");
+    const session=await postAuth({action:"supabase_exchange",accessToken:data.session.access_token});
+    await client.auth.signOut({scope:"local"}).catch(()=>{});
+    window.history.replaceState(null,"",window.location.pathname);
+    finishLogin(session);
+  }
   async function postAuth(payload){
     const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
@@ -1562,7 +1602,15 @@ chatForm.addEventListener('submit', async (e) => {
       authConfig=await postAuth({action:"config"});
     } catch(error) {
       console.warn("Authentication configuration unavailable:",error);
-      authConfig={providers:{google:false,github:false},turnstileSiteKey:null};
+      authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false},turnstileSiteKey:null};
+    }
+    if(supabaseCode||supabaseAccessToken){
+      try { await completeSupabaseFallback(); return; }
+      catch(error) {
+        console.warn("Supabase fallback callback failed:",error);
+        googleSessionError="Jalur Google cadangan belum selesai: "+(error.message||"Verifikasi gagal.");
+        window.history.replaceState(null,"",window.location.pathname);
+      }
     }
     const callbackToken=googleToken||githubToken;
     if(callbackToken){
@@ -1598,13 +1646,38 @@ chatForm.addEventListener('submit', async (e) => {
     root.setAttribute("aria-hidden","false");
     loadTurnstile(authConfig.turnstileSiteKey);
     if(googleButton){
-      const configured=Boolean(authConfig.providers&&authConfig.providers.google);
+      const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
+      const fallbackConfigured=Boolean(authConfig.providers&&authConfig.providers.googleFallback);
+      const configured=directConfigured||fallbackConfigured;
       googleButton.disabled=false;
       googleButton.dataset.configured=configured?"true":"false";
+      googleButton.dataset.directConfigured=directConfigured?"true":"false";
+      googleButton.dataset.fallbackConfigured=fallbackConfigured?"true":"false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=configured?"Ready":"Not configured";
+      badge.textContent=directConfigured?"Direct":(fallbackConfigured?"Backup":"Not configured");
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
+    }
+    if(googleSessionError&&authConfig.providers?.googleFallback){
+      let fallbackButton=document.getElementById("ntGoogleFallback");
+      if(!fallbackButton){
+        fallbackButton=document.createElement("button");
+        fallbackButton.id="ntGoogleFallback";
+        fallbackButton.type="button";
+        fallbackButton.className="nt-google-fallback";
+        fallbackButton.textContent="Coba jalur Google cadangan";
+        googleButton.insertAdjacentElement("afterend",fallbackButton);
+        fallbackButton.addEventListener("click",async()=>{
+          fallbackButton.disabled=true;
+          fallbackButton.textContent="Menghubungkan ke Google…";
+          try { await startSupabaseGoogleFallback(); }
+          catch(error) {
+            fallbackButton.disabled=false;
+            fallbackButton.textContent="Coba jalur Google cadangan";
+            if(providerStatus)providerStatus.textContent="Jalur cadangan tidak tersedia: "+error.message;
+          }
+        });
+      }
     }
     if(githubButton){
       const configured=Boolean(authConfig.providers&&authConfig.providers.github);
