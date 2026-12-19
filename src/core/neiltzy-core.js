@@ -71,8 +71,8 @@ export async function runNeiltzyCore({
     provider,
     attemptedProviders,
     response,
-    modelMode: provider === "neiltzy" ? "self_hosted" : "teacher_assisted",
-    providerRole: provider === "neiltzy" ? "internal_model" : "guru_besar_ai",
+    modelMode: provider === "neiltzy" ? "self_hosted" : "external_model",
+    providerRole: provider === "neiltzy" ? "internal_model" : (provider === "openai" || provider === "gemini" ? "guru_besar_ai" : "external_inference_provider"),
     decision: {
       ...decision.decision,
       strategy: teacherConsultation ? "neiltzy_core_teacher_consultation" : "neiltzy_core_direct_execution",
