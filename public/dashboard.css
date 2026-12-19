@@ -464,6 +464,3 @@ body{
 
 
 
-
-/* Use the user's exact uploaded wallpaper in the existing dashboard hero (replace, do not add a second image). */
-.nd-hero{background-image:linear-gradient(90deg,rgba(3,12,24,.88) 0%,rgba(3,12,24,.58) 48%,rgba(3,12,24,.12) 100%),url('/images/walpaper1.jpg')!important;background-size:cover!important;background-position:center 48%!important;background-repeat:no-repeat!important}
