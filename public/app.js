@@ -1227,17 +1227,19 @@ chatForm.addEventListener('submit', async (e) => {
       googleButton.disabled=true;
       if(label)label.textContent="Menghubungkan ke Google…";
       if(authInitializationPromise)await authInitializationPromise;
-      if(googleButton.dataset.directConfigured==="true"){
-        window.location.assign("/api/auth/google");
-        return;
-      }
+      // Prefer the established Supabase Google OAuth route when configured.
+      // Keep direct Google OAuth as a fallback for compatible deployments.
       if(googleButton.dataset.fallbackConfigured==="true"){
         try { await startSupabaseGoogleFallback(); }
         catch(error) {
-          if(providerStatus)providerStatus.textContent="Jalur Google cadangan gagal dimulai: "+error.message;
+          if(providerStatus)providerStatus.textContent="Jalur Google melalui Supabase gagal dimulai: "+error.message;
           if(label)label.textContent="Sign in with Google";
           googleButton.disabled=false;
         }
+        return;
+      }
+      if(googleButton.dataset.directConfigured==="true"){
+        window.location.assign("/api/auth/google");
         return;
       }
       if(providerStatus)providerStatus.textContent="Google OAuth belum dikonfigurasi. Login email tetap tersedia.";
@@ -1703,7 +1705,7 @@ chatForm.addEventListener('submit', async (e) => {
       googleButton.dataset.fallbackConfigured=fallbackConfigured?"true":"false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=directConfigured?"Direct":(fallbackConfigured?"Backup":"Not configured");
+      badge.textContent=fallbackConfigured?"Supabase":(directConfigured?"Direct":"Not configured");
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
     }
     if(googleSessionError&&authConfig.providers?.googleFallback){
