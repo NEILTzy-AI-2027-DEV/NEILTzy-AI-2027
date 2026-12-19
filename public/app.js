@@ -1533,6 +1533,10 @@ chatForm.addEventListener('submit', async (e) => {
         startSessionHeartbeat();
         supabaseSessionError="";
         window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
+        // Navigate only after the Worker has created and re-verified the app session.
+        // The dashboard requires this D1 session token; Google verification alone
+        // must never redirect into a dashboard that would immediately reject access.
+        window.location.replace("/dashboard.html");
       }catch(error){
         supabaseSessionError=error.message||"Sesi internal belum tersedia.";
         setAppSessionState("pending","Google aktif • sesi aplikasi tertunda");
