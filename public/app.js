@@ -1429,9 +1429,17 @@ chatForm.addEventListener('submit', async (e) => {
   function emailLooksValid(value){
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
+  function getCaptchaToken(){
+    if(!turnstileSiteKey)return "";
+    return window.turnstile&&turnstileWidgetId!==null
+      ?(window.turnstile.getResponse(turnstileWidgetId)||""):"";
+  }
   function updateSubmitAvailability(){
     if(mode==="signup"){
-      submit.disabled=!(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&updatePasswordRules());
+      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&updatePasswordRules());
+      const captchaValid=Boolean(turnstileSiteKey&&getCaptchaToken());
+      submit.disabled=!(fieldsValid&&captchaValid);
+      if(captchaContainer)captchaContainer.hidden=!turnstileSiteKey;
     }else{
       submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
     }
@@ -1567,7 +1575,15 @@ chatForm.addEventListener('submit', async (e) => {
     if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
     const target=document.getElementById("ntTurnstileWidget");
     if(!target)return;
-    try{turnstileWidgetId=window.turnstile.render(target,{sitekey:turnstileSiteKey,theme:"light"});}catch(_){}
+    try{
+      turnstileWidgetId=window.turnstile.render(target,{
+        sitekey:turnstileSiteKey,
+        theme:"light",
+        callback:()=>updateSubmitAvailability(),
+        "expired-callback":()=>updateSubmitAvailability(),
+        "error-callback":()=>updateSubmitAvailability()
+      });
+    }catch(_){}
   }
   function loadTurnstile(siteKey){
     turnstileSiteKey=siteKey||null;
@@ -1801,9 +1817,22 @@ chatForm.addEventListener('submit', async (e) => {
       updateSubmitAvailability();
       showStatus("Lengkapi semua persyaratan password sebelum membuat akun.");return;
     }
+    let captchaToken="";
+    if(mode==="signup"){
+      if(!turnstileSiteKey){
+        showStatus("Pendaftaran sementara tidak tersedia karena CAPTCHA belum dikonfigurasi.");
+        return;
+      }
+      captchaToken=getCaptchaToken();
+      if(!captchaToken){
+        showStatus("Selesaikan CAPTCHA terlebih dahulu sebelum membuat akun.");
+        updateSubmitAvailability();
+        return;
+      }
+    }
     setBusy(true);showStatus("");
     try{
-      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password});
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,turnstileToken:captchaToken});
       finishLogin(data);
     }catch(error){
       showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
