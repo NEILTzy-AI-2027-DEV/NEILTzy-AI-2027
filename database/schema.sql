@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT NOT NULL UNIQUE,
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (user_id)
         REFERENCES users(id)
         ON DELETE CASCADE
