@@ -308,3 +308,21 @@ body.auth-locked::after{
 @keyframes ntBrainScan{0%{transform:translateY(-17px);opacity:0}25%{opacity:.9}75%{opacity:.9}100%{transform:translateY(17px);opacity:0}}
 @media(max-width:600px){#neiltzyAuthModal .nt-brain-animation{width:94px;height:68px;margin:0 auto 7px}}
 @media(prefers-reduced-motion:reduce){#neiltzyAuthModal .nt-brain-animation,#neiltzyAuthModal .nt-brain-outline,#neiltzyAuthModal .nt-brain-nodes circle,#neiltzyAuthModal .nt-brain-scan{animation:none!important}}
+
+
+/* Password visibility control and live policy checklist. */
+#neiltzyAuthModal .nt-password-wrap{position:relative;display:block;width:100%}
+#neiltzyAuthModal .nt-password-wrap input{padding-right:54px}
+#neiltzyAuthModal .nt-password-toggle{position:absolute;top:50%;right:9px;display:grid;place-items:center;width:36px;height:36px;padding:0;transform:translateY(-50%);border:0;border-radius:9px;background:transparent;color:#62748c;cursor:pointer}
+#neiltzyAuthModal .nt-password-toggle:hover{background:#edf5ff;color:#0871ca}
+#neiltzyAuthModal .nt-password-toggle:focus-visible{outline:2px solid #3995e5;outline-offset:2px}
+#neiltzyAuthModal .nt-eye-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#neiltzyAuthModal .nt-auth-password-rules{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+#neiltzyAuthModal .nt-auth-password-rules[hidden]{display:none!important}
+#neiltzyAuthModal .nt-auth-password-rules li{position:relative;padding-left:18px;color:#718096;transition:color .16s ease}
+#neiltzyAuthModal .nt-auth-password-rules li::before{content:"○";position:absolute;left:0;color:#94a3b8;font-weight:800}
+#neiltzyAuthModal .nt-auth-password-rules li.is-valid{color:#16834c;font-weight:700}
+#neiltzyAuthModal .nt-auth-password-rules li.is-valid::before{content:"✓";color:#16a34a}
+#neiltzyAuthModal .nt-auth-password-rules li.is-invalid{color:#718096}
+#neiltzyAuthModal .nt-auth-password-rules.all-valid{background:#effaf3}
+@media(max-width:520px){#neiltzyAuthModal .nt-auth-password-rules{grid-template-columns:1fr}}
