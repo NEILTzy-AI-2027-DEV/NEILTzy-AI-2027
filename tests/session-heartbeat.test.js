@@ -25,6 +25,7 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
                     id: "user-1",
                     name: "Test User",
                     email: "test@example.com",
+                    account_status: "active",
                     session_id: "session-1"
                   };
                 }
@@ -77,4 +78,36 @@ test("session heartbeat rejects an invalid token before querying D1", async () =
     body: JSON.stringify({ action: "heartbeat", token: "bad" })
   }), env);
   assert.equal(response.status, 401);
+});
+
+
+test("session heartbeat blocks a suspended account", async () => {
+  const token = "b".repeat(64);
+  const expectedHash = await tokenHash(token);
+  const env = {
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: {
+      prepare(sql) {
+        if (sql.includes("FROM sessions s JOIN users u")) {
+          return { bind(hash) { return { async first() {
+            assert.equal(hash, expectedHash);
+            return {
+              id: "user-2", name: "Suspended User", email: "suspended@example.com",
+              account_status: "suspended", session_id: "session-2"
+            };
+          } }; } };
+        }
+        throw new Error("Session activity must not be updated for a suspended account");
+      }
+    }
+  };
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "heartbeat", token })
+  }), env);
+  const payload = await response.json();
+  assert.equal(response.status, 403);
+  assert.equal(payload.blocked, true);
+  assert.equal(payload.code, "ACCOUNT_SUSPENDED");
 });
