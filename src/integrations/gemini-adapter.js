@@ -1,0 +1,1 @@
+import {generateGemini} from "../ai/gemini.js"; export const geminiAdapter=(input)=>generateGemini(input);
