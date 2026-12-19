@@ -68,6 +68,29 @@ function randomBase64Url(size = 32) {
 function decodeJwtPart(value) {
   return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
 }
+export async function verifySupabaseAccessToken(env, accessToken) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY ||
+      typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 8192) return null;
+  const baseUrl = String(env.SUPABASE_URL).replace(/\/+$/, "");
+  let response;
+  try {
+    response = await fetch(baseUrl + "/auth/v1/user", {
+      method: "GET",
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken, Accept: "application/json" }
+    });
+  } catch (error) { console.error("Supabase identity request failed:", error); return null; }
+  if (!response.ok) return null;
+  const identity = await response.json().catch(() => null);
+  const email = normalizeEmail(identity && identity.email);
+  if (!identity || !identity.id || !(identity.email_confirmed_at || identity.confirmed_at) ||
+      !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  const identities = Array.isArray(identity.identities) ? identity.identities : [];
+  if (!(identity.app_metadata?.provider === "google" || identities.some(item => item && item.provider === "google"))) return null;
+  const metadata = identity.user_metadata || {};
+  const name = String(metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0]).trim().slice(0, 80);
+  return { id: String(identity.id), email, name };
+}
+
 export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
   try {
     if (!env.GOOGLE_CLIENT_ID || typeof idToken !== "string" || idToken.length > 8192) return null;
@@ -340,13 +363,42 @@ export async function handleAuth(request, env) {
         appOrigin: APP_ORIGIN,
         turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
         providers: {
-          google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          google: Boolean((env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) || (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY)),
+          googleDirect: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          googleFallback: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
           github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
-        }
+        },
+        supabaseUrl: env.SUPABASE_URL || null,
+        supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
       });
     }
 
+    if (action === "supabase_verify") {
+      const identity = await verifySupabaseAccessToken(env, body.accessToken);
+      if (!identity) return json({ success: false, error: "Identitas Google cadangan tidak valid atau email belum terverifikasi." }, 401);
+      return json({ success: true, identity: { id: identity.id, email: identity.email, name: identity.name } });
+    }
+
     if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
+
+    if (action === "supabase_exchange") {
+      const identity = await verifySupabaseAccessToken(env, body.accessToken);
+      if (!identity) return json({ success: false, error: "Identitas Google cadangan tidak valid atau email belum terverifikasi." }, 401);
+      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(identity.email).first();
+      if (user && user.account_status !== "active") return blockedAccountResponse();
+      if (!user) {
+        const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
+        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+        const passwordHash = await hashPassword(randomPassword, salt);
+        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
+        user = { id, name: identity.name, email: identity.email, account_status: "active" };
+      }
+      const session = await createSession(env, user);
+      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
+      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
+      return json({ success: true, ...session, isDeveloper, role: isDeveloper ? "developer" : "user" });
+    }
 
     if (action === "logout") {
       const token = String(body.token || "");
