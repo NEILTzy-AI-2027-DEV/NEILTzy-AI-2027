@@ -1591,10 +1591,11 @@ chatForm.addEventListener('submit', async (e) => {
       if(question)question.textContent=result.question;
     }catch(error){
       if(question)question.textContent="CAPTCHA tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
+      captchaChallenge="unavailable";
       if(feedback)feedback.textContent=error.message||"Tantangan tidak tersedia.";
     }finally{
       captchaLoading=false;
-      if(verifyButton)verifyButton.disabled=!captchaChallenge;
+      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent=captchaChallenge==="unavailable"?"Coba lagi":"Verifikasi";}
       updateSubmitAvailability();
     }
   }
@@ -1790,7 +1791,7 @@ chatForm.addEventListener('submit', async (e) => {
     if(status.textContent)showStatus("");
   }));
   const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
-  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",verifyInternalCaptcha);
+  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{\n    if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}\n    verifyInternalCaptcha();\n  });
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const email=emailInput.value.trim();
