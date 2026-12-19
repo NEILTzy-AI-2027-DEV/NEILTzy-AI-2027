@@ -1,86 +1,51 @@
 import { orchestrate } from "./orchestrator.js";
-import { createAutonomousPlan } from "./planner-engine.js";
-import { buildRequestContext } from "./context-engine.js";
+import { bootstrapNeiltzyRequest } from "./bootstrap.js";
 import { consultTeachers } from "../ai/teacher-manager.js";
 import { generateNeiltzyModel } from "../ai/neiltzy-model.js";
 import { generateGemini } from "../ai/gemini.js";
 import { generateOpenAI } from "../ai/openai.js";
 import { generateCloudflare } from "../ai/cloudflare.js";
+import { inspectPrivacy } from "../security/privacy-guard.js";
+import { getModelRuntimeStatus } from "../intelligence/model-engine.js";
+import { buildHealthSnapshot } from "../monitoring/health-monitor.js";
+import { createAuditEvent } from "../monitoring/audit-log.js";
 
-const MODEL_EXECUTORS = {
-  neiltzy: generateNeiltzyModel,
-  gemini: generateGemini,
-  openai: generateOpenAI,
-  cloudflare: generateCloudflare
-};
+const MODEL_EXECUTORS = { neiltzy:generateNeiltzyModel, gemini:generateGemini, openai:generateOpenAI, cloudflare:generateCloudflare };
 
-/**
- * Main request entry point. NEILTzy Core owns planning and provider decisions.
- * A selected provider is called once; provider failures are surfaced, not silently
- * re-labelled as a fallback. Explicit teacher consultation can query both teachers.
- */
-export async function runNeiltzyCore({
-  message,
-  env,
-  preferredProvider,
-  systemPrompt = "",
-  teacherConsultation = false,
-  retainForLearning = false,
-  learningConsent = false
-}) {
-  const decision = await orchestrate({ message, env, preferredProvider });
-  const context = buildRequestContext({ message, task: decision.task });
-  const plan = createAutonomousPlan({
-    task: decision.task,
-    teacherConsultation
-  });
-
-  let response;
-  let teacherReport = null;
-  let provider = decision.provider;
-  let attemptedProviders = [];
+/** NEILTzy Core owns request interpretation, planning and provider decisions. */
+export async function runNeiltzyCore({ message, env, preferredProvider, systemPrompt="", teacherConsultation=false, retainForLearning=false, learningConsent=false }) {
+  const startedAt = Date.now();
+  const pipeline = bootstrapNeiltzyRequest({ message, teacherConsultation });
+  if (!pipeline.bootstrapped || pipeline.context.status !== "ready") throw new Error("NEILTzy Core menolak konteks permintaan yang tidak valid.");
+  const privacy = inspectPrivacy(message);
+  const decision = await orchestrate({ message:pipeline.context.message, env, preferredProvider });
+  const plan = { ...pipeline.plan, task:decision.task, intent:pipeline.intent, reasoningFrame:pipeline.reasoning };
+  let response, teacherReport=null, provider=decision.provider, attemptedProviders=[];
 
   if (teacherConsultation) {
-    teacherReport = await consultTeachers({
-      message: context.message,
-      env,
-      systemPrompt,
-      teachers: ["openai", "gemini"],
-      retainForLearning,
-      consent: learningConsent
-    });
-    const chosen = teacherReport.results.find((item) => item.provider === decision.provider && item.success)
-      || teacherReport.results.find((item) => item.success);
+    teacherReport = await consultTeachers({ message:pipeline.context.message, env, systemPrompt, teachers:["openai","gemini"], retainForLearning, consent:learningConsent });
+    const chosen = teacherReport.results.find(item=>item.provider===decision.provider&&item.success) || teacherReport.results.find(item=>item.success);
     if (!chosen) throw new Error("Konsultasi Guru Besar AI tidak menghasilkan jawaban.");
-    provider = chosen.provider;
-    response = chosen.response;
-    attemptedProviders = teacherReport.results.map((item) => item.provider);
+    provider=chosen.provider; response=chosen.response; attemptedProviders=teacherReport.results.map(item=>item.provider);
   } else {
-    const execute = MODEL_EXECUTORS[provider];
+    const execute=MODEL_EXECUTORS[provider];
     if (!execute) throw new Error("Mesin eksekusi provider tidak tersedia.");
-    response = await execute({ message: context.message, env, systemPrompt });
+    response=await execute({ message:pipeline.context.message, env, systemPrompt });
     if (!response) throw new Error("Model yang dipilih tidak menghasilkan jawaban.");
-    attemptedProviders = [provider];
+    attemptedProviders=[provider];
   }
 
+  const elapsedMs=Date.now()-startedAt;
+  const modelRuntime=getModelRuntimeStatus(env);
+  const health=buildHealthSnapshot({ components:{ core:true, intent:true, planner:true, reasoning:true, privacy:true, selectedProvider:Boolean(response) } });
+  const audit=createAuditEvent({ action:teacherConsultation?"teacher_consultation":"chat_generation", outcome:"completed", metadata:{ provider, task:decision.task, elapsedMs } });
   return {
-    success: true,
-    platform: "NEILTzy AI 2027",
-    authority: "NEILTzy Core",
-    task: decision.task,
-    provider,
-    attemptedProviders,
-    response,
-    modelMode: provider === "neiltzy" ? "self_hosted" : "external_model",
-    providerRole: provider === "neiltzy" ? "internal_model" : (provider === "openai" || provider === "gemini" ? "guru_besar_ai" : "external_inference_provider"),
-    decision: {
-      ...decision.decision,
-      strategy: teacherConsultation ? "neiltzy_core_teacher_consultation" : "neiltzy_core_direct_execution",
-      finalAuthority: "NEILTzy Core"
-    },
-    autonomousPlan: plan,
-    teacherReport,
-    trainingPerformed: false,
-    status: "completed"
+    success:true, platform:"NEILTzy AI 2027", authority:"NEILTzy Core", task:decision.task, intent:pipeline.intent,
+    provider, attemptedProviders, response,
+    modelMode:provider==="neiltzy"?"self_hosted":"external_model",
+    providerRole:provider==="neiltzy"?"internal_model":(provider==="openai"||provider==="gemini"?"guru_besar_ai":"external_inference_provider"),
+    decision:{...decision.decision,strategy:teacherConsultation?"neiltzy_core_teacher_consultation":"neiltzy_core_direct_execution",finalAuthority:"NEILTzy Core"},
+    autonomousPlan:plan, corePipeline:{bootstrapped:true,privacy,health,modelRuntime,performance:{durationMs:elapsedMs},audit},
+    teacherReport, trainingPerformed:false, status:"completed"
   };
 }
