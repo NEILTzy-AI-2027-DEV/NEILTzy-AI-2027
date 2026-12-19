@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-12-19T03:08:56.264Z",
+  "count": 9,
+  "images": [
+    {
+      "name": "20250915_165244.png",
+      "url": "/images/20250915_165244.png",
+      "category": "Utama",
+      "type": "PNG"
+    },
+    {
+      "name": "de371aec-bf01-4d67-8ce5-ce560a319723.webp",
+      "url": "/images/de371aec-bf01-4d67-8ce5-ce560a319723.webp",
+      "category": "Utama",
+      "type": "WEBP"
+    },
+    {
+      "name": "eaf9d218-6c69-478f-874b-688e8f3bca85.gif",
+      "url": "/images/eaf9d218-6c69-478f-874b-688e8f3bca85.gif",
+      "category": "Utama",
+      "type": "GIF"
+    },
+    {
+      "name": "google-logo.png",
+      "url": "/images/google-logo.png",
+      "category": "Utama",
+      "type": "PNG"
+    },
+    {
+      "name": "hero.jpg",
+      "url": "/images/hero.jpg",
+      "category": "Utama",
+      "type": "JPG"
+    },
+    {
+      "name": "slides1.png",
+      "url": "/images/slides1.png",
+      "category": "Utama",
+      "type": "PNG"
+    },
+    {
+      "name": "slides2.png",
+      "url": "/images/slides2.png",
+      "category": "Utama",
+      "type": "PNG"
+    },
+    {
+      "name": "slides3.png",
+      "url": "/images/slides3.png",
+      "category": "Utama",
+      "type": "PNG"
+    },
+    {
+      "name": "slides4.png",
+      "url": "/images/slides4.png",
+      "category": "Utama",
+      "type": "PNG"
+    }
+  ]
+}
