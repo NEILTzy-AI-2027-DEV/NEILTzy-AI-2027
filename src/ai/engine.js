@@ -7,7 +7,8 @@ export async function runAI({
   systemPrompt = "",
   teacherConsultation = false,
   retainForLearning = false,
-  learningConsent = false
+  learningConsent = false,
+  mode = "chat"
 }) {
   if (typeof message !== "string" || !message.trim()) {
     throw new Error("Pesan tidak valid.");
@@ -20,6 +21,7 @@ export async function runAI({
     systemPrompt,
     teacherConsultation,
     retainForLearning,
-    learningConsent
+    learningConsent,
+    mode
   });
 }
