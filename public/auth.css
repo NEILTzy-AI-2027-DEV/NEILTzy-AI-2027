@@ -240,3 +240,19 @@ body.auth-locked> :not(#neiltzyAuthModal){display:none!important}
   #neiltzyAuthModal .nt-auth-action { min-height: 60px !important; }
   #neiltzyAuthModal .nt-auth-field input { height: 54px !important; }
 }
+
+
+/* Restore cinematic photo behind the authentication panel. */
+body.auth-locked{
+  background:#061b39!important;
+}
+body.auth-locked::before{
+  background:
+    linear-gradient(115deg,rgba(3,14,34,.82),rgba(4,32,69,.62) 52%,rgba(3,13,34,.78)),
+    url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2600&q=90') center/cover no-repeat!important;
+  opacity:1!important;
+}
+body.auth-locked::after{
+  background:linear-gradient(180deg,rgba(2,12,29,.12),rgba(2,12,29,.34))!important;
+  opacity:1!important;
+}
