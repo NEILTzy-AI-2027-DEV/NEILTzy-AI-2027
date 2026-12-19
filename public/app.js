@@ -1471,33 +1471,29 @@ chatForm.addEventListener('submit', async (e) => {
     if(mode==="signup"&&turnstileSiteKey)renderTurnstile();
   }
   function finishLogin(data){
-    if(data.token)localStorage.setItem("neiltzy_token",data.token);
+    // Never expose the application as authenticated until the Worker has
+    // issued a token and the app session has been verified.
+    if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
+    localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
-    if(data.user){
-      authState.user={...data.user,role:data.role||data.user.role||"user"};
-      window.__NEILTZY_USER__=authState.user;
-      if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
-      if(accountEmail)accountEmail.textContent=authState.user.email||"";
-      if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
-      if(accountWrap)accountWrap.hidden=false;
-    }
-    publishAuthState("authenticated",data.user||authState.user);
-    setAppSessionState(data.token?"active":"pending");
+    authState.user={...data.user,role:data.role||data.user.role||"user"};
+    window.__NEILTZY_USER__=authState.user;
+    if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
+    if(accountEmail)accountEmail.textContent=authState.user.email||"";
+    if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
+    if(accountWrap)accountWrap.hidden=false;
+    publishAuthState("authenticated",authState.user);
+    setAppSessionState("active");
     if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
     if(presenceText)presenceText.textContent="Online";
-    if(data.token)startSessionHeartbeat();
+    startSessionHeartbeat();
     document.body.dataset.authenticated="true";
     if(logoutButton)logoutButton.textContent="Keluar";
     document.body.classList.remove("auth-locked");
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
-    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||authState.user||null}));
-    // Email/password and GitHub sessions already have a verified Worker token.
-    // Send them straight to the main workspace; Google continues its exchange flow
-    // and redirects only after its D1 session has been confirmed.
-    if(data.token){
-      window.location.replace("/dashboard.html");
-    }
+    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
+    window.location.replace("/dashboard.html");
   }
   async function postAuth(payload){
     const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
@@ -1517,36 +1513,36 @@ chatForm.addEventListener('submit', async (e) => {
       supabaseIdentityVerified=true;
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
 
-      // Verified Google identity opens the main UI immediately. D1 is app
-      // session management only and cannot reverse this frontend access state.
-      if(authState.status!=="authenticated"){
-        finishLogin({user:{...verified.identity,role:"user"},role:"user"});
-      }
-      setAppSessionState("pending","Google aktif • menyinkronkan sesi aplikasi…");
+      // Google identity alone is not an application login. Keep the login
+      // screen visible until the Worker issues and verifies the D1 app session.
+      document.body.classList.add("auth-locked");
+      root.hidden=false;
+      root.setAttribute("aria-hidden","false");
+      if(providerStatus)providerStatus.textContent="Google terverifikasi • menyiapkan sesi aplikasi…";
       try{
         const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
         if(!exchanged?.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
         const confirmed=await postAuth({action:"session",token:exchanged.token});
         if(!confirmed?.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
-        localStorage.setItem("neiltzy_token",exchanged.token);
-        localStorage.removeItem("auth_token");
-        authState.user={...verified.identity,...confirmed.user,role:confirmed.role||"user"};
-        window.__NEILTZY_USER__=authState.user;
-        if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
-        if(accountEmail)accountEmail.textContent=authState.user.email||"";
-        if(accountRole)accountRole.textContent=confirmed.isDeveloper||confirmed.role==="developer"?"Developer":"Akun terverifikasi";
-        setAppSessionState("active");
-        startSessionHeartbeat();
         supabaseSessionError="";
-        window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
-        // Navigate only after the Worker has created and re-verified the app session.
-        // The dashboard requires this D1 session token; Google verification alone
-        // must never redirect into a dashboard that would immediately reject access.
-        window.location.replace("/dashboard.html");
+        finishLogin({...confirmed,user:{...verified.identity,...confirmed.user},token:exchanged.token});
       }catch(error){
         supabaseSessionError=error.message||"Sesi internal belum tersedia.";
-        setAppSessionState("pending","Google aktif • sesi aplikasi tertunda");
-        console.warn("Google verified; internal app session will retry later:",error);
+        // A failed exchange is a failed application login: stay on the login UI.
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+        authState.user=null;
+        authState.appSession="none";
+        publishAuthState("guest",null,supabaseSessionError);
+        setAppSessionState("none");
+        document.body.classList.add("auth-locked");
+        delete document.body.dataset.authenticated;
+        root.hidden=false;
+        root.setAttribute("aria-hidden","false");
+        if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+        if(presenceText)presenceText.textContent="Offline";
+        if(providerStatus)providerStatus.textContent="Login Google belum selesai: "+supabaseSessionError;
+        console.warn("Google verified but app session creation failed:",error);
       }
       return true;
     })();
@@ -1554,11 +1550,20 @@ chatForm.addEventListener('submit', async (e) => {
     finally{supabaseExchangePromise=null;}
   }
   function showSupabaseFinalizationError(message){
-    // Keadaan ini hanya menandai sesi internal; jangan pernah mengunci ulang
-    // menu setelah identitas Google sudah diverifikasi.
-    if(supabaseIdentityVerified){
-      setAppSessionState("pending",message||"Google aktif • sesi aplikasi tertunda");
-      return;
+    // Identity-provider success without an app session is still a failed login.
+    if(supabaseIdentityVerified&&!localStorage.getItem("neiltzy_token")){
+      localStorage.removeItem("auth_token");
+      authState.user=null;
+      authState.appSession="none";
+      publishAuthState("guest",null,message||"Sesi aplikasi belum berhasil dibuat.");
+      setAppSessionState("none");
+      document.body.classList.add("auth-locked");
+      delete document.body.dataset.authenticated;
+      root.hidden=false;
+      root.setAttribute("aria-hidden","false");
+      if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+      if(presenceText)presenceText.textContent="Offline";
+      if(providerStatus)providerStatus.textContent="Login Google belum selesai: "+(message||"Sesi aplikasi belum berhasil dibuat.");
     }
   }
   function renderTurnstile(){
