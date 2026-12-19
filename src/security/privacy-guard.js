@@ -1,0 +1,2 @@
+const SENSITIVE=[/password\s*[:=]/i,/api[_-]?key\s*[:=]/i,/bearer\s+[a-z0-9._-]+/i,/\b\d{12,}\b/];
+export function inspectPrivacy(text) { if(typeof text!=="string") return {safe:false,findings:["invalid_input"]}; const findings=SENSITIVE.flatMap((p,i)=>p.test(text)?["possible_secret_"+i]:[]); return {safe:findings.length===0,findings,action:findings.length?"redact_or_exclude":"continue"}; }
