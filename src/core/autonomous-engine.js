@@ -4,43 +4,49 @@ function normalizeMode(mode) {
   return ["chat", "prompt", "debug"].includes(mode) ? mode : "chat";
 }
 
-export function createAutonomousPlan({ message, task, mathContext = "", codingAnalysis = {}, mode = "chat" } = {}) {
+export function createAutonomousPlan({ message, task, mathContext = "", codingAnalysis = {}, internalExecution = null, mode = "chat" } = {}) {
   const cleanMessage = typeof message === "string" ? message.trim() : "";
   if (!cleanMessage) {
-    return { version: "1.0.0", status: "rejected", task: "unknown", mode: normalizeMode(mode), steps: [], requiresProvider: false, reason: "empty_input" };
+    return { version: "1.1.0", status: "rejected", task: "unknown", mode: normalizeMode(mode), steps: [], requiresProvider: false, reason: "empty_input" };
   }
 
   const category = TASK_ORDER.includes(task?.category) ? task.category : "general";
   const steps = [{ id: "understand", owner: "neiltzy_core", purpose: "Tentukan tujuan, batasan, dan bentuk keluaran." }];
-
-  if (mathContext) {
-    steps.push({ id: "calculate", owner: "internal_math_engine", purpose: "Gunakan hasil hitung deterministik yang tersedia." });
+  if (internalExecution?.handled) {
+    steps.push({ id: "execute_internal", owner: internalExecution.capability, purpose: "Jalankan kemampuan deterministik internal tanpa provider." });
+  } else if (mathContext) {
+    steps.push({ id: "calculate", owner: "internal_math_engine", purpose: "Gunakan hasil hitung deterministik yang tersedia sebagai konteks." });
   }
   if (codingAnalysis?.isCoding) {
-    steps.push({ id: "diagnose", owner: "neiltzy_core", purpose: "Periksa gejala, kemungkinan akar masalah, dan kasus tepi." });
+    steps.push({ id: "diagnose", owner: "neiltzy_core", purpose: "Periksa gejala dan batas diagnostik; jangan mengklaim menjalankan kode." });
   }
   if (category === "research") {
-    steps.push({ id: "research", owner: "provider_assisted", purpose: "Cari dan bandingkan bukti; tandai kebutuhan sumber terkini." });
+    steps.push({ id: "research", owner: "provider_assisted", purpose: "Riset langsung belum tersedia pada tahap ini; delegasikan hanya bila provider memiliki akses yang sesuai." });
   }
-  steps.push({ id: "synthesize", owner: "provider_assisted", purpose: "Hasilkan draf jawaban berdasarkan rencana dan konteks yang disiapkan NEILTzy Core." });
+  if (!internalExecution?.handled) {
+    steps.push({ id: "synthesize", owner: "provider_assisted", purpose: "Minta draf jawaban untuk pekerjaan yang belum didukung kemampuan internal." });
+  }
   steps.push({ id: "quality_check", owner: "neiltzy_core", purpose: "Periksa kelengkapan, konsistensi, dan klaim yang belum diverifikasi." });
 
   return {
-    version: "1.0.0",
+    version: "1.1.0",
     status: "planned",
     task: category,
     mode: normalizeMode(mode),
     steps,
-    requiresProvider: true,
+    requiresProvider: !internalExecution?.handled,
     internalCapabilitiesUsed: [
-      ...(mathContext ? ["deterministic_math"] : []),
+      ...(internalExecution?.handled ? [internalExecution.capability] : []),
+      ...(mathContext && !internalExecution?.handled ? ["deterministic_math_context"] : []),
       ...(codingAnalysis?.isCoding ? ["coding_intent_diagnostics"] : []),
       "task_planning",
       "response_quality_check"
     ],
-    limitations: category === "research"
-      ? ["Live web retrieval is not executed by this planning module."]
-      : ["This plan does not train model weights or prove independent foundation-model reasoning."]
+    limitations: [
+      ...(category === "research" ? ["Live web retrieval is not executed by this system yet."] : []),
+      ...(codingAnalysis?.isCoding ? ["Arbitrary code execution and full static analysis are not implemented."] : []),
+      "Basic response checks do not establish factual correctness or train model weights."
+    ]
   };
 }
 
@@ -58,10 +64,7 @@ export function buildAutonomousContext(plan) {
 
 export function evaluateAutonomousResponse(response) {
   const text = typeof response === "string" ? response.trim() : "";
-  const checks = {
-    nonEmpty: text.length > 0,
-    withinOutputLimit: text.length <= 50000,
-  };
+  const checks = { nonEmpty: text.length > 0, withinOutputLimit: text.length <= 50000 };
   return {
     status: Object.values(checks).every(Boolean) ? "passed_basic_checks" : "needs_review",
     checks,
