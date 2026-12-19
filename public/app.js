@@ -1397,13 +1397,54 @@ chatForm.addEventListener('submit', async (e) => {
     accountPanel.appendChild(sessionRetryButton);
   }
 
+  const passwordRules=document.getElementById("ntPasswordRules");
+  const passwordRuleChecks={
+    length:value=>value.length>=8,
+    lower:value=>/[a-z]/.test(value),
+    upper:value=>/[A-Z]/.test(value),
+    number:value=>/[0-9]/.test(value),
+    special:value=>/[^A-Za-z0-9\\s]/.test(value),
+    space:value=>! /\\s/.test(value)
+  };
+  function passwordPolicy(value){
+    return Object.values(passwordRuleChecks).every(check=>check(value));
+  }
+  function updatePasswordRules(){
+    if(!passwordRules)return;
+    const value=passwordInput.value;
+    let allValid=true;
+    for(const [rule,check] of Object.entries(passwordRuleChecks)){
+      const item=passwordRules.querySelector('[data-rule="'+rule+'"]');
+      const valid=check(value);
+      allValid=allValid&&valid;
+      if(item){
+        item.classList.toggle("is-valid",valid);
+        item.classList.toggle("is-invalid",value.length>0&&!valid);
+        item.setAttribute("aria-label",(valid?"Terpenuhi: ":"Belum terpenuhi: ")+item.textContent);
+      }
+    }
+    passwordRules.classList.toggle("all-valid",allValid);
+    return allValid;
+  }
+  function emailLooksValid(value){
+    return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+  }
+  function updateSubmitAvailability(){
+    if(mode==="signup"){
+      submit.disabled=!(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&updatePasswordRules());
+    }else{
+      submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
+    }
+  }
   function showStatus(message,success=false){
     status.textContent=message||"";
     status.classList.toggle("success",Boolean(success));
   }
   function setBusy(busy){
-    submit.disabled=busy;
-    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Create Account":"Sign In");
+    submit.disabled=busy|| (mode==="signup"
+      ?!(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordPolicy(passwordInput.value))
+      :!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0));
+    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
   }
   function showChooser(){
     chooser.hidden=false;
@@ -1419,14 +1460,19 @@ chatForm.addEventListener('submit', async (e) => {
     nameField.hidden=mode!=="signup";
     nameInput.required=mode==="signup";
     passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
-    passwordInput.minLength=mode==="signup"?12:1;
-    submit.textContent=mode==="signup"?"Create Account":"Sign In";
+    passwordInput.minLength=mode==="signup"?8:1;
+    passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
+    if(passwordRules)passwordRules.hidden=mode!=="signup";
+    submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
+    updatePasswordRules();
+    updateSubmitAvailability();
     switchText.innerHTML=mode==="signup"?'Sudah memiliki akun? <button type="button" id="ntAuthSwitch">Sign In</button>':'Belum memiliki akun? <button type="button" id="ntAuthSwitch">Create Account</button>';
     captchaContainer.hidden=!(mode==="signup"&&turnstileSiteKey);
     showStatus("");
+    updateSubmitAvailability();
     const switchButton=document.getElementById("ntAuthSwitch");
     switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
-    if(mode==="signup"&&turnstileSiteKey)renderTurnstile();
+    updateSubmitAvailability();
   }
   function finishLogin(data){
     // Never expose the application as authenticated until the Worker has
@@ -1739,23 +1785,25 @@ chatForm.addEventListener('submit', async (e) => {
   }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+  [nameInput,emailInput,passwordInput].forEach(input=>input.addEventListener("input",()=>{
+    if(input===passwordInput)updatePasswordRules();
+    updateSubmitAvailability();
+    if(status.textContent)showStatus("");
+  }));
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const email=emailInput.value.trim();
     const password=passwordInput.value;
     const name=nameInput.value.trim();
     if(!email||!password){showStatus("Masukkan email dan password.");return;}
-    if(mode==="signup"&&(!name||password.length<12||!/[A-Za-z]/.test(password)||!/[0-9]/.test(password))){
-      showStatus("Isi nama dan gunakan password minimal 12 karakter dengan huruf serta angka.");return;
-    }
-    let captchaToken="";
-    if(mode==="signup"&&turnstileSiteKey){
-      captchaToken=window.turnstile&&turnstileWidgetId!==null?window.turnstile.getResponse(turnstileWidgetId):"";
-      if(!captchaToken){showStatus("Selesaikan verifikasi CAPTCHA terlebih dahulu.");return;}
+    if(mode==="signup"&&(!name||!passwordPolicy(password))){
+      updatePasswordRules();
+      updateSubmitAvailability();
+      showStatus("Lengkapi semua persyaratan password sebelum membuat akun.");return;
     }
     setBusy(true);showStatus("");
     try{
-      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,turnstileToken:captchaToken});
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password});
       finishLogin(data);
     }catch(error){
       showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
