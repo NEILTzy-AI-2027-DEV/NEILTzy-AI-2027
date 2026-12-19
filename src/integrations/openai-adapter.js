@@ -1,0 +1,1 @@
+import {generateOpenAI} from "../ai/openai.js"; export const openAIAdapter=(input)=>generateOpenAI(input);
