@@ -508,15 +508,26 @@ chatForm.addEventListener('submit', async (e) => {
           <span>Daftarkan Gmail</span>
         </button>
         </div>
-        <form id="neltzyGmailForm" hidden>
+        <form id="neltzyGmailForm" hidden style="display:grid;gap:8px;">
           <input
             type="email"
             class="neltzy-gmail-input"
             id="neltzyGmailInput"
-            placeholder="nama@gmail.com"
+            placeholder="Alamat email untuk menerima balasan"
+            autocomplete="email"
+            maxlength="254"
             required
           />
-          <button type="submit" class="neltzy-gmail-submit">Simpan</button>
+          <textarea
+            id="neltzyFeedbackMessage"
+            class="neltzy-gmail-input"
+            placeholder="Tuliskan kritik, saran, atau laporan kendala..."
+            maxlength="4000"
+            rows="4"
+            required
+            style="width:100%;min-height:96px;resize:vertical;"
+          ></textarea>
+          <button type="submit" class="neltzy-gmail-submit" id="neltzyFeedbackSubmit">Kirim Kritik &amp; Saran</button>
         </form>
         <div id="neltzyGmailStatus" hidden style="font-size:0.82rem;color:#6ee7b7;text-align:left;"></div>
       </div>
@@ -536,6 +547,8 @@ chatForm.addEventListener('submit', async (e) => {
   const openBtn = document.getElementById("neltzyOpenGmailBtn");
   const formEl = document.getElementById("neltzyGmailForm");
   const inputEl = document.getElementById("neltzyGmailInput");
+  const messageEl = document.getElementById("neltzyFeedbackMessage");
+  const submitEl = document.getElementById("neltzyFeedbackSubmit");
   const statusEl = document.getElementById("neltzyGmailStatus");
 
   if (openBtn && formEl && inputEl) {
@@ -545,18 +558,47 @@ chatForm.addEventListener('submit', async (e) => {
     });
   }
 
-  if (formEl && inputEl && statusEl) {
-    formEl.addEventListener("submit", (e) => {
+  if (formEl && inputEl && messageEl && statusEl) {
+    formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = String(inputEl.value || "").trim();
-      if (!email) return;
-      try {
-        localStorage.setItem("neltzy_registered_gmail", email);
-      } catch (_) {}
-      statusEl.textContent = "Gmail terdaftar: " + email;
+      const message = String(messageEl.value || "").trim();
+      if (!email || !message || message.length > 4000) return;
+
+      if (submitEl) {
+        submitEl.disabled = true;
+        submitEl.textContent = "NEILTzy sedang memproses...";
+      }
       statusEl.hidden = false;
-      formEl.hidden = true;
-      inputEl.value = "";
+      statusEl.textContent = "Pesan sedang dikirim ke NEILTzy Core...";
+      statusEl.style.whiteSpace = "pre-wrap";
+
+      try {
+        const response = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, message })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Pesan belum berhasil dikirim. Silakan coba lagi.");
+        }
+
+        statusEl.textContent = "Pesan berhasil diterima. Balasan NEILTzy AI:\n\n" +
+          (result.reply || "Terima kasih atas masukanmu. Pesanmu sudah tercatat untuk ditinjau.") +
+          (result.emailSent ? "\n\nSalinan balasan juga dikirim ke email yang kamu masukkan." :
+            "\n\nBalasan tampil di sini. Pengiriman email otomatis akan aktif setelah layanan email server dikonfigurasi.");
+        formEl.hidden = true;
+        inputEl.value = "";
+        messageEl.value = "";
+      } catch (error) {
+        statusEl.textContent = error && error.message ? error.message : "Terjadi kesalahan saat mengirim masukan.";
+      } finally {
+        if (submitEl) {
+          submitEl.disabled = false;
+          submitEl.textContent = "Kirim Kritik & Saran";
+        }
+      }
     });
   }
 })();

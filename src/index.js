@@ -63,6 +63,7 @@ import { handleChat } from "./api/chat.js";
 import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
+import { handleFeedback } from "./api/feedback.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
@@ -94,6 +95,9 @@ const app = {
         path.startsWith("/api/auth/")
       ) {
         response = await handleAuth(request, env);
+
+      } else if (path === "/api/feedback" || path.startsWith("/api/feedback/")) {
+        response = await handleFeedback(request, env);
 
       } else if (
         path === "/api/chat" ||
