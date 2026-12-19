@@ -55,7 +55,8 @@ export async function handleChat(request, env, ctx) {
       systemPrompt,
       teacherConsultation: body.teacherConsultation === true,
       retainForLearning: body.retainForLearning === true,
-      learningConsent: body.learningConsent === true
+      learningConsent: body.learningConsent === true,
+      mode
     });
 
     const responseText = result?.response || result?.reply || result?.message || result?.text || "";
