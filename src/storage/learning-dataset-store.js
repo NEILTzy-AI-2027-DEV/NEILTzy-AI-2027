@@ -1,0 +1,1 @@
+export async function saveLearningCandidate(db,candidate) { if(!db||typeof db.prepare!=="function") return {status:"storage_unavailable"}; if(!candidate||candidate.status!=="candidate"||candidate.trainingEligible!==true) return {status:"quarantined",reason:"dataset_gate_not_passed"}; return {status:"not_configured",reason:"Dataset schema and governance migration required"}; }
