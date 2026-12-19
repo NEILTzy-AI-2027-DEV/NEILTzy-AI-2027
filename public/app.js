@@ -1814,8 +1814,7 @@ chatForm.addEventListener('submit', async (e) => {
       }
     });
   }
-  document.getElementById("ntChooseSignin").addEventListener("click",()=>showEmail("signin"));
-  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signin"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   if(passwordToggle){
     passwordToggle.addEventListener("click",()=>{
