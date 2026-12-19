@@ -1206,8 +1206,8 @@ chatForm.addEventListener('submit', async (e) => {
   const githubToken=oauthParams.get("github_token");
   const googleError=oauthParams.get("google_error");
   const googleToken=oauthParams.get("google_token");
-  let githubSessionError="";
-  let googleSessionError="";
+  let githubSessionError=githubError||"";
+  let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
     providerStatus.textContent=githubError||googleError;
     root.hidden=false;
@@ -1224,6 +1224,13 @@ chatForm.addEventListener('submit', async (e) => {
       const label=googleButton.querySelector("span:nth-child(2)");
       googleButton.disabled=true;
       if(label)label.textContent="Menghubungkan ke Google…";
+      if(authInitializationPromise)await authInitializationPromise;
+      if(googleButton.dataset.configured!=="true"){
+        if(providerStatus)providerStatus.textContent="Google OAuth belum dikonfigurasi di Cloudflare Worker. Login email tetap tersedia.";
+        if(label)label.textContent="Sign in with Google";
+        googleButton.disabled=false;
+        return;
+      }
       window.location.assign("/api/auth/google");
     });
   }
