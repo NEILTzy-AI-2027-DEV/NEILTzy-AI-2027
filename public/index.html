@@ -4,20 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1024" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
-  <script>
-    // Pengguna dengan sesi tersimpan langsung diarahkan ke dashboard.
-    // Callback OAuth tetap diproses oleh gateway autentikasi di halaman utama.
-    (() => {
-      const callback = /(?:github_token|github_error|access_token|code|error)=/i.test(location.hash + location.search);
-      if (callback) return;
-      try {
-        const token = localStorage.getItem("neiltzy_token") || localStorage.getItem("auth_token");
-        if (token) location.replace("/dashboard.html");
-      } catch (_) {
-        // Jika penyimpanan browser tidak tersedia, lanjutkan ke alur login normal.
-      }
-    })();
-  </script>
   <link rel="stylesheet" href="/style.css?v=20261219-official-logo-final1" />
   <link rel="stylesheet" href="/auth.css?v=20261219-official-logo-cgi1" />
 </head>
