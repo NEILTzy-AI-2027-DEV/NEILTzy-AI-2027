@@ -61,3 +61,11 @@ test("chat task dispatch handles unit conversion and boolean logic internally", 
   assert.equal(logic.capability, "boolean_logic");
   assert.equal(logic.result.value, true);
 });
+
+test("AI Chat internal dispatcher performs multi-step forward chaining", () => {
+  const result = executeInternalTask({
+    message: "aturan: paid => approved | approved AND stock => ship; fakta: paid, stock"
+  });
+  assert.equal(result.capability, "forward_chaining");
+  assert.equal(result.result.facts.includes("ship"), true);
+});
