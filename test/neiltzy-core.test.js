@@ -46,7 +46,7 @@ test("learning candidate never becomes training data automatically", () => {
   assert.equal(denied.status, "not_eligible");
 
   const consented = createLearningCandidate({
-    provider: "openai", prompt: "public benchmark question", response: "A detailed answer for review.", consent: true
+    provider: "openai", prompt: "public benchmark question", response: "A detailed answer with sufficient substance for structural review and later verification.", consent: true
   });
   assert.equal(consented.trainingEligible, false);
   assert.equal(consented.status, "pending_human_or_verified_review");
