@@ -1271,6 +1271,7 @@ chatForm.addEventListener('submit', async (e) => {
   let captchaChallenge=null;
   let captchaPassToken="";
   let captchaLoading=false;
+  let captchaVerifying=false;
   let captchaEmail="";
   let authConfig=null;
   let authInitializationPromise=null;
@@ -1572,11 +1573,16 @@ chatForm.addEventListener('submit', async (e) => {
   async function postAuth(payload){
     const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
-    if(!response.ok||!data.success)throw new Error(data.error||"Autentikasi gagal.");
+    if(!response.ok||!data.success){
+      const error=new Error(data.error||"Autentikasi gagal.");
+      error.code=data.code||"AUTH_ERROR";
+      error.status=response.status;
+      throw error;
+    }
     return data;
   }
   async function loadInternalCaptcha(email){
-    if(captchaLoading||captchaChallenge||captchaPassToken)return;
+    if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
     captchaLoading=true;captchaEmail=email;
     const question=document.getElementById("ntCaptchaQuestion");
     const feedback=document.getElementById("ntCaptchaFeedback");
@@ -1603,18 +1609,33 @@ chatForm.addEventListener('submit', async (e) => {
     const answer=document.getElementById("ntCaptchaAnswer");
     const feedback=document.getElementById("ntCaptchaFeedback");
     const verifyButton=document.getElementById("ntCaptchaVerify");
-    if(!captchaChallenge||!answer||!answer.value.trim())return;
-    if(verifyButton)verifyButton.disabled=true;
+    if(!answer)return;
+    if(!answer.value.trim()){
+      if(feedback)feedback.textContent="Masukkan jawaban CAPTCHA terlebih dahulu.";
+      answer.focus();
+      return;
+    }
+    if(!captchaChallenge||captchaChallenge==="unavailable"){
+      if(feedback)feedback.textContent="Tantangan belum siap. Meminta tantangan baru…";
+      captchaChallenge=null;
+      await loadInternalCaptcha(emailInput.value.trim().toLowerCase());
+      return;
+    }
+    if(captchaVerifying)return;
+    captchaVerifying=true;
+    if(verifyButton){verifyButton.disabled=true;verifyButton.textContent="Memeriksa…";}
+    if(feedback)feedback.textContent="Sedang memverifikasi jawaban ke Worker NEILTzy AI…";
     try{
       const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
       captchaPassToken=result.captchaPassToken;
       captchaChallenge=null;answer.value="";
-      if(feedback)feedback.textContent="Verifikasi berhasil. Token hanya berlaku untuk satu pendaftaran.";
+      if(feedback)feedback.textContent="CAPTCHA berhasil diverifikasi oleh Worker. Kamu dapat melanjutkan pendaftaran.";
     }catch(error){
       captchaChallenge=null;captchaPassToken="";
-      if(feedback)feedback.textContent=error.message||"Verifikasi gagal. Tantangan baru sedang disiapkan.";
+      if(feedback)feedback.textContent=(error.message||"Verifikasi gagal.")+" Menyiapkan tantangan baru…";
     }finally{
-      if(verifyButton)verifyButton.disabled=false;
+      captchaVerifying=false;
+      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verifikasi";}
       updateSubmitAvailability();
     }
   }
@@ -1805,7 +1826,8 @@ chatForm.addEventListener('submit', async (e) => {
       const passwordValid=updatePasswordRules()===true;
       if(!name||!emailLooksValid(email)||!passwordValid){
         updateSubmitAvailability();
-        showStatus("Pendaftaran belum dapat dilanjutkan. Lengkapi nama, email yang valid, dan pastikan seluruh indikator password berwarna hijau.");
+        const message=!name?"Nama wajib diisi.":!emailLooksValid(email)?"Format email tidak valid. Periksa kembali alamat email (contoh: nama@email.com).":"Password belum memenuhi seluruh persyaratan.";
+        showStatus(message);
         return;
       }
     }
@@ -1814,14 +1836,15 @@ chatForm.addEventListener('submit', async (e) => {
       updateSubmitAvailability();
       return;
     }
-    setBusy(true);showStatus("");
+    setBusy(true);
+    showStatus(mode==="signup"?"Data dikirim. Worker sedang memeriksa keamanan dan kelengkapan pendaftaran…":"Menghubungi Worker untuk memeriksa sesi masuk…");
     try{
       const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
       captchaPassToken="";
       finishLogin(data);
     }catch(error){
       showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
-      if(mode==="signup"){captchaChallenge=null;captchaPassToken="";captchaEmail="";updateSubmitAvailability();}
+      if(mode==="signup"&&error.code==="CAPTCHA_FAILED"){captchaChallenge=null;captchaPassToken="";updateSubmitAvailability();}
     }finally{setBusy(false);}
   });
   document.addEventListener("keydown",event=>{
