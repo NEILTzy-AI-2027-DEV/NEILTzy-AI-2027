@@ -1486,13 +1486,18 @@ chatForm.addEventListener('submit', async (e) => {
     submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
     updatePasswordRules();
     updateSubmitAvailability();
-    switchText.hidden=true;
-    switchText.textContent="";
+    // Keep the account-mode switch at the very bottom, below the submit button.
+    switchText.hidden=false;
+    switchText.replaceChildren();
+    const switchLabel=document.createTextNode(mode==="signup"?"Already have an account? ":"Don't have an account? ");
+    const switchButton=document.createElement("button");
+    switchButton.type="button";
+    switchButton.className="nt-auth-switch-link";
+    switchButton.textContent=mode==="signup"?"Sign in":"Create account";
+    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+    switchText.append(switchLabel,switchButton);
     captchaContainer.hidden=!(mode==="signup"&&turnstileSiteKey);
     showStatus("");
-    updateSubmitAvailability();
-    const switchButton=document.getElementById("ntAuthSwitch");
-    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
     updateSubmitAvailability();
   }
   function finishLogin(data){
