@@ -24,7 +24,7 @@ test("orchestrator selects the self-hosted NEILTzy model before external provide
   });
 
   assert.equal(result.provider, "neiltzy");
-  assert.equal(result.decision.strategy, "neiltzy_self_hosted_model_first");
+  assert.equal(result.decision.strategy, "neiltzy_core_internal_model");
 });
 
 test("orchestrator remains operable with external providers when self-hosted model is absent", async () => {
