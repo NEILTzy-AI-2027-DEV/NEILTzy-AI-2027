@@ -13,6 +13,7 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
   let activityWrite = null;
   const env = {
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
         if (sql.includes("FROM sessions s JOIN users u")) {
@@ -70,6 +71,7 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
 test("session heartbeat rejects an invalid token before querying D1", async () => {
   const env = {
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: { prepare() { throw new Error("D1 must not be queried"); } }
   };
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
@@ -86,6 +88,7 @@ test("session heartbeat blocks a suspended account", async () => {
   const expectedHash = await tokenHash(token);
   const env = {
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
         if (sql.includes("FROM sessions s JOIN users u")) {
