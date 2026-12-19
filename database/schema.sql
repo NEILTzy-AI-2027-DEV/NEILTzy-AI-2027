@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT NOT NULL UNIQUE,
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    last_seen_at TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (user_id)
         REFERENCES users(id)
         ON DELETE CASCADE
@@ -27,6 +26,17 @@ ON sessions(user_id);
 
 CREATE INDEX IF NOT EXISTS idx_sessions_expiry
 ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS session_activity (
+    session_id TEXT PRIMARY KEY,
+    last_seen_at TEXT NOT NULL,
+    FOREIGN KEY (session_id)
+        REFERENCES sessions(id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_session_activity_last_seen
+ON session_activity(last_seen_at);
 
 CREATE TABLE IF NOT EXISTS memories (
     id TEXT PRIMARY KEY,
