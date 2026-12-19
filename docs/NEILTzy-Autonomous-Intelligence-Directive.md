@@ -153,3 +153,18 @@ This change is an integration foundation, not a trained NEILTzy foundation model
 - No Cloudflare production secrets have been configured.
 - No PR has been merged and no production deployment has occurred.
 - The new PR depends on the earlier Stage 1 and Stage 2 branches being merged first.
+
+
+## Architecture correction — Guru Besar AI learning relationship
+
+The intended relationship is **NEILTzy Core as the owner/learner and OpenAI + Gemini as Guru Besar AI (Learning Providers)**. This clarification supersedes any earlier wording that treats OpenAI or Gemini merely as fallback providers, and it corrects the earlier “self-hosted model first, external fallback” interpretation as the long-term architecture.
+
+- NEILTzy Core owns intent, planning, tool selection, permissions, evaluation, memory policy, and final synthesis.
+- OpenAI and Gemini are callable teachers. Core deliberately decides when to consult one or both, for what reason, and within what privacy, time, and cost limits.
+- The Learning & Evaluation Engine preserves teacher outputs separately, compares them, extracts claims, identifies disagreement, and verifies claims using primary sources, deterministic calculations, tests, or qualified review.
+- Agreement between teachers is not proof. Teacher outputs are untrusted candidate material until verified.
+- Only permitted, provenance-backed, quality-reviewed knowledge may be promoted. Private user conversations must not be silently used for training.
+- NEILTzy's internal model/runtime and deterministic engines are capabilities owned by the project; they are not synonymous with NEILTzy Core.
+- The current runtime files on this branch still implement provider fallback semantics. The teacher-learning architecture is a target and must be implemented separately with tests; documentation does not mean it is already running.
+
+See `docs/NEILTzy-Knowledge-Foundation.md` for the knowledge charter, candidate record, evaluation framework, governance rules, and staged implementation plan.
