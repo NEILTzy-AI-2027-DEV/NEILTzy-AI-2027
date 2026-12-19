@@ -181,9 +181,9 @@
             <input id="ntAuthEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required />
           </label>
           <label class="nt-auth-field">Password
-            <input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Minimal 12 karakter" required />
+            <input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Buat password NEILTzy AI" required />
           </label>
-          <p class="nt-auth-password-rules">Persyaratan password: minimal 12 karakter, mengandung setidaknya satu huruf dan satu angka.</p>
+          <ul id="ntPasswordRules" class="nt-auth-password-rules" aria-live="polite"><li data-rule="length">8 karakter minimum</li><li data-rule="lower">1 huruf kecil</li><li data-rule="upper">1 huruf besar</li><li data-rule="number">1 angka</li><li data-rule="special">1 karakter spesial</li><li data-rule="space">Tidak boleh ada spasi</li></ul>
           <div id="ntCaptchaContainer" class="nt-auth-captcha" hidden>
             <div id="ntTurnstileWidget"></div>
           </div>
