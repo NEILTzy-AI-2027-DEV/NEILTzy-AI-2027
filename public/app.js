@@ -1438,11 +1438,15 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function updateSubmitAvailability(){
     if(mode==="signup"){
-      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&updatePasswordRules());
+      // CAPTCHA appears only after name, email, and every password rule are valid.
+      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordPolicy(passwordInput.value));
+      if(captchaContainer)captchaContainer.hidden=!(fieldsValid&&Boolean(turnstileSiteKey));
+      if(fieldsValid&&turnstileSiteKey)renderTurnstile();
       const captchaValid=Boolean(turnstileSiteKey&&getCaptchaToken());
       submit.disabled=!(fieldsValid&&captchaValid);
-      if(captchaContainer)captchaContainer.hidden=!turnstileSiteKey;
     }else{
+      // Returning users signing in with email do not need CAPTCHA.
+      if(captchaContainer)captchaContainer.hidden=true;
       submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
     }
   }
@@ -1595,14 +1599,16 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function loadTurnstile(siteKey){
     turnstileSiteKey=siteKey||null;
+    if(captchaContainer)captchaContainer.hidden=true;
     if(!turnstileSiteKey)return;
-    captchaContainer.hidden=mode!=="signup";
-    if(window.turnstile){renderTurnstile();return;}
+    // Load the API in advance, but do not display/render a challenge until
+    // the signup fields and password policy have all passed validation.
+    if(window.turnstile){updateSubmitAvailability();return;}
     if(document.querySelector('script[data-neiltzy-turnstile]'))return;
     const script=document.createElement("script");
     script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async=true;script.defer=true;script.dataset.neiltzyTurnstile="true";
-    script.onload=renderTurnstile;
+    script.onload=updateSubmitAvailability;
     document.head.appendChild(script);
   }
   async function waitForSupabaseCallbackSession(client,timeoutMs=8000){
