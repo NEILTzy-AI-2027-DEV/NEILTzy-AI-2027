@@ -1,5 +1,7 @@
 import { runAI } from "../ai/engine.js";
 import { getProviderConfig } from "../config.js";
+import { registerBuiltInTools } from "../tools/register-tools.js";
+import { invokeTool } from "../orchestration/tool-registry.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
@@ -42,8 +44,10 @@ export async function handleChat(request,env,ctx) {
     const cleanMessage=message.trim();
     const mathContext=buildVerifiedMathContext(cleanMessage);
     const codingAnalysis=analyzeCodingIntent(cleanMessage);
+    registerBuiltInTools();
     const codeSnippet=extractCodeForAnalysis(cleanMessage);
-    const codeDiagnostics=codeSnippet?analyzeCodeSnippet(codeSnippet):null;
+    const codeToolResult=codeSnippet?await invokeTool("code_analysis",{source:codeSnippet},{allowedTools:["code_analysis"]}):null;
+    const codeDiagnostics=codeToolResult?.status==="completed"?codeToolResult.result:(codeSnippet?analyzeCodeSnippet(codeSnippet):null);
     const internalExecution=executeInternalTask({message:cleanMessage});
     const providersAvailable=Object.values(getProviderConfig(env)).some(Boolean);
     const staticCodeOnly=Boolean(codeDiagnostics)&&!providersAvailable;
