@@ -1220,28 +1220,27 @@ chatForm.addEventListener('submit', async (e) => {
     googleButton.disabled=true;
     const initialBadge=googleButton.querySelector(".nt-auth-soon");
     if(initialBadge)initialBadge.textContent="Checking…";
-    googleButton.addEventListener("click",event=>{
+    googleButton.addEventListener("click",async event=>{
       event.preventDefault();
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
+      googleButton.disabled=true;
       if(label)label.textContent="Menghubungkan ke Google…";
-      if(!supabaseClient){
-        if(providerStatus)providerStatus.textContent="Layanan Google belum siap. Muat ulang halaman dan coba lagi.";
-        if(label)label.textContent="Lanjutkan dengan Google";
-        return;
-      }
-      supabaseClient.auth.signInWithOAuth({
-        provider:"google",
-        options:{redirectTo:authConfig?.appOrigin ? authConfig.appOrigin + "/" : undefined}
-      }).then(({error})=>{
-        if(error){
-          if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+error.message;
-          if(label)label.textContent="Lanjutkan dengan Google";
+      try{
+        if(authInitializationPromise)await authInitializationPromise;
+        if(!supabaseClient||!authConfig?.providers?.google){
+          throw new Error("Layanan Google belum siap. Periksa konfigurasi Supabase di Cloudflare lalu muat ulang halaman.");
         }
-      }).catch(error=>{
+        const {error}=await supabaseClient.auth.signInWithOAuth({
+          provider:"google",
+          options:{redirectTo:authConfig.appOrigin ? authConfig.appOrigin + "/" : window.location.origin + "/"}
+        });
+        if(error)throw error;
+      }catch(error){
         if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+(error.message||"kesalahan jaringan");
         if(label)label.textContent="Lanjutkan dengan Google";
-      });
+        googleButton.disabled=!(googleButton.dataset.configured==="true");
+      }
     });
   }
   const githubButton=document.getElementById("ntGithubLogin");
@@ -1271,6 +1270,7 @@ chatForm.addEventListener('submit', async (e) => {
   let supabaseClient=null;
   let supabaseExchangePromise=null;
   let authConfig=null;
+  let authInitializationPromise=null;
   let turnstileWidgetId=null;
 
   // Single reactive auth state: UI access follows verified identity, while the
@@ -1555,7 +1555,13 @@ chatForm.addEventListener('submit', async (e) => {
     try {
       authConfig=await postAuth({action:"config"});
       if(authConfig.supabaseUrl&&authConfig.supabasePublishableKey){
-        const {createClient}=await import("https://esm.sh/@supabase/supabase-js@2");
+        let createClient;
+        try{
+          ({createClient}=await import("https://esm.sh/@supabase/supabase-js@2"));
+        }catch(primaryImportError){
+          console.warn("Supabase CDN utama gagal, mencoba CDN cadangan:",primaryImportError);
+          ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
+        }
         supabaseClient=createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
           auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
         });
@@ -1759,5 +1765,5 @@ chatForm.addEventListener('submit', async (e) => {
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&emailScreen&&!emailScreen.hidden)showChooser();
   });
-  initialize();
+  authInitializationPromise=initialize();
 })();
