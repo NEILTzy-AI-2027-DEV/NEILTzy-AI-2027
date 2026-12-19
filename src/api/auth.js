@@ -488,12 +488,12 @@ export async function handleAuth(request, env) {
       if (!name || name.length > 80) {
         return json({ success: false, code: "INVALID_NAME", error: "Nama wajib diisi dan maksimal 80 karakter." }, 400);
       }
-      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return json({ success: false, code: "INVALID_EMAIL", error: "Format email tidak valid. Periksa kembali alamat email yang kamu masukkan." }, 400);
       }
       if (typeof password !== "string" || password.length < 8 || password.length > 128 ||
           !/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
-          !/[0-9]/.test(password) || !/[^A-Za-z0-9\\s]/.test(password) || /\\s/.test(password)) {
+          !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password) || /\s/.test(password)) {
         return json({ success: false, code: "INVALID_PASSWORD", error: "Password belum memenuhi seluruh persyaratan keamanan." }, 400);
       }
       if (isDisposableEmail(email, env)) {
