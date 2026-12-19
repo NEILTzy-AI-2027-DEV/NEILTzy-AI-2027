@@ -117,7 +117,7 @@ async function handleGithubOAuth(request, env) {
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return finishError("Akun GitHub harus memiliki email terverifikasi.");
       if (!env.DB) return finishError("Database autentikasi belum tersedia.");
       let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ?").bind(email).first();
-      if (user && user.account_status === "suspended") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
+      if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
         const id = crypto.randomUUID();
         const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -282,7 +282,7 @@ export async function handleAuth(request, env) {
         ).bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
         user = { id, name: identity.name, email: identity.email };
       }
-      if (user.account_status === "suspended") return json({ success: false, blocked: true, code: "ACCOUNT_SUSPENDED", error: "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan." }, 403);
+      if (user.account_status !== "active") return blockedAccountResponse();
       const session = await createSession(env, user);
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
