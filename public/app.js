@@ -1312,6 +1312,42 @@ chatForm.addEventListener('submit', async (e) => {
   let authConfig=null;
   let turnstileWidgetId=null;
 
+  // Single reactive auth state: UI access follows verified identity, while the
+  // D1 application session is tracked independently and may finish afterwards.
+  const authState={status:"loading",user:null,error:null,appSession:"pending",lastSeenAt:null};
+  window.__NEILTZY_AUTH_STATE__=authState;
+  function publishAuthState(status,user=null,error=null){
+    authState.status=status;
+    authState.user=user||null;
+    authState.error=error||null;
+    document.body.dataset.authStatus=status;
+    window.dispatchEvent(new CustomEvent("neiltzy:auth-state",{detail:{...authState}}));
+  }
+  function setAppSessionState(state,message=""){
+    authState.appSession=state;
+    if(state==="active")authState.lastSeenAt=new Date().toISOString();
+    if(accountRole&&authState.user){
+      accountRole.textContent=state==="active"
+        ?(authState.user.role==="developer"?"Developer":"Akun terverifikasi")
+        :"Google terverifikasi • sesi aplikasi tertunda";
+    }
+    const badge=document.getElementById("statusBadge");
+    if(badge&&state!=="active"){
+      badge.textContent=message||"Google aktif • sesi aplikasi tertunda";
+      badge.className="status-pill error";
+    }
+    window.dispatchEvent(new CustomEvent("neiltzy:app-session-state",{detail:{state,message}}));
+  }
+  async function fetchWithTimeout(url,options={},timeoutMs=10000){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{
+      return await fetch(url,{...options,signal:controller.signal});
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+
   function showStatus(message,success=false){
     status.textContent=message||"";
     status.classList.toggle("success",Boolean(success));
@@ -1346,13 +1382,16 @@ chatForm.addEventListener('submit', async (e) => {
   function finishLogin(data){
     if(data.token)localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
-    if(data.user)window.__NEILTZY_USER__=data.user;
     if(data.user){
-      if(accountName)accountName.textContent=data.user.name||"Pengguna";
+      window.__NEILTZY_USER__=data.user;
+      authState.user=data.user;
+      if(accountName)accountName.textContent=data.user.name||data.user.email||"Pengguna";
       if(accountEmail)accountEmail.textContent=data.user.email||"";
       if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
       if(accountWrap)accountWrap.hidden=false;
     }
+    publishAuthState("authenticated",data.user||authState.user);
+    setAppSessionState(data.token?"active":"pending");
     if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
     if(presenceText)presenceText.textContent="Online";
     document.body.dataset.authenticated="true";
@@ -1360,12 +1399,10 @@ chatForm.addEventListener('submit', async (e) => {
     document.body.classList.remove("auth-locked");
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
-    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||null}));
-    // Semua metode login tetap berada di halaman utama (/).
-    // Dashboard tidak menjadi tujuan redirect otomatis.
+    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||authState.user||null}));
   }
   async function postAuth(payload){
-    const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
     if(!response.ok||!data.success)throw new Error(data.error||"Autentikasi gagal.");
     return data;
@@ -1375,37 +1412,37 @@ chatForm.addEventListener('submit', async (e) => {
     if(supabaseIdentityVerified&&localStorage.getItem("neiltzy_token"))return true;
     if(supabaseExchangePromise)return supabaseExchangePromise;
     supabaseExchangePromise=(async()=>{
-      // Google/Supabase diverifikasi oleh Worker. Hanya hasil verifikasi server
-      // yang boleh membuka akses menu utama; callback URL tidak pernah dianggap bukti.
       const verified=await postAuth({action:"supabase_verify",accessToken:session.access_token});
-      if(!verified||!verified.identity||!verified.identity.id||!verified.identity.email){
+      if(!verified?.identity?.id||!verified.identity.email){
         throw new Error("Supabase Auth tidak mengonfirmasi identitas Google.");
       }
-
       supabaseIdentityVerified=true;
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
 
-      // Buka menu utama segera setelah identitas Google terverifikasi.
-      // Sesi D1 adalah sesi internal aplikasi, bukan syarat kedua untuk masuk menu.
-      finishLogin({user:verified.identity,role:"user"});
-
-      // Pembuatan sesi internal berjalan setelah menu terbuka. Kegagalannya
-      // tidak boleh mengunci ulang aplikasi atau mengirim pengguna ke halaman login.
+      // Verified Google identity opens the main UI immediately. D1 is app
+      // session management only and cannot reverse this frontend access state.
+      if(authState.status!=="authenticated"){
+        finishLogin({user:{...verified.identity,role:"user"},role:"user"});
+      }
+      setAppSessionState("pending","Google aktif • menyinkronkan sesi aplikasi…");
       try{
         const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
-        if(!exchanged||!exchanged.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
+        if(!exchanged?.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
         const confirmed=await postAuth({action:"session",token:exchanged.token});
-        if(!confirmed||!confirmed.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
-        finishLogin({...exchanged,...confirmed,token:exchanged.token});
+        if(!confirmed?.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
+        localStorage.setItem("neiltzy_token",exchanged.token);
+        localStorage.removeItem("auth_token");
+        authState.user={...verified.identity,...confirmed.user,role:confirmed.role||"user"};
+        window.__NEILTZY_USER__=authState.user;
+        if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
+        if(accountEmail)accountEmail.textContent=authState.user.email||"";
+        if(accountRole)accountRole.textContent=confirmed.isDeveloper||confirmed.role==="developer"?"Developer":"Akun terverifikasi";
+        setAppSessionState("active");
         supabaseSessionError="";
+        window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
       }catch(error){
         supabaseSessionError=error.message||"Sesi internal belum tersedia.";
-        if(accountRole)accountRole.textContent="Google terverifikasi • sesi aplikasi tertunda";
-        const badge=document.getElementById("statusBadge");
-        if(badge){
-          badge.textContent="Google aktif • sesi aplikasi tertunda";
-          badge.className="status-pill error";
-        }
+        setAppSessionState("pending","Google aktif • sesi aplikasi tertunda");
         console.warn("Google verified; internal app session will retry later:",error);
       }
       return true;
@@ -1414,49 +1451,12 @@ chatForm.addEventListener('submit', async (e) => {
     finally{supabaseExchangePromise=null;}
   }
   function showSupabaseFinalizationError(message){
-    document.body.classList.add("auth-locked");
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    chooser.hidden=true;
-    emailScreen.hidden=true;
-    let notice=document.getElementById("ntSupabaseFinalizeNotice");
-    const shell=root.querySelector(".nt-auth-shell");
-    if(!notice){
-      notice=document.createElement("p");
-      notice.id="ntSupabaseFinalizeNotice";
-      notice.className="nt-auth-note";
-      notice.setAttribute("role","status");
-      notice.setAttribute("aria-live","polite");
-      shell.insertBefore(notice,chooser);
+    // Keadaan ini hanya menandai sesi internal; jangan pernah mengunci ulang
+    // menu setelah identitas Google sudah diverifikasi.
+    if(supabaseIdentityVerified){
+      setAppSessionState("pending",message||"Google aktif • sesi aplikasi tertunda");
+      return;
     }
-    notice.hidden=false;
-    notice.textContent="Google terverifikasi oleh Supabase. Sesi internal NEILTzy belum selesai: "+message;
-    let retry=document.getElementById("ntSupabaseFinalizeRetry");
-    if(!retry){
-      retry=document.createElement("button");
-      retry.id="ntSupabaseFinalizeRetry";
-      retry.type="button";
-      retry.className="nt-auth-action nt-auth-submit";
-      retry.textContent="Coba selesaikan sesi";
-      retry.addEventListener("click",async()=>{
-        retry.disabled=true;
-        retry.textContent="Memeriksa sesi…";
-        try{
-          const result=await supabaseClient.auth.getSession();
-          if(result.error)throw result.error;
-          if(!result.data.session)throw new Error("Sesi Google tidak lagi tersedia. Mulai login Google kembali.");
-          await completeSupabaseLogin(result.data.session);
-        }catch(error){
-          const notice=document.getElementById("ntSupabaseFinalizeNotice");
-          if(notice)notice.textContent="Google tetap terverifikasi, tetapi sesi internal belum selesai: "+(error.message||"Kesalahan tidak diketahui.");
-        }finally{
-          retry.disabled=false;
-          retry.textContent="Coba selesaikan sesi";
-        }
-      });
-      shell.appendChild(retry);
-    }
-    retry.hidden=false;
   }
   function renderTurnstile(){
     if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
@@ -1489,6 +1489,7 @@ chatForm.addEventListener('submit', async (e) => {
     return null;
   }
   async function initialize(){
+    publishAuthState("loading",null,null);
     const callbackUrl=window.location.hash+window.location.search;
     const isOAuthCallback=/(?:access_token|code|error|error_description)=/i.test(callbackUrl);
     if(isOAuthCallback&&providerStatus)providerStatus.textContent="Google sedang menyelesaikan autentikasi. Menunggu sesi aplikasi tanpa memutus alur…";
@@ -1571,6 +1572,7 @@ chatForm.addEventListener('submit', async (e) => {
       showSupabaseFinalizationError(supabaseSessionError||"Sesi internal belum selesai.");
       return;
     }
+    publishAuthState("guest",null,supabaseSessionError||githubSessionError||null);
     document.body.classList.add("auth-locked");
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
@@ -1635,6 +1637,7 @@ chatForm.addEventListener('submit', async (e) => {
       fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
     }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+    authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
     if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
     if(presenceText)presenceText.textContent="Offline";
