@@ -2,6 +2,34 @@ import { enforceRateLimit } from "../middleware/rate-limit.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
 
+// Static baseline plus an optional Worker variable for maintained domain additions.
+// Existing accounts are never rejected by this registration-only disposable check.
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  "10minutemail.com", "10minutemail.net", "tempmail.com", "temp-mail.org",
+  "guerrillamail.com", "guerrillamail.net", "mailinator.com", "yopmail.com",
+  "getnada.com", "trashmail.com", "dispostable.com", "maildrop.cc",
+  "fakeinbox.com", "sharklasers.com", "grr.la", "throwawaymail.com",
+  "tempail.com", "emailondeck.com", "mohmal.com", "minuteinbox.com",
+  "burnermail.io", "tempr.email", "discard.email", "mailnesia.com"
+]);
+
+function isDisposableEmail(email, env = {}) {
+  const domain = normalizeEmail(email).split("@")[1] || "";
+  if (!domain) return false;
+  const configured = String(env.DISPOSABLE_EMAIL_DOMAINS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  return DISPOSABLE_EMAIL_DOMAINS.has(domain) || configured.includes(domain);
+}
+
+function blockedAccountResponse() {
+  return json({
+    success: false,
+    blocked: true,
+    code: "ACCOUNT_SUSPENDED",
+    error: "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
+  }, 403);
+}
+
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
   const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
@@ -304,6 +332,9 @@ export async function handleAuth(request, env) {
           !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password) || /\s/.test(password)) {
         return json({ success: false, error: "Nama, email, atau password tidak memenuhi persyaratan." }, 400);
       }
+      if (isDisposableEmail(email, env)) {
+        return json({ success: false, blocked: true, code: "DISPOSABLE_EMAIL", error: "Alamat email sementara atau disposable tidak diizinkan. Gunakan email pribadi yang dapat kamu akses." }, 400);
+      }
       const captcha = await verifyTurnstile(env, body.turnstileToken, request);
       if (!captcha.ok) return json({ success: false, error: "Verifikasi CAPTCHA gagal. Silakan coba lagi." }, 400);
       const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
@@ -326,7 +357,7 @@ export async function handleAuth(request, env) {
         return json({ success: false, error: "Email atau kata sandi salah." }, 401);
       }
       const user = await env.DB.prepare(`
-        SELECT id, name, email, password_hash, password_salt FROM users WHERE email = ?
+        SELECT id, name, email, password_hash, password_salt, account_status FROM users WHERE email = ?
       `).bind(email).first();
       if (!user) return json({ success: false, error: "Email atau kata sandi salah." }, 401);
       const salt = new Uint8Array(user.password_salt.match(/.{2}/g).map(x => parseInt(x, 16)));
