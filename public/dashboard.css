@@ -305,3 +305,48 @@ body{
 @media(prefers-reduced-motion:reduce){
  .nd-tile,.nd-tile:before,.nd-cta,.nd-feature-grid article{transition:none!important}
 }
+
+
+/* NEILTzy AI — curated photographic asset pass
+   Visual-only: existing module buttons, IDs, routes and JS handlers remain untouched. */
+.nd-hero{
+ background:
+  linear-gradient(90deg,rgba(3,10,20,.96) 0%,rgba(4,15,27,.86) 34%,rgba(4,15,27,.42) 68%,rgba(4,15,27,.12) 100%),
+  linear-gradient(0deg,rgba(3,9,18,.38),transparent 58%),
+  url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2600&q=88') center 48%/cover no-repeat !important;
+ background-color:#050b15;
+ border-color:rgba(126,225,245,.48);
+}
+.nd-hero:before{
+ background:radial-gradient(ellipse at 76% 46%,rgba(66,210,244,.18),transparent 32%);
+}
+.nd-hero:after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,rgba(3,10,18,.02),transparent 55%,rgba(3,10,18,.34));
+}
+
+/* Ordered to match the eight real Overview modules in dashboard.html:
+   Chat, Coding, Creative Studio, Prompt Generator, Research,
+   Projects & Files, Developer Center, History. */
+.nd-tile:nth-child(1){--tile-photo:url('https://images.unsplash.com/photo-1535223289827-42f1e9919769?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(2){--tile-photo:url('https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(3){--tile-photo:url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(4){--tile-photo:url('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(5){--tile-photo:url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(6){--tile-photo:url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(7){--tile-photo:url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:nth-child(8){--tile-photo:url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=86')}
+.nd-tile:before{
+ background-image:var(--tile-photo)!important;
+ background-position:center 44%;
+ background-size:cover;
+ filter:saturate(1.08) contrast(1.12) brightness(.88);
+}
+.nd-tile:after{
+ background:linear-gradient(180deg,rgba(3,10,18,.02) 0%,rgba(4,13,24,.22) 35%,rgba(5,15,26,.88) 100%);
+}
+.nd-tile:hover:before{filter:saturate(1.16) contrast(1.15) brightness(.98)}
+@media(max-width:760px){
+ .nd-hero{background-position:60% center!important}
+ .nd-tile:before{background-position:center 42%}
+}
