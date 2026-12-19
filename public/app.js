@@ -1403,8 +1403,8 @@ chatForm.addEventListener('submit', async (e) => {
     lower:value=>/[a-z]/.test(value),
     upper:value=>/[A-Z]/.test(value),
     number:value=>/[0-9]/.test(value),
-    special:value=>/[^A-Za-z0-9\\s]/.test(value),
-    space:value=>! /\\s/.test(value)
+    special:value=>/[^A-Za-z0-9\s]/.test(value),
+    space:value=>! /\s/.test(value)
   };
   function passwordPolicy(value){
     return Object.values(passwordRuleChecks).every(check=>check(value));
@@ -1427,7 +1427,7 @@ chatForm.addEventListener('submit', async (e) => {
     return allValid;
   }
   function emailLooksValid(value){
-    return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
   function updateSubmitAvailability(){
     if(mode==="signup"){
