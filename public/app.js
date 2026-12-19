@@ -1506,29 +1506,22 @@ chatForm.addEventListener('submit', async (e) => {
     if(supabaseIdentityVerified&&localStorage.getItem("neiltzy_token"))return true;
     if(supabaseExchangePromise)return supabaseExchangePromise;
     supabaseExchangePromise=(async()=>{
-      const verified=await postAuth({action:"supabase_verify",accessToken:session.access_token});
-      if(!verified?.identity?.id||!verified.identity.email){
-        throw new Error("Supabase Auth tidak mengonfirmasi identitas Google.");
-      }
-      supabaseIdentityVerified=true;
       window.history.replaceState(null,"",window.location.pathname+window.location.search);
-
-      // Google identity alone is not an application login. Keep the login
-      // screen visible until the Worker issues and verifies the D1 app session.
       document.body.classList.add("auth-locked");
       root.hidden=false;
       root.setAttribute("aria-hidden","false");
-      if(providerStatus)providerStatus.textContent="Google terverifikasi • menyiapkan sesi aplikasi…";
+      if(providerStatus)providerStatus.textContent="Google berhasil • masuk ke NEILTzy AI…";
       try{
+        // One Google authentication. The Worker verifies that identity and
+        // issues the NEILTzy app session in the same exchange response.
         const exchanged=await postAuth({action:"supabase_exchange",accessToken:session.access_token});
-        if(!exchanged?.token)throw new Error("Sesi internal NEILTzy belum berhasil dibuat.");
-        const confirmed=await postAuth({action:"session",token:exchanged.token});
-        if(!confirmed?.user)throw new Error("Sesi internal NEILTzy belum aktif di database.");
+        if(!exchanged?.token||!exchanged?.user)throw new Error("Sesi NEILTzy belum berhasil dibuat.");
+        supabaseIdentityVerified=true;
         supabaseSessionError="";
-        finishLogin({...confirmed,user:{...verified.identity,...confirmed.user},token:exchanged.token});
+        if(providerStatus)providerStatus.textContent="Login berhasil! Mengalihkan ke dashboard…";
+        finishLogin(exchanged);
       }catch(error){
-        supabaseSessionError=error.message||"Sesi internal belum tersedia.";
-        // A failed exchange is a failed application login: stay on the login UI.
+        supabaseSessionError=error.message||"Sesi aplikasi belum tersedia.";
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
         authState.user=null;
@@ -1541,8 +1534,8 @@ chatForm.addEventListener('submit', async (e) => {
         root.setAttribute("aria-hidden","false");
         if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
         if(presenceText)presenceText.textContent="Offline";
-        if(providerStatus)providerStatus.textContent="Login Google belum selesai: "+supabaseSessionError;
-        console.warn("Google verified but app session creation failed:",error);
+        if(providerStatus)providerStatus.textContent="Login Google gagal: "+supabaseSessionError;
+        console.warn("Google login or NEILTzy session exchange failed:",error);
       }
       return true;
     })();
