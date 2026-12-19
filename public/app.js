@@ -1446,16 +1446,18 @@ chatForm.addEventListener('submit', async (e) => {
       const passwordValid=updatePasswordRules()===true;
       const email=emailInput.value.trim().toLowerCase();
       const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(email)&&passwordValid);
-      if(captchaContainer)captchaContainer.hidden=!(fieldsValid);
       if(!fieldsValid){
         captchaChallenge=null;captchaPassToken="";captchaEmail="";
+        if(captchaContainer)captchaContainer.hidden=true;
         const question=document.getElementById("ntCaptchaQuestion");
         const feedback=document.getElementById("ntCaptchaFeedback");
         if(question)question.textContent="Tantangan akan muncul setelah semua data valid.";
         if(feedback)feedback.textContent="";
       }else{
         if(captchaEmail&&captchaEmail!==email){captchaChallenge=null;captchaPassToken="";captchaEmail="";}
-        if(!captchaChallenge&&!captchaPassToken&&!captchaLoading)loadInternalCaptcha(email);
+        const captchaPassed=Boolean(captchaPassToken&&captchaEmail===email);
+        if(captchaContainer)captchaContainer.hidden=captchaPassed;
+        if(!captchaPassed&&!captchaChallenge&&!captchaLoading)loadInternalCaptcha(email);
       }
       submit.disabled=!(fieldsValid&&Boolean(captchaPassToken)&&captchaEmail===email);
     }else{
@@ -1629,7 +1631,9 @@ chatForm.addEventListener('submit', async (e) => {
       const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
       captchaPassToken=result.captchaPassToken;
       captchaChallenge=null;answer.value="";
-      if(feedback)feedback.textContent="Verifikasi berhasil. Kamu dapat melanjutkan pendaftaran.";
+      if(captchaContainer)captchaContainer.hidden=true;
+      if(feedback)feedback.textContent="";
+      showStatus("Verifikasi berhasil. Pendaftaran siap dikirim.",true);
     }catch(error){
       captchaChallenge=null;captchaPassToken="";
       if(feedback)feedback.textContent=error.message||"Jawaban belum sesuai. Silakan coba lagi.";
@@ -1812,6 +1816,11 @@ chatForm.addEventListener('submit', async (e) => {
     updateSubmitAvailability();
     if(status.textContent)showStatus("");
   }));
+  emailInput.addEventListener("change",()=>{
+    emailInput.value=emailInput.value.trim().toLowerCase();
+    updateSubmitAvailability();
+    if(status.textContent)showStatus("");
+  });
   const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
   if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{
     if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}
