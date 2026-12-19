@@ -1447,6 +1447,13 @@ chatForm.addEventListener('submit', async (e) => {
       const passwordValid=updatePasswordRules()===true;
       const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordValid);
       if(captchaContainer)captchaContainer.hidden=!(fieldsValid);
+      const configNotice=document.getElementById("ntCaptchaConfigNotice");
+      if(configNotice){
+        configNotice.hidden=!(fieldsValid&&!turnstileSiteKey);
+        configNotice.textContent=fieldsValid&&!turnstileSiteKey
+          ?"CAPTCHA belum dikonfigurasi oleh administrator. Pendaftaran dinonaktifkan sementara demi keamanan."
+          :"";
+      }
       if(fieldsValid&&turnstileSiteKey)renderTurnstile();
       const captchaValid=Boolean(turnstileSiteKey&&getCaptchaToken());
       submit.disabled=!(fieldsValid&&captchaValid);
