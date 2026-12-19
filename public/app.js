@@ -1196,6 +1196,7 @@ chatForm.addEventListener('submit', async (e) => {
   const nameInput=document.getElementById("ntAuthName");
   const emailInput=document.getElementById("ntAuthEmail");
   const passwordInput=document.getElementById("ntAuthPassword");
+  const passwordToggle=document.getElementById("ntPasswordToggle");
   const submit=document.getElementById("ntEmailSubmit");
   const switchText=document.getElementById("ntAuthSwitchText");
   const status=document.getElementById("ntEmailStatus");
@@ -1412,6 +1413,7 @@ chatForm.addEventListener('submit', async (e) => {
   function updatePasswordRules(){
     if(!passwordRules)return;
     const value=passwordInput.value;
+    passwordRules.hidden=mode!=="signup"||(!value&&document.activeElement!==passwordInput);
     let allValid=true;
     for(const [rule,check] of Object.entries(passwordRuleChecks)){
       const item=passwordRules.querySelector('[data-rule="'+rule+'"]');
@@ -1470,7 +1472,14 @@ chatForm.addEventListener('submit', async (e) => {
     passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
     passwordInput.minLength=mode==="signup"?8:1;
     passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
-    if(passwordRules)passwordRules.hidden=mode!=="signup";
+    if(passwordRules)passwordRules.hidden=mode!=="signup"||(!passwordInput.value&&document.activeElement!==passwordInput);
+    if(passwordToggle){
+      passwordToggle.hidden=mode!=="signup"&& !passwordInput.value;
+      passwordInput.type="password";
+      passwordToggle.setAttribute("aria-pressed","false");
+      passwordToggle.setAttribute("aria-label","Tampilkan password");
+      passwordToggle.title="Tampilkan password";
+    }
     submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
     updatePasswordRules();
     updateSubmitAvailability();
@@ -1801,6 +1810,19 @@ chatForm.addEventListener('submit', async (e) => {
   }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+  if(passwordToggle){
+    passwordToggle.addEventListener("click",()=>{
+      const reveal=passwordInput.type==="password";
+      passwordInput.type=reveal?"text":"password";
+      passwordToggle.setAttribute("aria-pressed",String(reveal));
+      passwordToggle.setAttribute("aria-label",reveal?"Sembunyikan password":"Tampilkan password");
+      passwordToggle.title=reveal?"Sembunyikan password":"Tampilkan password";
+      passwordInput.focus();
+    });
+  }
+  passwordInput.addEventListener("focus",()=>{
+    if(mode==="signup")updatePasswordRules();
+  });
   [nameInput,emailInput,passwordInput].forEach(input=>input.addEventListener("input",()=>{
     if(input===passwordInput)updatePasswordRules();
     updateSubmitAvailability();
