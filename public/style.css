@@ -1600,15 +1600,21 @@ body::before {
 }
 
 
-/* Homepage hero: original local artwork directly behind the title, no dark overlay. */
-.hero{
-  background: url('/images/hero.jpg?v=20261219-hero-background-title1') center center / cover no-repeat !important;
+/* Homepage hero: local artwork is the background of the title panel. */
+.page > .hero{
+  background-image: url('/images/hero.jpg?v=20261219-title-bg-final2') !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
   background-color: transparent !important;
   border:1px solid rgba(112,218,255,.34);
-  box-shadow:0 22px 65px rgba(0,0,0,.22),0 0 28px rgba(48,174,230,.12);
+  box-shadow:0 22px 65px rgba(0,0,0,.18),0 0 28px rgba(48,174,230,.12);
 }
-.hero::before{ display:none !important; content:none !important; }
-.hero h1,.hero-sub,.hero .pill{ text-shadow:0 2px 8px rgba(0,0,0,.42); }
+.page > .hero::before,
+.page > .hero::after{ display:none !important; content:none !important; }
+.page > .hero h1,.page > .hero .hero-sub,.page > .hero .pill{
+  text-shadow:0 2px 8px rgba(0,0,0,.42);
+}
 
 
 
