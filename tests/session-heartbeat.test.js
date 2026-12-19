@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleAuth } from "../src/api/auth.js";
+
+async function tokenHash(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+test("session heartbeat touches a valid D1 session and reports online", async () => {
+  const token = "a".repeat(64);
+  const expectedHash = await tokenHash(token);
+  let activityWrite = null;
+  const env = {
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: {
+      prepare(sql) {
+        if (sql.includes("FROM sessions s JOIN users u")) {
+          return {
+            bind(hash) {
+              return {
+                async first() {
+                  assert.equal(hash, expectedHash);
+                  return {
+                    id: "user-1",
+                    name: "Test User",
+                    email: "test@example.com",
+                    session_id: "session-1"
+                  };
+                }
+              };
+            }
+          };
+        }
+        if (sql.includes("INSERT OR REPLACE INTO session_activity")) {
+          return {
+            bind(sessionId, lastSeenAt) {
+              return {
+                async run() {
+                  activityWrite = { sessionId, lastSeenAt };
+                  return { success: true };
+                }
+              };
+            }
+          };
+        }
+        throw new Error("Unexpected SQL: " + sql);
+      }
+    }
+  };
+
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "heartbeat", token })
+  }), env);
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.success, true);
+  assert.equal(payload.status, "authenticated");
+  assert.equal(payload.online, true);
+  assert.equal(payload.user.id, "user-1");
+  assert.equal(typeof payload.lastSeenAt, "string");
+  assert.deepEqual(activityWrite.sessionId, "session-1");
+  assert.equal(activityWrite.lastSeenAt, payload.lastSeenAt);
+});
+
+test("session heartbeat rejects an invalid token before querying D1", async () => {
+  const env = {
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: { prepare() { throw new Error("D1 must not be queried"); } }
+  };
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "heartbeat", token: "bad" })
+  }), env);
+  assert.equal(response.status, 401);
+});
