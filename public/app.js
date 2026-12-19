@@ -1268,10 +1268,13 @@ chatForm.addEventListener('submit', async (e) => {
   const presenceText=document.getElementById("neiltzyPresenceText");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
-  let turnstileSiteKey=null;
+  let captchaChallenge=null;
+  let captchaPassToken="";
+  let captchaLoading=false;
+  let captchaEmail="";
   let authConfig=null;
   let authInitializationPromise=null;
-  let turnstileWidgetId=null;
+
 
   // Single reactive auth state: UI access follows verified identity, while the
   // D1 application session is tracked independently and may finish afterwards.
@@ -1436,27 +1439,24 @@ chatForm.addEventListener('submit', async (e) => {
   function emailLooksValid(value){
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
-  function getCaptchaToken(){
-    if(!turnstileSiteKey)return "";
-    return window.turnstile&&turnstileWidgetId!==null
-      ?(window.turnstile.getResponse(turnstileWidgetId)||""):"";
-  }
+
   function updateSubmitAvailability(){
     if(mode==="signup"){
-      // All password indicators must be green before the CAPTCHA is revealed.
       const passwordValid=updatePasswordRules()===true;
-      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordValid);
+      const email=emailInput.value.trim().toLowerCase();
+      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(email)&&passwordValid);
       if(captchaContainer)captchaContainer.hidden=!(fieldsValid);
-      const configNotice=document.getElementById("ntCaptchaConfigNotice");
-      if(configNotice){
-        configNotice.hidden=!(fieldsValid&&!turnstileSiteKey);
-        configNotice.textContent=fieldsValid&&!turnstileSiteKey
-          ?"CAPTCHA belum dikonfigurasi oleh administrator. Pendaftaran dinonaktifkan sementara demi keamanan."
-          :"";
+      if(!fieldsValid){
+        captchaChallenge=null;captchaPassToken="";captchaEmail="";
+        const question=document.getElementById("ntCaptchaQuestion");
+        const feedback=document.getElementById("ntCaptchaFeedback");
+        if(question)question.textContent="Tantangan akan muncul setelah semua data valid.";
+        if(feedback)feedback.textContent="";
+      }else{
+        if(captchaEmail&&captchaEmail!==email){captchaChallenge=null;captchaPassToken="";captchaEmail="";}
+        if(!captchaChallenge&&!captchaPassToken&&!captchaLoading)loadInternalCaptcha(email);
       }
-      if(fieldsValid&&turnstileSiteKey)renderTurnstile();
-      const captchaValid=Boolean(turnstileSiteKey&&getCaptchaToken());
-      submit.disabled=!(fieldsValid&&captchaValid);
+      submit.disabled=!(fieldsValid&&Boolean(captchaPassToken)&&captchaEmail===email);
     }else{
       if(captchaContainer)captchaContainer.hidden=true;
       submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
@@ -1575,39 +1575,47 @@ chatForm.addEventListener('submit', async (e) => {
     if(!response.ok||!data.success)throw new Error(data.error||"Autentikasi gagal.");
     return data;
   }
-  function renderTurnstile(){
-    if(!turnstileSiteKey||!window.turnstile||turnstileWidgetId!==null)return;
-    const target=document.getElementById("ntTurnstileWidget");
-    if(!target)return;
+  async function loadInternalCaptcha(email){
+    if(captchaLoading||captchaChallenge||captchaPassToken)return;
+    captchaLoading=true;captchaEmail=email;
+    const question=document.getElementById("ntCaptchaQuestion");
+    const feedback=document.getElementById("ntCaptchaFeedback");
+    const verifyButton=document.getElementById("ntCaptchaVerify");
+    if(question)question.textContent="Menyiapkan tantangan keamanan…";
+    if(feedback)feedback.textContent="";
+    if(verifyButton)verifyButton.disabled=true;
     try{
-      turnstileWidgetId=window.turnstile.render(target,{
-        sitekey:turnstileSiteKey,
-        theme:"light",
-        callback:()=>updateSubmitAvailability(),
-        "expired-callback":()=>updateSubmitAvailability(),
-        "error-callback":()=>updateSubmitAvailability()
-      });
-    }catch(_){}
-  }
-  function loadTurnstile(siteKey){
-    turnstileSiteKey=siteKey||null;
-    if(!turnstileSiteKey){updateSubmitAvailability();return;}
-    if(window.turnstile){updateSubmitAvailability();return;}
-    const existing=document.querySelector('script[data-neiltzy-turnstile]');
-    if(existing){
-      existing.addEventListener("load",updateSubmitAvailability,{once:true});
-      return;
-    }
-    const script=document.createElement("script");
-    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-    script.async=true;script.defer=true;script.dataset.neiltzyTurnstile="true";
-    script.onload=updateSubmitAvailability;
-    script.onerror=()=>{
-      const target=document.getElementById("ntTurnstileWidget");
-      if(target)target.textContent="CAPTCHA gagal dimuat. Periksa koneksi atau konfigurasi Cloudflare.";
+      const result=await postAuth({action:"captcha_challenge",email});
+      if(captchaEmail!==email)return;
+      captchaChallenge=result.challengeId;
+      if(question)question.textContent=result.question;
+    }catch(error){
+      if(question)question.textContent="CAPTCHA tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
+      if(feedback)feedback.textContent=error.message||"Tantangan tidak tersedia.";
+    }finally{
+      captchaLoading=false;
+      if(verifyButton)verifyButton.disabled=!captchaChallenge;
       updateSubmitAvailability();
-    };
-    document.head.appendChild(script);
+    }
+  }
+  async function verifyInternalCaptcha(){
+    const answer=document.getElementById("ntCaptchaAnswer");
+    const feedback=document.getElementById("ntCaptchaFeedback");
+    const verifyButton=document.getElementById("ntCaptchaVerify");
+    if(!captchaChallenge||!answer||!answer.value.trim())return;
+    if(verifyButton)verifyButton.disabled=true;
+    try{
+      const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
+      captchaPassToken=result.captchaPassToken;
+      captchaChallenge=null;answer.value="";
+      if(feedback)feedback.textContent="Verifikasi berhasil. Token hanya berlaku untuk satu pendaftaran.";
+    }catch(error){
+      captchaChallenge=null;captchaPassToken="";
+      if(feedback)feedback.textContent=error.message||"Verifikasi gagal. Tantangan baru sedang disiapkan.";
+    }finally{
+      if(verifyButton)verifyButton.disabled=false;
+      updateSubmitAvailability();
+    }
   }
   async function initialize(){
     publishAuthState("loading",null,null);
@@ -1615,7 +1623,7 @@ chatForm.addEventListener('submit', async (e) => {
       authConfig=await postAuth({action:"config"});
     } catch(error) {
       console.warn("Authentication configuration unavailable:",error);
-      authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false},turnstileSiteKey:null};
+      authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
     }
     if(supabaseCode||supabaseAccessToken){
       try { await completeSupabaseFallback(); return; }
@@ -1657,7 +1665,7 @@ chatForm.addEventListener('submit', async (e) => {
     document.body.classList.add("auth-locked");
     root.hidden=false;
     root.setAttribute("aria-hidden","false");
-    loadTurnstile(authConfig.turnstileSiteKey);
+    updateSubmitAvailability();
     if(googleButton){
       const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
       const fallbackConfigured=Boolean(authConfig.providers&&authConfig.providers.googleFallback);
@@ -1781,6 +1789,8 @@ chatForm.addEventListener('submit', async (e) => {
     updateSubmitAvailability();
     if(status.textContent)showStatus("");
   }));
+  const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
+  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",verifyInternalCaptcha);
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const email=emailInput.value.trim();
@@ -1795,26 +1805,19 @@ chatForm.addEventListener('submit', async (e) => {
         return;
       }
     }
-    let captchaToken="";
-    if(mode==="signup"){
-      if(!turnstileSiteKey){
-        showStatus("Pendaftaran sementara tidak tersedia karena CAPTCHA belum dikonfigurasi.");
-        return;
-      }
-      captchaToken=getCaptchaToken();
-      if(!captchaToken){
-        showStatus("Selesaikan CAPTCHA terlebih dahulu sebelum membuat akun.");
-        updateSubmitAvailability();
-        return;
-      }
+    if(mode==="signup"&&(!captchaPassToken||captchaEmail!==email.toLowerCase())){
+      showStatus("Selesaikan CAPTCHA NEILTzy AI terlebih dahulu.");
+      updateSubmitAvailability();
+      return;
     }
     setBusy(true);showStatus("");
     try{
-      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,turnstileToken:captchaToken});
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
+      captchaPassToken="";
       finishLogin(data);
     }catch(error){
       showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
-      if(window.turnstile&&turnstileWidgetId!==null){window.turnstile.reset(turnstileWidgetId);}
+      if(mode==="signup"){captchaChallenge=null;captchaPassToken="";captchaEmail="";updateSubmitAvailability();}
     }finally{setBusy(false);}
   });
   document.addEventListener("keydown",event=>{
