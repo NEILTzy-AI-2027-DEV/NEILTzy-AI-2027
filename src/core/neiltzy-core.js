@@ -16,6 +16,9 @@ import { evaluatePolicy } from "../governance/policy-engine.js";
 import { estimateExchangeTokens } from "../governance/token-manager.js";
 import { executeInternalTask } from "./internal-execution-engine.js";
 import { getProviderConfig } from "../config.js";
+import { buildVerifiedMathContext } from "./math-engine.js";
+import { analyzeCodingIntent } from "./coding-intelligence.js";
+import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "./autonomous-engine.js";
 
 const MODEL_EXECUTORS = Object.freeze({
   neiltzy: generateNeiltzyModel,
@@ -42,14 +45,18 @@ export async function runNeiltzyCore({
   systemPrompt = "",
   teacherConsultation = false,
   retainForLearning = false,
-  learningConsent = false
+  learningConsent = false,
+  mode = "chat"
 }) {
   if (typeof message !== "string" || !message.trim()) {
     throw new Error("Pesan tidak valid.");
   }
 
   const startedAt = Date.now();
-  const systemRequest = prepareSystemRequest({ message, teacherConsultation });
+  const systemRequest = prepareSystemRequest({ message, mode, teacherConsultation });
+  const mathContext = buildVerifiedMathContext(message);
+  const codingAnalysis = analyzeCodingIntent(message);
+  let autonomousPlan = null;
   registerBuiltInTools();
 
   const pipeline = bootstrapNeiltzyRequest({
@@ -95,6 +102,18 @@ export async function runNeiltzyCore({
       if (step === "dispatch") {
         // Deterministic capabilities are always attempted before paid/external inference.
         state.internalResult = executeInternalTask({ message: pipeline.context.message });
+        const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
+        autonomousPlan = createAutonomousPlan({
+          message: pipeline.context.message,
+          task: state.task,
+          mathContext,
+          codingAnalysis,
+          internalExecution: state.internalResult,
+          mode: effectiveMode
+        });
+        const autonomousContext = buildAutonomousContext(autonomousPlan);
+        const effectiveSystemPrompt = [systemPrompt, mathContext, codingAnalysis.guidance, autonomousContext]
+          .filter(Boolean).join("\\n\\n");
         if (state.internalResult.handled) {
           state.response = state.internalResult.response || "";
           state.provider = "internal";
@@ -130,7 +149,7 @@ export async function runNeiltzyCore({
             () => consultTeachers({
               message: pipeline.context.message,
               env,
-              systemPrompt,
+              systemPrompt: effectiveSystemPrompt,
               teachers: ["openai", "gemini"],
               retainForLearning,
               consent: learningConsent
@@ -152,7 +171,7 @@ export async function runNeiltzyCore({
           }
           state.provider = decision.provider;
           state.response = await withTimeout(
-            (signal) => execute({ message: pipeline.context.message, env, systemPrompt, signal }),
+            (signal) => execute({ message: pipeline.context.message, env, systemPrompt: effectiveSystemPrompt, signal }),
             timeoutMs,
             "provider_" + decision.provider
           );
@@ -239,6 +258,17 @@ export async function runNeiltzyCore({
       workflow: workflow.results.map((item) => ({ step: item.step, status: item.status }))
     },
     evaluation: state.evaluation,
+    autonomous: {
+      ...(autonomousPlan || {}),
+      execution: {
+        status: state.internalResult?.handled ? state.internalResult.status : (state.codeDiagnostics ? "completed_static_analysis" : "completed"),
+        capability: state.internalResult?.capability || (state.codeDiagnostics ? "static_code_analysis" : null),
+        providerUsed: state.provider !== "internal",
+        codeDiagnostics: state.codeDiagnostics?.status || "not_requested",
+        codeWasExecuted: false
+      },
+      evaluation: evaluateAutonomousResponse(state.response)
+    },
     internalExecution: state.internalResult,
     codeDiagnostics: state.codeDiagnostics,
     corePipeline: {
