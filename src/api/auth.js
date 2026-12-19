@@ -417,16 +417,17 @@ export async function handleAuth(request, env) {
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
       if (!user) return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
+      const sessionId = user.session_id;
+      const publicUser = { id: user.id, name: user.name, email: user.email };
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
         VALUES (?, ?)
-      `).bind(user.session_id, now).run();
-      delete user.session_id;
+      `).bind(sessionId, now).run();
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
       return json({
         success: true, status: "authenticated", online: true, lastSeenAt: now,
-        user, isDeveloper, role: isDeveloper ? "developer" : "user"
+        user: publicUser, isDeveloper, role: isDeveloper ? "developer" : "user"
       });
     }
 
