@@ -256,3 +256,20 @@ body.auth-locked::after{
   background:linear-gradient(180deg,rgba(2,12,29,.12),rgba(2,12,29,.34))!important;
   opacity:1!important;
 }
+
+
+/* UNIFIED NEILTzy AI VISUAL — match login backdrop to dashboard photography */
+body.auth-locked{
+  background:#050b14!important;
+}
+body.auth-locked::before{
+  background:
+    linear-gradient(90deg,rgba(2,8,17,.82) 0%,rgba(3,12,23,.62) 48%,rgba(2,8,17,.78) 100%),
+    linear-gradient(0deg,rgba(2,8,17,.48),rgba(2,8,17,.12)),
+    url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2600&q=95') center 48%/cover no-repeat!important;
+  opacity:1!important;
+}
+body.auth-locked::after{
+  background:radial-gradient(ellipse at 76% 42%,rgba(66,210,244,.12),transparent 34%),linear-gradient(180deg,rgba(2,8,17,.06),rgba(2,8,17,.32))!important;
+  opacity:1!important;
+}
