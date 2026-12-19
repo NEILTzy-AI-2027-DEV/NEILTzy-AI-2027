@@ -37,7 +37,7 @@ export function createAutonomousPlan({ message, task, mathContext = "", codingAn
     requiresProvider: !internalExecution?.handled,
     internalCapabilitiesUsed: [
       ...(internalExecution?.handled ? [internalExecution.capability] : []),
-      ...(mathContext && !internalExecution?.handled ? ["deterministic_math_context"] : []),
+      ...(mathContext ? ["deterministic_math"] : []),
       ...(codingAnalysis?.isCoding ? ["coding_intent_diagnostics"] : []),
       "task_planning",
       "response_quality_check"
@@ -52,13 +52,13 @@ export function createAutonomousPlan({ message, task, mathContext = "", codingAn
 
 export function buildAutonomousContext(plan) {
   if (!plan || plan.status !== "planned") return "";
-  const steps = plan.steps.map((step, index) => `${index + 1}. [${step.owner}] ${step.purpose}`);
+  const steps = plan.steps.map((step, index) => (index + 1) + ". [" + step.owner + "] " + step.purpose);
   return [
     "NEILTzy AUTONOMOUS EXECUTION PLAN (internal orchestration):",
-    `Task: ${plan.task}; mode: ${plan.mode}.`,
+    "Task: " + plan.task + "; mode: " + plan.mode + ".",
     ...steps,
     "Quality rules: do not claim a tool was run unless it actually ran; distinguish computed results, provider-generated analysis, and unverified assumptions.",
-    "NEILTzy Core owns task framing, sequencing, synthesis, and final quality checks."
+    "NEILTzy Core owns task framing, sequencing, and final quality checks."
   ].join("\n");
 }
 
