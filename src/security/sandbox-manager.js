@@ -1,0 +1,2 @@
+export function getSandboxPolicy() { return {enabled:false,arbitraryCodeExecution:false,networkAccess:false,filesystemAccess:false,productionCredentials:false,note:"Tidak ada sandbox terisolasi yang aktif. Kode pengguna hanya boleh dianalisis secara statis."}; }
+export function authorizeSandboxRun() { return {allowed:false,reason:"isolated_runtime_not_provisioned"}; }
