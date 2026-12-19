@@ -1327,21 +1327,32 @@ chatForm.addEventListener('submit', async (e) => {
         if(presenceText)presenceText.textContent="Online";
         return true;
       }catch(error){
-        const expired=/tidak valid|kedaluwarsa/i.test(error.message||"");
-        if(expired){
+        const expired=error.status===401||/tidak valid|kedaluwarsa/i.test(error.message||"");
+        const blocked=error.status===403||error.blocked===true;
+        if(expired||blocked){
           localStorage.removeItem("neiltzy_token");
           localStorage.removeItem("auth_token");
-          setAppSessionState("pending","Google aktif • sesi internal perlu disinkronkan");
-          if(supabaseClient){
-            try{
-              const result=await supabaseClient.auth.getSession();
-              if(!result.error&&result.data?.session)await completeSupabaseLogin(result.data.session);
-            }catch(recoveryError){
-              console.warn("Pemulihan sesi setelah kedaluwarsa gagal:",recoveryError);
-            }
-          }
+          if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+          if(supabaseClient)await supabaseClient.auth.signOut().catch(()=>{});
+          authState.appSession="none";
+          authState.lastSeenAt=null;
+          publishAuthState("guest",null,error.message||null);
+          setAppSessionState("none");
+          delete window.__NEILTZY_USER__;
+          delete document.body.dataset.authenticated;
+          if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+          if(presenceText)presenceText.textContent="Offline";
+          if(accountWrap)accountWrap.hidden=true;
+          window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
+          document.body.classList.add("auth-locked");
+          root.hidden=false;
+          root.setAttribute("aria-hidden","false");
+          showChooser();
+          if(blocked)showStatus(error.message||"Akun dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
         }else{
-          setAppSessionState("pending","Koneksi pemeriksaan sesi tertunda; akses Google tetap aktif.");
+          // A network outage is not proof of an invalid credential. Keep the session
+          // pending and retry later instead of signing out legitimate users.
+          setAppSessionState("pending","Pemeriksaan keamanan tertunda; koneksi akan dicoba kembali.");
         }
         console.warn("Session heartbeat failed:",error);
         return false;
