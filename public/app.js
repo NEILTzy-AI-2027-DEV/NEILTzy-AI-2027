@@ -1492,6 +1492,12 @@ chatForm.addEventListener('submit', async (e) => {
     root.hidden=true;
     root.setAttribute("aria-hidden","true");
     window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:data.user||authState.user||null}));
+    // Email/password and GitHub sessions already have a verified Worker token.
+    // Send them straight to the main workspace; Google continues its exchange flow
+    // and redirects only after its D1 session has been confirmed.
+    if(data.token){
+      window.location.replace("/dashboard.html");
+    }
   }
   async function postAuth(payload){
     const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
