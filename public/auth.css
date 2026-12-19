@@ -349,3 +349,12 @@ body.auth-locked::after{
   color: #034f9e !important;
   text-decoration-thickness: 2px !important;
 }
+
+/* Authentication security notice */
+#neiltzyAuthModal .nt-auth-security-notice{
+  display:flex;flex-direction:column;gap:4px;margin:12px 0 0;padding:11px 13px;
+  border:1px solid rgba(37,99,235,.22);border-left:3px solid #2563eb;border-radius:10px;
+  background:rgba(239,246,255,.92);color:#334155;font-size:11px;line-height:1.55;
+}
+#neiltzyAuthModal .nt-auth-security-notice strong{color:#1d4ed8;font-size:12px}
+#neiltzyAuthModal .nt-auth-captcha{margin-top:10px}

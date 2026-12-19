@@ -1443,14 +1443,21 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function updateSubmitAvailability(){
     if(mode==="signup"){
-      // CAPTCHA appears only after name, email, and every password rule are valid.
-      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordPolicy(passwordInput.value));
-      if(captchaContainer)captchaContainer.hidden=!(fieldsValid&&Boolean(turnstileSiteKey));
+      // All password indicators must be green before the CAPTCHA is revealed.
+      const passwordValid=updatePasswordRules()===true;
+      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordValid);
+      if(captchaContainer)captchaContainer.hidden=!(fieldsValid);
+      const configNotice=document.getElementById("ntCaptchaConfigNotice");
+      if(configNotice){
+        configNotice.hidden=!(fieldsValid&&!turnstileSiteKey);
+        configNotice.textContent=fieldsValid&&!turnstileSiteKey
+          ?"CAPTCHA belum dikonfigurasi oleh administrator. Pendaftaran dinonaktifkan sementara demi keamanan."
+          :"";
+      }
       if(fieldsValid&&turnstileSiteKey)renderTurnstile();
       const captchaValid=Boolean(turnstileSiteKey&&getCaptchaToken());
       submit.disabled=!(fieldsValid&&captchaValid);
     }else{
-      // Returning users signing in with email do not need CAPTCHA.
       if(captchaContainer)captchaContainer.hidden=true;
       submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
     }
@@ -1584,16 +1591,22 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function loadTurnstile(siteKey){
     turnstileSiteKey=siteKey||null;
-    if(captchaContainer)captchaContainer.hidden=true;
-    if(!turnstileSiteKey)return;
-    // Load the API in advance, but do not display/render a challenge until
-    // the signup fields and password policy have all passed validation.
+    if(!turnstileSiteKey){updateSubmitAvailability();return;}
     if(window.turnstile){updateSubmitAvailability();return;}
-    if(document.querySelector('script[data-neiltzy-turnstile]'))return;
+    const existing=document.querySelector('script[data-neiltzy-turnstile]');
+    if(existing){
+      existing.addEventListener("load",updateSubmitAvailability,{once:true});
+      return;
+    }
     const script=document.createElement("script");
     script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async=true;script.defer=true;script.dataset.neiltzyTurnstile="true";
     script.onload=updateSubmitAvailability;
+    script.onerror=()=>{
+      const target=document.getElementById("ntTurnstileWidget");
+      if(target)target.textContent="CAPTCHA gagal dimuat. Periksa koneksi atau konfigurasi Cloudflare.";
+      updateSubmitAvailability();
+    };
     document.head.appendChild(script);
   }
   async function initialize(){
@@ -1774,10 +1787,13 @@ chatForm.addEventListener('submit', async (e) => {
     const password=passwordInput.value;
     const name=nameInput.value.trim();
     if(!email||!password){showStatus("Masukkan email dan password.");return;}
-    if(mode==="signup"&&(!name||!passwordPolicy(password))){
-      updatePasswordRules();
-      updateSubmitAvailability();
-      showStatus("Lengkapi semua persyaratan password sebelum membuat akun.");return;
+    if(mode==="signup"){
+      const passwordValid=updatePasswordRules()===true;
+      if(!name||!emailLooksValid(email)||!passwordValid){
+        updateSubmitAvailability();
+        showStatus("Pendaftaran belum dapat dilanjutkan. Lengkapi nama, email yang valid, dan pastikan seluruh indikator password berwarna hijau.");
+        return;
+      }
     }
     let captchaToken="";
     if(mode==="signup"){
