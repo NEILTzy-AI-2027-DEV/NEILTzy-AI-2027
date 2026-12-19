@@ -5,8 +5,9 @@ import { makeDecision } from "./decision-engine.js";
 import { buildReasoningFrame } from "./reasoning-engine.js";
 export function bootstrapNeiltzyRequest({ message, task, teacherConsultation = false } = {}) {
   const intent = detectIntent(message);
-  const context = buildRequestContext({ message, task: task || intent.type });
-  const plan = createAutonomousPlan({ task: task || intent.type, teacherConsultation });
+  const category = task?.category || task || intent.type;
+  const context = buildRequestContext({ message, task:{ category } });
+  const plan = createAutonomousPlan({ task:{ category }, teacherConsultation });
   const reasoning = buildReasoningFrame({ question:message });
   const decision = makeDecision({ intent, explicitTeacherConsultation:teacherConsultation });
   return { identity:"NEILTzy Core", intent, context, plan, reasoning, decision, bootstrapped:true };
