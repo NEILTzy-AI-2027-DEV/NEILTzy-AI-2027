@@ -13,9 +13,9 @@ import { saveMessage } from "../core/message-manager.js";
 
 function extractCodeForAnalysis(message) {
   const fence = String.fromCharCode(96).repeat(3);
-  const pattern = new RegExp(fence + "[\\\\w-]*\\\\s*\\\\n([\\\\s\\\\S]*?)" + fence, "g");
+  const pattern = new RegExp(fence + "[\\w-]*\\s*\\n([\\s\\S]*?)" + fence, "g");
   const blocks = [...message.matchAll(pattern)].map((match) => match[1]);
-  return blocks.length ? blocks.join("\\n\\n") : "";
+  return blocks.length ? blocks.join("\n\n") : "";
 }
 
 export async function handleChat(request, env, ctx) {
