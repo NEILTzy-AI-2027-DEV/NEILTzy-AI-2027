@@ -30,7 +30,7 @@ export async function orchestrate({ message, env, preferredProvider }) {
   const selected = selectProvider(providers, preferredProvider, task);
 
   if (!selected) {
-    throw new Error("Tidak ada model AI yang tersedia. Konfigurasikan model NEILTzy atau provider cadangan.");
+    throw new Error("Tidak ada model AI atau Guru Besar AI yang tersedia. Konfigurasikan model internal atau provider konsultasi.");
   }
 
   return {
@@ -42,8 +42,8 @@ export async function orchestrate({ message, env, preferredProvider }) {
     decision: {
       analyzed: true,
       strategy: selected === "neiltzy"
-        ? "neiltzy_self_hosted_model_first"
-        : "task_based_provider_fallback",
+        ? "neiltzy_core_internal_model"
+        : "neiltzy_core_teacher_assisted_execution",
       finalAuthority: "NEILTzy Core",
       selfHostedModelAvailable: providers.neiltzy
     },
