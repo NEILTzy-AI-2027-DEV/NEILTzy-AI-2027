@@ -1468,7 +1468,7 @@ chatForm.addEventListener('submit', async (e) => {
     mode=nextMode;
     chooser.hidden=true;
     emailScreen.hidden=false;
-    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create Account":"Sign In";
+    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create your account":"Sign In";
     document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
     nameField.hidden=mode!=="signup";
     nameInput.required=mode==="signup";
