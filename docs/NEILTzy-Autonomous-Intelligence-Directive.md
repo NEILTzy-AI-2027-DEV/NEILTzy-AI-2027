@@ -103,3 +103,25 @@ Do not publish an "intelligence percentage" without a defined benchmark, dataset
 5. Continue Stages 4–6 as separately tested and reviewable increments.
 
 **This directive is the governing roadmap.** If implementation choices conflict with it, prefer this directive unless a documented security, reliability, cost, or user requirement justifies a change.
+
+
+## Stage 2 expansion — implementation in progress
+
+### Delivered in feature branch `feat/internal-execution-expansion`
+- Added deterministic Boolean expression evaluation with NOT/AND/OR precedence, parentheses, missing-fact reporting, and bounded forward-chaining rules.
+- Added unit conversions for length, mass, time, volume, and temperature, with incompatible-unit rejection.
+- Added read-only static code diagnostics for delimiter/string/comment issues and selected high-risk code patterns.
+- Integrated unit conversion and explicit Boolean expressions into the existing `/api/chat` route so supported requests can complete with `provider: "internal"`.
+- Integrated fenced-code static diagnostics into AI Chat metadata and provider context. Submitted code is not executed.
+- Added unit and HTTP-route integration tests that exercise internal conversion, Boolean logic, and code-analysis metadata without requiring a provider.
+
+### Current supported chat syntax
+- Unit conversion: `Konversi 5 km ke m`, `Ubah 3 kg menjadi g`.
+- Boolean logic: `logika: A AND NOT B; fakta: A`. Supported operators: `NOT`, `AND`, `OR`, `!`, `&&`, `||`, and parentheses.
+- Code review: include a fenced code block and ask NEILTzy to inspect it. Diagnostics are heuristic/static and do not compile or execute the code.
+
+### Explicit blockers / safety boundary
+- A production-grade untrusted-code sandbox is not yet configured. Cloudflare Worker code must not use `eval()`, `Function()`, or unrestricted process execution to simulate one.
+- A real sandbox requires a separately isolated runner/service, strict CPU/memory/time/network limits, ephemeral filesystem, no production credentials, and an authenticated narrow request/response contract. Do not enable arbitrary execution until this infrastructure and threat model are reviewed.
+- Full chat route integration tests and the new capability tests must pass CI before this expansion is considered validated.
+- Stage 2 remains in progress; Stage 1/2 are not declared complete and production has not been changed.
