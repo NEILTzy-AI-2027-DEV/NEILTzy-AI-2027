@@ -1353,6 +1353,57 @@ chatForm.addEventListener('submit', async (e) => {
       clearTimeout(timer);
     }
   }
+  let heartbeatTimer=null;
+  let heartbeatPromise=null;
+  async function heartbeatAppSession(){
+    if(heartbeatPromise)return heartbeatPromise;
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(!token)return false;
+    heartbeatPromise=(async()=>{
+      try{
+        const result=await postAuth({action:"heartbeat",token});
+        authState.lastSeenAt=result.lastSeenAt||new Date().toISOString();
+        setAppSessionState("active");
+        if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
+        if(presenceText)presenceText.textContent="Online";
+        return true;
+      }catch(error){
+        const expired=/tidak valid|kedaluwarsa/i.test(error.message||"");
+        if(expired){
+          localStorage.removeItem("neiltzy_token");
+          localStorage.removeItem("auth_token");
+          setAppSessionState("pending","Google aktif • sesi internal perlu disinkronkan");
+          if(supabaseClient){
+            try{
+              const result=await supabaseClient.auth.getSession();
+              if(!result.error&&result.data?.session)await completeSupabaseLogin(result.data.session);
+            }catch(recoveryError){
+              console.warn("Pemulihan sesi setelah kedaluwarsa gagal:",recoveryError);
+            }
+          }
+        }else{
+          setAppSessionState("pending","Koneksi pemeriksaan sesi tertunda; akses Google tetap aktif.");
+        }
+        console.warn("Session heartbeat failed:",error);
+        return false;
+      }
+    })();
+    try{return await heartbeatPromise;}
+    finally{heartbeatPromise=null;}
+  }
+  function startSessionHeartbeat(){
+    if(heartbeatTimer)clearInterval(heartbeatTimer);
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(!token)return;
+    heartbeatAppSession();
+    heartbeatTimer=setInterval(()=>{
+      if(document.visibilityState==="visible")heartbeatAppSession();
+    },120000);
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&authState.status==="authenticated")heartbeatAppSession();
+  });
+
   let sessionRetryButton=null;
   function ensureSessionRetryButton(){
     if(!accountPanel||sessionRetryButton)return;
@@ -1426,6 +1477,7 @@ chatForm.addEventListener('submit', async (e) => {
     setAppSessionState(data.token?"active":"pending");
     if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
     if(presenceText)presenceText.textContent="Online";
+    if(data.token)startSessionHeartbeat();
     document.body.dataset.authenticated="true";
     if(logoutButton)logoutButton.textContent="Keluar";
     document.body.classList.remove("auth-locked");
@@ -1470,6 +1522,7 @@ chatForm.addEventListener('submit', async (e) => {
         if(accountEmail)accountEmail.textContent=authState.user.email||"";
         if(accountRole)accountRole.textContent=confirmed.isDeveloper||confirmed.role==="developer"?"Developer":"Akun terverifikasi";
         setAppSessionState("active");
+        startSessionHeartbeat();
         supabaseSessionError="";
         window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
       }catch(error){
@@ -1669,7 +1722,9 @@ chatForm.addEventListener('submit', async (e) => {
       fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
     }
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+    if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
     authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
+    setAppSessionState("none");
     delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
     if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
     if(presenceText)presenceText.textContent="Offline";
