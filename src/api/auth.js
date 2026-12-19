@@ -116,7 +116,7 @@ async function handleGithubOAuth(request, env) {
       const email = normalizeEmail(verifiedEmail);
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return finishError("Akun GitHub harus memiliki email terverifikasi.");
       if (!env.DB) return finishError("Database autentikasi belum tersedia.");
-      let user = await env.DB.prepare("undefined").bind(email).first();
+      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ?").bind(email).first();
       if (user && user.account_status === "suspended") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
         const id = crypto.randomUUID();
