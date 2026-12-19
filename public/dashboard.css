@@ -123,3 +123,19 @@ body{background:radial-gradient(ellipse at 80% 0%,#244c6655,transparent 38%),#07
 @media(prefers-reduced-motion:no-preference){
  .nd-tile:before{transition:transform .45s cubic-bezier(.2,.7,.2,1),filter .45s}
 }
+
+
+/* Sharpness correction: replace soft generic hero with a high-resolution processor macro */
+.nd-hero{
+ background:
+  linear-gradient(90deg,rgba(3,10,20,.94) 0%,rgba(3,12,24,.82) 38%,rgba(3,12,24,.24) 76%,rgba(3,12,24,.12) 100%),
+  url('https://x0.ifengimg.com/res/2025/6112A7E3396F3577EC07E0CB10EAC5DEBC87B1F6_size403_w2160_h1080.jpg') center 50%/cover no-repeat !important;
+ background-color:#050b15;
+}
+.nd-hero:before{background:linear-gradient(110deg,transparent 25%,rgba(31,183,224,.12) 68%,rgba(4,10,20,.08))}
+.nd-tile:before{
+ filter:saturate(1.04) contrast(1.18) brightness(.92);
+ transform:translateZ(0);
+ backface-visibility:hidden;
+}
+.nd-tile:hover:before{filter:saturate(1.12) contrast(1.2) brightness(1)}
