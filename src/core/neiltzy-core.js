@@ -4,9 +4,7 @@ import { prepareSystemRequest, composeResult } from "../orchestration/system-orc
 import { registerBuiltInTools } from "../tools/register-tools.js";
 import { consultTeachers } from "../ai/teacher-manager.js";
 import { generateNeiltzyModel } from "../ai/neiltzy-model.js";
-import { generateGemini } from "../ai/gemini.js";
-import { generateOpenAI } from "../ai/openai.js";
-import { generateCloudflare } from "../ai/cloudflare.js";
+import { getIntegration } from "../integrations/integration-manager.js";
 import { inspectPrivacy } from "../security/privacy-guard.js";
 import { getModelRuntimeStatus } from "../intelligence/model-engine.js";
 import { buildHealthSnapshot } from "../monitoring/health-monitor.js";
@@ -15,7 +13,7 @@ import { withTimeout } from "../resilience/timeout-manager.js";
 import { evaluatePolicy } from "../governance/policy-engine.js";
 import { estimateExchangeTokens } from "../governance/token-manager.js";
 
-const MODEL_EXECUTORS = { neiltzy:generateNeiltzyModel, gemini:generateGemini, openai:generateOpenAI, cloudflare:generateCloudflare };
+const MODEL_EXECUTORS = { neiltzy:generateNeiltzyModel, gemini:getIntegration("gemini"), openai:getIntegration("openai"), cloudflare:getIntegration("cloudflare") };
 
 /** NEILTzy Core owns request interpretation, planning, permissions and execution selection. */
 export async function runNeiltzyCore({ message, env, preferredProvider, systemPrompt="", teacherConsultation=false, retainForLearning=false, learningConsent=false }) {
