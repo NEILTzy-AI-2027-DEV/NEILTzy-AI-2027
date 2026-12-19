@@ -1,0 +1,1 @@
+export function measureDuration(startedAt,endedAt=Date.now()) { const durationMs=Math.max(0,Number(endedAt)-Number(startedAt)); return {durationMs,unit:"ms",valid:Number.isFinite(durationMs)}; }
