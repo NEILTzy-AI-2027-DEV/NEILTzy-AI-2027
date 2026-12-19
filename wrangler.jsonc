@@ -7,10 +7,7 @@
     "nodejs_compat"
   ],
   "workers_dev": true,
-  "vars": {
-    "SUPABASE_URL": "https://svsqxvasjseeelsylfec.supabase.co",
-    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LuQ_tGPQMtqUeQWHMn9PIg_kVO2Uvmr"
-  },
+  "vars": {},
   "ai": {
     "binding": "AI"
   },
