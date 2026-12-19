@@ -36,3 +36,39 @@ test("Core rejects empty requests before workflow execution", async () => {
     /Pesan tidak valid/
   );
 });
+
+
+test("Core automatically falls back to OpenAI when the primary Gemini provider fails", async () => {
+  const originalFetch = globalThis.fetch;
+  const attemptedUrls = [];
+  globalThis.fetch = async (url) => {
+    attemptedUrls.push(String(url));
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return Response.json({ error: { message: "temporary upstream failure" } }, { status: 503 });
+    }
+    if (String(url).includes("api.openai.com")) {
+      return Response.json({
+        output: [{ content: [{ type: "output_text", text: "Balasan cadangan berhasil." }] }]
+      });
+    }
+    throw new Error("Unexpected provider endpoint");
+  };
+
+  try {
+    const result = await runNeiltzyCore({
+      message: "Halo, apakah kamu aktif?",
+      env: {
+        GEMINI_API_KEY: "test-gemini-key",
+        OPENAI_API_KEY: "test-openai-key"
+      }
+    });
+
+    assert.equal(result.success, true);
+    assert.equal(result.provider, "openai");
+    assert.deepEqual(result.attemptedProviders, ["gemini", "openai"]);
+    assert.match(result.response, /Balasan cadangan berhasil/);
+    assert.equal(attemptedUrls.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

@@ -16,6 +16,7 @@ import { evaluatePolicy } from "../governance/policy-engine.js";
 import { estimateExchangeTokens } from "../governance/token-manager.js";
 import { executeInternalTask } from "./internal-execution-engine.js";
 import { getProviderConfig } from "../config.js";
+import { executeWithFallback } from "../ai/fallback-manager.js";
 import { buildVerifiedMathContext } from "./math-engine.js";
 import { analyzeCodingIntent } from "./coding-intelligence.js";
 import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "./autonomous-engine.js";
@@ -165,17 +166,31 @@ export async function runNeiltzyCore({
           state.response = chosen.response;
           state.attemptedProviders = state.teacherReport.results.map((item) => item.provider);
         } else {
-          const execute = MODEL_EXECUTORS[decision.provider];
-          if (typeof execute !== "function") {
-            throw new Error("Mesin eksekusi provider tidak tersedia.");
-          }
-          state.provider = decision.provider;
-          state.response = await withTimeout(
-            (signal) => execute({ message: pipeline.context.message, env, systemPrompt: effectiveSystemPrompt, signal }),
-            timeoutMs,
-            "provider_" + decision.provider
+          const providerFunctions = Object.fromEntries(
+            Object.entries(MODEL_EXECUTORS).map(([provider, execute]) => [
+              provider,
+              (input) => withTimeout(
+                (signal) => execute({ ...input, signal }),
+                timeoutMs,
+                "provider_" + provider
+              )
+            ])
           );
-          state.attemptedProviders = [decision.provider];
+          const fallback = await executeWithFallback({
+            message: pipeline.context.message,
+            env,
+            primaryProvider: decision.provider,
+            providerFunctions,
+            systemPrompt: effectiveSystemPrompt
+          });
+          state.attemptedProviders = fallback.attempted;
+          if (!fallback.success || !fallback.response) {
+            const failure = new Error("Semua provider AI yang tersedia gagal merespons.");
+            failure.code = "ALL_PROVIDERS_FAILED";
+            throw failure;
+          }
+          state.provider = fallback.provider;
+          state.response = fallback.response;
         }
 
         if ((!state.response || !String(state.response).trim()) && state.codeDiagnostics) {
