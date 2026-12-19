@@ -468,5 +468,5 @@ body{
 
 /* NEILTzy AI introductory wallpaper above the original dashboard welcome and hero */
 /* Intro image is independent of dashboard cards/content width: full main-panel width, natural ratio, no crop or frame. */
-.nd-intro-image{display:block;position:relative;width:calc(100vw - 250px);max-width:none;height:auto;max-height:none;margin:0 0 24px calc((1450px - (100vw - 250px))/2 - clamp(18px,4vw,52px));padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;object-fit:contain;object-position:center}
-@media(max-width:760px){.nd-intro-image{width:100vw;margin:0 0 18px calc(-1 * clamp(18px,4vw,52px))}}
+.nd-intro-image{display:block;width:calc(100% + 2 * clamp(18px,4vw,52px));max-width:none;height:auto;max-height:none;margin:0 0 24px calc(-1 * clamp(18px,4vw,52px));padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;object-fit:contain;object-position:center}
+@media(max-width:760px){.nd-intro-image{width:calc(100% + 2 * 14px);margin:0 0 18px -14px}}
