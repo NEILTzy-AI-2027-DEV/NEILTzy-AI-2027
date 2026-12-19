@@ -13,7 +13,7 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "burnermail.io", "tempr.email", "discard.email", "mailnesia.com"
 ]);
 
-function isDisposableEmail(email, env = {}) {
+export function isDisposableEmail(email, env = {}) {
   const domain = normalizeEmail(email).split("@")[1] || "";
   if (!domain) return false;
   const configured = String(env.DISPOSABLE_EMAIL_DOMAINS || "")
