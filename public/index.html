@@ -150,9 +150,14 @@
         <h1 id="ntAuthTitle">Selamat datang</h1>
         <p class="nt-auth-subtitle">Pilih metode autentikasi untuk melanjutkan.</p>
         <div class="nt-auth-options">
-          <button class="nt-auth-action nt-auth-email" type="button" id="ntChooseEmail">
+          <button class="nt-auth-action nt-auth-email" type="button" id="ntChooseSignin">
+            <span class="nt-auth-icon" aria-hidden="true">↪</span>
+            <span>Sign In</span>
+            <span class="nt-auth-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="nt-auth-action" type="button" id="ntChooseEmail">
             <span class="nt-auth-icon" aria-hidden="true">✉</span>
-            <span>Lanjutkan dengan Email</span>
+            <span>Create Account</span>
             <span class="nt-auth-arrow" aria-hidden="true">›</span>
           </button>
           <button class="nt-auth-action" type="button" id="ntGoogleLogin" aria-describedby="ntOAuthNotice" disabled>
@@ -194,7 +199,7 @@
           </div>
           <button class="nt-auth-action nt-auth-submit" type="submit" id="ntEmailSubmit">Create Account</button>
         </form>
-        <p class="nt-auth-switch" id="ntAuthSwitchText">Sudah memiliki akun? <button type="button" id="ntAuthSwitch">Masuk</button></p>
+        <p class="nt-auth-switch" id="ntAuthSwitchText" hidden></p>
         <p id="ntEmailStatus" class="nt-auth-form-status" role="status" aria-live="polite"></p>
       </div>
     </div>
