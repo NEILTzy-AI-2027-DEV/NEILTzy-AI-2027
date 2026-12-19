@@ -326,3 +326,10 @@ body.auth-locked::after{
 #neiltzyAuthModal .nt-auth-password-rules li.is-invalid{color:#718096}
 #neiltzyAuthModal .nt-auth-password-rules.all-valid{background:#effaf3}
 @media(max-width:520px){#neiltzyAuthModal .nt-auth-password-rules{grid-template-columns:1fr}}
+
+
+/* Create Account entry stays outside the auth panel on the initial chooser. */
+.nt-auth-create-outside{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);border:0;background:transparent;color:#dceaff;font:500 13px/1.5 Inter,system-ui,sans-serif;text-align:center;white-space:nowrap;cursor:pointer;padding:10px 16px;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.nt-auth-create-outside span{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.nt-auth-create-outside[hidden]{display:none!important}
+@media(max-height:700px){.nt-auth-create-outside{bottom:max(8px,env(safe-area-inset-bottom));font-size:12px}}
