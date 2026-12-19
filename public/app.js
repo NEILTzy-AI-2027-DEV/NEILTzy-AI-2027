@@ -1215,9 +1215,9 @@ chatForm.addEventListener('submit', async (e) => {
   }
   const googleButton=document.getElementById("ntGoogleLogin");
   if(googleButton){
-    // Fail closed: Google login stays unavailable until Worker confirms OAuth config.
-    // A failed config request must never expose an unverified OAuth entry point.
-    googleButton.disabled=true;
+    // Keep the control interactive; OAuth remains guarded by verified config.
+    // If config is unavailable, clicking shows a clear explanation instead of a dead button.
+    googleButton.disabled=false;
     const initialBadge=googleButton.querySelector(".nt-auth-soon");
     if(initialBadge)initialBadge.textContent="Checking…";
     googleButton.addEventListener("click",async event=>{
@@ -1239,7 +1239,7 @@ chatForm.addEventListener('submit', async (e) => {
       }catch(error){
         if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+(error.message||"kesalahan jaringan");
         if(label)label.textContent="Lanjutkan dengan Google";
-        googleButton.disabled=!(googleButton.dataset.configured==="true");
+        googleButton.disabled=false;
       }
     });
   }
@@ -1646,7 +1646,7 @@ chatForm.addEventListener('submit', async (e) => {
       loadTurnstile(config.turnstileSiteKey);
       if(googleButton){
         const configured=Boolean(config.providers&&config.providers.google&&supabaseClient);
-        googleButton.disabled=!configured;
+        googleButton.disabled=false;
         googleButton.dataset.configured=configured?"true":"false";
         let badge=googleButton.querySelector(".nt-auth-soon");
         if(!badge){
@@ -1685,7 +1685,7 @@ chatForm.addEventListener('submit', async (e) => {
       }
     }catch(_){
       if(googleButton){
-        googleButton.disabled=true;
+        googleButton.disabled=false;
         googleButton.dataset.configured="false";
         const badge=googleButton.querySelector(".nt-auth-soon");
         if(badge)badge.textContent="Unavailable";
