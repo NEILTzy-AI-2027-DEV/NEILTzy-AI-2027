@@ -282,9 +282,9 @@ async function createSession(env, user) {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86400000).toISOString();
   await env.DB.prepare(`
-    INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at, last_seen_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, now.toISOString(), now.toISOString()).run();
+    INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, now.toISOString()).run();
   return { token, expiresAt, user: { id: user.id, name: user.name || "", email: user.email } };
 }
 async function verifyTurnstile(env, token, request) {
@@ -412,13 +412,16 @@ export async function handleAuth(request, env) {
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
       const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email
+        SELECT u.id, u.name, u.email, s.id AS session_id
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
       if (!user) return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
-      await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?")
-        .bind(now, tokenHash).run();
+      await env.DB.prepare(`
+        INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
+        VALUES (?, ?)
+      `).bind(user.session_id, now).run();
+      delete user.session_id;
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
       return json({
