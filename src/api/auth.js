@@ -270,7 +270,7 @@ export async function handleAuth(request, env) {
     if (action === "supabase_exchange") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
       if (!identity) return json({ success: false, error: "Identitas Supabase tidak valid atau email belum terverifikasi." }, 401);
-      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ?")
+      let user = await env.DB.prepare("undefined")
         .bind(identity.email).first();
       if (!user) {
         const id = crypto.randomUUID();
