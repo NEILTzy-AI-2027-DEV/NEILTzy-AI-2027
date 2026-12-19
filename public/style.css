@@ -1627,3 +1627,21 @@ body::before {
   .hero { background-position: center; }
 }
 /* === NEILTzy LOCAL HERO IMAGE TEST END === */
+
+
+/* Official NEILTzy logo across the public landing surface. */
+.nt-site-mark{
+  width:34px;height:34px;display:block;object-fit:contain;flex:0 0 auto;
+  filter:brightness(0) saturate(100%) invert(24%) sepia(83%) saturate(1848%) hue-rotate(177deg) brightness(94%) contrast(104%)
+    drop-shadow(0 2px 0 rgba(255,255,255,.55))
+    drop-shadow(0 5px 10px rgba(0,105,190,.28))
+    drop-shadow(0 0 14px rgba(40,177,255,.24));
+  transform:perspective(420px) rotateY(-7deg);
+}
+.brand{gap:10px}
+.neltzy-custom-logo-badge img#neltzyCustomMarkImg{
+  object-fit:contain;
+  filter:drop-shadow(0 2px 0 rgba(255,255,255,.28))
+    drop-shadow(0 4px 8px rgba(21,141,218,.42))
+    drop-shadow(0 0 15px rgba(48,191,255,.32));
+}
