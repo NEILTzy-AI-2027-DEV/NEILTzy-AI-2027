@@ -116,7 +116,8 @@ async function handleGithubOAuth(request, env) {
       const email = normalizeEmail(verifiedEmail);
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return finishError("Akun GitHub harus memiliki email terverifikasi.");
       if (!env.DB) return finishError("Database autentikasi belum tersedia.");
-      let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?").bind(email).first();
+      let user = await env.DB.prepare("undefined").bind(email).first();
+      if (user && user.account_status === "suspended") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
         const id = crypto.randomUUID();
         const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -269,7 +270,7 @@ export async function handleAuth(request, env) {
     if (action === "supabase_exchange") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
       if (!identity) return json({ success: false, error: "Identitas Supabase tidak valid atau email belum terverifikasi." }, 401);
-      let user = await env.DB.prepare("SELECT id, name, email FROM users WHERE email = ?")
+      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ?")
         .bind(identity.email).first();
       if (!user) {
         const id = crypto.randomUUID();
@@ -281,6 +282,7 @@ export async function handleAuth(request, env) {
         ).bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
         user = { id, name: identity.name, email: identity.email };
       }
+      if (user.account_status === "suspended") return json({ success: false, blocked: true, code: "ACCOUNT_SUSPENDED", error: "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan." }, 403);
       const session = await createSession(env, user);
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
@@ -338,11 +340,12 @@ export async function handleAuth(request, env) {
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
       const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, s.id AS session_id
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
       if (!user) return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
+      if (user.account_status !== "active") return blockedAccountResponse();
       const sessionId = user.session_id;
       const publicUser = { id: user.id, name: user.name, email: user.email };
       await env.DB.prepare(`
@@ -398,6 +401,7 @@ export async function handleAuth(request, env) {
       const salt = new Uint8Array(user.password_salt.match(/.{2}/g).map(x => parseInt(x, 16)));
       const calculated = await hashPassword(password, salt);
       if (!safeEqual(calculated, user.password_hash)) return json({ success: false, error: "Email atau kata sandi salah." }, 401);
+      if (user.account_status !== "active") return blockedAccountResponse();
       const session = await createSession(env, user);
       return json({ success: true, ...session });
     }
