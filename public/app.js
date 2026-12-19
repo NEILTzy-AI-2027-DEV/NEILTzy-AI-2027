@@ -1581,14 +1581,14 @@ chatForm.addEventListener('submit', async (e) => {
     }
     return data;
   }
-  async function loadInternalCaptcha(email){
+  async function loadInternalCaptcha(email, options={}){
     if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
     captchaLoading=true;captchaEmail=email;
     const question=document.getElementById("ntCaptchaQuestion");
     const feedback=document.getElementById("ntCaptchaFeedback");
     const verifyButton=document.getElementById("ntCaptchaVerify");
-    if(question)question.textContent="Menyiapkan tantangan keamanan…";
-    if(feedback)feedback.textContent="";
+    if(question)question.textContent="Menyiapkan verifikasi…";
+    if(feedback&&!options.preserveFeedback)feedback.textContent="";
     if(verifyButton)verifyButton.disabled=true;
     try{
       const result=await postAuth({action:"captcha_challenge",email});
@@ -1624,19 +1624,20 @@ chatForm.addEventListener('submit', async (e) => {
     if(captchaVerifying)return;
     captchaVerifying=true;
     if(verifyButton){verifyButton.disabled=true;verifyButton.textContent="Memeriksa…";}
-    if(feedback)feedback.textContent="Sedang memverifikasi jawaban ke Worker NEILTzy AI…";
+    if(feedback)feedback.textContent="Memeriksa jawaban…";
     try{
       const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
       captchaPassToken=result.captchaPassToken;
       captchaChallenge=null;answer.value="";
-      if(feedback)feedback.textContent="CAPTCHA berhasil diverifikasi oleh Worker. Kamu dapat melanjutkan pendaftaran.";
+      if(feedback)feedback.textContent="Verifikasi berhasil. Kamu dapat melanjutkan pendaftaran.";
     }catch(error){
       captchaChallenge=null;captchaPassToken="";
-      if(feedback)feedback.textContent=(error.message||"Verifikasi gagal.")+" Menyiapkan tantangan baru…";
+      if(feedback)feedback.textContent=error.message||"Jawaban belum sesuai. Silakan coba lagi.";
     }finally{
       captchaVerifying=false;
       if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verifikasi";}
       updateSubmitAvailability();
+      if(!captchaPassToken)loadInternalCaptcha(emailInput.value.trim().toLowerCase(),{preserveFeedback:true});
     }
   }
   async function initialize(){
@@ -1837,7 +1838,7 @@ chatForm.addEventListener('submit', async (e) => {
       return;
     }
     setBusy(true);
-    showStatus(mode==="signup"?"Data dikirim. Worker sedang memeriksa keamanan dan kelengkapan pendaftaran…":"Menghubungi Worker untuk memeriksa sesi masuk…");
+    showStatus(mode==="signup"?"Menyiapkan akun…":"Menghubungi Worker untuk memeriksa sesi masuk…");
     try{
       const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
       captchaPassToken="";
