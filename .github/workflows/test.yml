@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/self-hosted-model-foundation
+      - feat/orchestration-governance-integration
   pull_request:
     branches:
       - main
+      - feat/self-hosted-model-foundation
 
 permissions:
   contents: read
