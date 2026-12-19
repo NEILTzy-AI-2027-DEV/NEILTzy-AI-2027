@@ -1,0 +1,1 @@
+export function buildHealthSnapshot({components={}}={}) { const entries=Object.entries(components).map(([name,status])=>({name,status:status?"available":"unavailable"})); return {status:entries.every(x=>x.status==="available")?"healthy":"degraded",components:entries,checkedAt:new Date().toISOString()}; }
