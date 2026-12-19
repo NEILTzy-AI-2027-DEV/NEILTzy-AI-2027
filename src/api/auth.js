@@ -149,7 +149,8 @@ async function createSession(env, user) {
   return { token, expiresAt, user: { id: user.id, name: user.name || "", email: user.email } };
 }
 async function verifyTurnstile(env, token, request) {
-  if (!env.TURNSTILE_SECRET_KEY) return { ok: true, configured: false };
+  // Public registration must never bypass CAPTCHA when the secret is missing.
+  if (!env.TURNSTILE_SECRET_KEY) return { ok: false, configured: false };
   if (!token) return { ok: false, configured: true };
   const form = new FormData();
   form.set("secret", env.TURNSTILE_SECRET_KEY);
