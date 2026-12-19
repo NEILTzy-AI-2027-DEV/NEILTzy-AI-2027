@@ -1823,7 +1823,11 @@ chatForm.addEventListener('submit', async (e) => {
     });
   }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
-  document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
+    // Create Account on the initial chooser is for users who need a Google account.
+    // NEILTzy email/password registration remains available only through Sign in with Email.
+    window.location.assign("https://accounts.google.com/signup");
+  });
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   if(passwordToggle){
     passwordToggle.addEventListener("click",()=>{
