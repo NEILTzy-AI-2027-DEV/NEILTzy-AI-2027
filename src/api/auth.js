@@ -297,6 +297,41 @@ export async function handleAuth(request, env) {
       return json({ success: true, message: "Sesi berhasil diakhiri." });
     }
 
+    if (action === "admin_set_account_status") {
+      const token = String(body.token || "");
+      const targetEmail = normalizeEmail(body.email);
+      const nextStatus = String(body.status || "");
+      const reason = String(body.reason || "").trim().slice(0, 200);
+      if (!/^[a-f0-9]{64}$/i.test(token) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail) ||
+          !["active", "suspended"].includes(nextStatus)) {
+        return json({ success: false, error: "Permintaan pengelolaan akun tidak valid." }, 400);
+      }
+      const tokenHash = await hashToken(token);
+      const now = new Date().toISOString();
+      const actor = await env.DB.prepare(`
+        SELECT u.id, u.email
+        FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = ? AND s.expires_at > ? AND u.account_status = 'active'
+        LIMIT 1
+      `).bind(tokenHash, now).first();
+      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
+      if (!actor || !developerEmails.includes(normalizeEmail(actor.email))) {
+        return json({ success: false, error: "Akses developer diperlukan." }, 403);
+      }
+      const target = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(targetEmail).first();
+      if (!target) return json({ success: false, error: "Akun tujuan tidak ditemukan." }, 404);
+      await env.DB.prepare("UPDATE users SET account_status = ?, status_reason = ? WHERE id = ?")
+        .bind(nextStatus, nextStatus === "suspended" ? (reason || "Dibatasi oleh developer.") : null, target.id).run();
+      if (nextStatus === "suspended") {
+        await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
+      }
+      await env.DB.prepare(`
+        INSERT INTO account_security_events (id, actor_user_id, target_user_id, event_type, details, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(crypto.randomUUID(), actor.id, target.id, nextStatus === "suspended" ? "account_suspended" : "account_reactivated", reason || null, now).run();
+      return json({ success: true, message: nextStatus === "suspended" ? "Akun ditangguhkan dan seluruh sesi dicabut." : "Akun diaktifkan kembali." });
+    }
+
     if (action === "session" || action === "heartbeat") {
       const token = String(body.token || "");
       if (!/^[a-f0-9]{64}$/i.test(token)) return json({ success: false, error: "Sesi tidak valid." }, 401);
