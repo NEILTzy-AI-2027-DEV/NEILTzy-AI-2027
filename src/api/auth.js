@@ -300,7 +300,7 @@ export async function handleAuth(request, env) {
       if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
           typeof password !== "string" || password.length < 8 || password.length > 128 ||
           !/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
-          !/[0-9]/.test(password) || !/[^A-Za-z0-9\\s]/.test(password) || /\\s/.test(password)) {
+          !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password) || /\s/.test(password)) {
         return json({ success: false, error: "Nama, email, atau password tidak memenuhi persyaratan." }, 400);
       }
       const captcha = await verifyTurnstile(env, body.turnstileToken, request);
