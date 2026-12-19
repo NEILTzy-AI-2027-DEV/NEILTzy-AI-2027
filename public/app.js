@@ -355,7 +355,8 @@ chatForm.addEventListener('submit', async (e) => {
 
   document.addEventListener("submit", function (event) {
     const form = event.target;
-    if (!form || !form.querySelector) return;
+    // Community-language checks belong to chat messages, never account credentials.
+    if (!form || form.id === "ntEmailForm" || form.closest?.("#neiltzyAuthModal") || !form.querySelector) return;
     const field = form.querySelector("textarea, input[type=\"text\"], input:not([type])");
     const res = checkAndWarn(field ? field.value : getComposerValue());
     if (!res.allowed) {
@@ -367,7 +368,8 @@ chatForm.addEventListener('submit', async (e) => {
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey) return;
     const active = document.activeElement;
-    if (!active || !active.matches("textarea, input[type=\"text\"], input:not([type])")) return;
+    // Do not let chat moderation intercept Enter inside the email-auth form.
+    if (!active || active.closest?.("#ntEmailForm") || !active.matches("textarea, input[type=\"text\"], input:not([type])")) return;
     const res = checkAndWarn(active.value);
     if (!res.allowed) {
       event.preventDefault();
@@ -377,7 +379,7 @@ chatForm.addEventListener('submit', async (e) => {
 
   document.addEventListener("click", function (event) {
     const btn = event.target && event.target.closest ? event.target.closest("button, [role=\"button\"]") : null;
-    if (!btn) return;
+    if (!btn || btn.closest?.("#neiltzyAuthModal")) return;
     const text = (btn.textContent || "").toLowerCase();
     if (!/kirim|send|submit/.test(text) && !btn.matches("button[type=\"submit\"], [class*=\"send\"], [class*=\"submit\"]")) return;
     const res = checkAndWarn(getComposerValue());
@@ -1083,7 +1085,8 @@ chatForm.addEventListener('submit', async (e) => {
   }
 
   function guardSubmit(event) {
-    const form = event.currentTarget || document.querySelector("#chatForm, form.chat-form, form");
+    const form = event.currentTarget;
+    if (!form || form.id === "ntEmailForm" || form.closest?.("#neiltzyAuthModal")) return;
     if (!isLoggedIn()) {
       const st = getGuestState();
       if (st.messagesUsed >= GUEST_MSG_LIMIT || st.sessionsUsed > GUEST_SESSION_LIMIT) {
@@ -1134,7 +1137,7 @@ chatForm.addEventListener('submit', async (e) => {
 
   function bindGuestGuard() {
     renderBanner();
-    const form = document.querySelector("#chatForm, form.chat-form, form");
+    const form = document.querySelector("#chatForm, form.chat-form");
     if (form && !form.dataset.guestGuardBound) {
       form.dataset.guestGuardBound = "1";
       form.addEventListener("submit", guardSubmit, true);
