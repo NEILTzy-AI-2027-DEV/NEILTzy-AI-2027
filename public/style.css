@@ -1598,3 +1598,15 @@ body::before {
 .nt-presence[data-state="offline"] {
   color: var(--muted);
 }
+
+
+/* Restore homepage hero photography (2027-12-19). */
+.hero{
+  background:
+    linear-gradient(90deg,rgba(3,10,22,.88),rgba(3,13,28,.48) 55%,rgba(3,10,22,.32)),
+    linear-gradient(0deg,rgba(3,9,18,.48),transparent 65%),
+    url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=2400&q=90') center 48%/cover no-repeat !important;
+  border:1px solid rgba(112,218,255,.34);
+  box-shadow:0 22px 65px rgba(0,0,0,.42),0 0 28px rgba(48,174,230,.12);
+}
+.hero h1,.hero-sub,.hero .pill{ text-shadow:0 2px 16px rgba(0,0,0,.85); }
