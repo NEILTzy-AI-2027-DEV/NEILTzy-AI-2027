@@ -273,3 +273,17 @@ body.auth-locked::after{
   background:radial-gradient(ellipse at 76% 42%,rgba(66,210,244,.12),transparent 34%),linear-gradient(180deg,rgba(2,8,17,.06),rgba(2,8,17,.32))!important;
   opacity:1!important;
 }
+
+
+/* Official NEILTzy mark — preserve source geometry, add restrained CGI depth. */
+.nt-auth-logo{
+  width:92px;height:92px;object-fit:contain;
+  filter:brightness(0) saturate(100%) invert(23%) sepia(92%) saturate(1938%) hue-rotate(183deg) brightness(91%) contrast(103%)
+    drop-shadow(0 2px 0 rgba(255,255,255,.7))
+    drop-shadow(0 5px 8px rgba(2,75,150,.34))
+    drop-shadow(0 0 18px rgba(35,174,255,.42));
+  transform:perspective(500px) rotateX(3deg);
+}
+.nt-auth-brand{letter-spacing:-.045em;text-shadow:0 2px 0 #fff,0 5px 18px rgba(12,72,135,.15)}
+.nt-auth-brand span{color:#087fc5;text-shadow:0 0 18px rgba(37,169,255,.28)}
+@media(max-width:520px){.nt-auth-logo{width:78px;height:78px}}
