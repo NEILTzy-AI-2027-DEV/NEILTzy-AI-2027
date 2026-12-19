@@ -1,17 +1,16 @@
 import { extractMathCalculations } from "./math-engine.js";
 import { analyzeCodingIntent } from "./coding-intelligence.js";
 
-function isStandaloneMathRequest(message, expression) {
-  const normalized = message.toLowerCase()
-    .replace(/^(?:tolong\\s+)?(?:hitung(?:kan)?|berapa(?:\\s+hasil(?:nya)?\\s+dari)?|hasil(?:nya)?\\s+dari)\\s*/i, "")
-    .replace(/[?=.!\\s]/g, "");
-  return normalized === expression.replace(/\\s/g, "");
+function stripMathInstruction(message) {
+  return message.toLowerCase().replace(/^(?:tolong\s+)?(?:hitung(?:kan)?|berapa(?:\s+hasil(?:nya)?\s+dari)?|hasil(?:nya)?\s+dari)\s*/i, "").trim();
 }
 
-/**
- * Evaluates a structured conjunction rule without a language model.
- * Facts are exact string identifiers; every condition must be present.
- */
+function isStandaloneMathRequest(message, expression) {
+  const normalized = stripMathInstruction(message).replace(/[?=.! \t\r\n]/g, "");
+  return normalized === expression.replace(/\s/g, "");
+}
+
+/** Evaluate a structured conjunction rule without a language model. */
 export function evaluateLogicRule({ conditions = [], facts = [], conclusion = "" } = {}) {
   if (!Array.isArray(conditions) || !Array.isArray(facts) ||
       conditions.length === 0 || conditions.some((item) => typeof item !== "string" || !item.trim()) ||
@@ -29,16 +28,14 @@ export function evaluateLogicRule({ conditions = [], facts = [], conclusion = ""
   };
 }
 
-/**
- * Runs only deterministic capabilities whose input can be identified safely.
- * Coding diagnostics are advisory; this module never executes untrusted code.
- */
+/** Runs deterministic capabilities only when the request can be recognized safely. */
 export function executeInternalTask({ message = "" } = {}) {
   if (typeof message !== "string" || !message.trim()) {
     return { handled: false, status: "rejected", reason: "empty_input" };
   }
 
-  const calculations = extractMathCalculations(message);
+  const mathInput = stripMathInstruction(message.trim());
+  const calculations = extractMathCalculations(mathInput);
   if (calculations.length === 1 &&
       isStandaloneMathRequest(message.trim(), calculations[0].expression)) {
     const calculation = calculations[0];
@@ -46,7 +43,7 @@ export function executeInternalTask({ message = "" } = {}) {
       handled: true,
       status: "completed",
       capability: "deterministic_math",
-      response: `${calculation.expression} = ${calculation.formattedId}`,
+      response: calculation.expression + " = " + calculation.formattedId,
       result: calculation
     };
   }
