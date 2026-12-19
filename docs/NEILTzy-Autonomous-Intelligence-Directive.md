@@ -125,3 +125,31 @@ Do not publish an "intelligence percentage" without a defined benchmark, dataset
 - A real sandbox requires a separately isolated runner/service, strict CPU/memory/time/network limits, ephemeral filesystem, no production credentials, and an authenticated narrow request/response contract. Do not enable arbitrary execution until this infrastructure and threat model are reviewed.
 - Full chat route integration tests and the new capability tests must pass CI before this expansion is considered validated.
 - Stage 2 remains in progress; Stage 1/2 are not declared complete and production has not been changed.
+
+
+## Stage 6 expansion — self-hosted model foundation in progress
+
+### Delivered on `feat/self-hosted-model-foundation`
+- Added a dedicated `neiltzy` model adapter for an HTTPS OpenAI-compatible inference endpoint operated by the NEILTzy project.
+- NEILTzy Core now prefers the configured self-hosted endpoint before Gemini, OpenAI, and Workers AI.
+- External providers remain fallback options if the self-hosted endpoint fails; they are not required when the self-hosted model is configured and healthy.
+- Added bounded request timeout, HTTPS-only endpoint validation, bearer-secret handling, response validation, and explicit model-origin metadata.
+- Added adapter and routing tests, plus an operations guide covering endpoint configuration, model ownership, data governance, evaluation, and deployment gates.
+
+### Critical distinction
+This change is an integration foundation, not a trained NEILTzy foundation model. Model weights and inference still run on a separate host. Cloudflare Worker remains the API/authentication/orchestration layer and does not host GPU model weights. A third-party inference endpoint would still be an external dependency; genuine infrastructure independence requires the project to own or control the model host and its operations.
+
+### Required next milestones
+1. Choose an open-weight model only after reviewing its license, language quality, context length, hardware footprint, and commercial-use restrictions.
+2. Create a privacy-aware, provenance-tracked dataset; do not silently train on private user conversations.
+3. Establish repeatable baseline benchmarks before adaptation.
+4. Fine-tune/adapt only against measured gaps and preserve model/data/evaluation versions.
+5. Provision a controlled inference host, secure its endpoint, and test capacity, latency, failure recovery, cost, and rollback.
+6. Run shadow/canary evaluations before switching production traffic; retain provider fallback until quality and availability targets are met.
+
+### Validation and release status
+- Adapter and routing test files have been added, but this stacked PR has not yet run CI.
+- No model endpoint or model weights have been provisioned by this code change.
+- No Cloudflare production secrets have been configured.
+- No PR has been merged and no production deployment has occurred.
+- The new PR depends on the earlier Stage 1 and Stage 2 branches being merged first.
