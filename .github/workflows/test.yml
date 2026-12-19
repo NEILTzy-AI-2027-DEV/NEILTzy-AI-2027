@@ -1,6 +1,9 @@
 name: Pull Request Validation
 
 on:
+  push:
+    branches:
+      - feat/self-hosted-model-foundation
   pull_request:
     branches:
       - main
