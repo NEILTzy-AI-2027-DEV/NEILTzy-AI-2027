@@ -16,7 +16,7 @@ test("internal CAPTCHA creates an email-bound short-lived challenge", async () =
   const DB = fakeDb();
   const challenge = await createCaptchaChallenge({ DB }, "Test@Example.com");
   assert.match(challenge.challengeId, /^[a-f0-9]{48}$/);
-  assert.match(challenge.question, /^Berapakah hasil \d+ \\+ \d+\?$/);
+  assert.match(challenge.question, /^Berapakah hasil \d+ \+ \d+\?$/);
   assert.equal(DB.calls.length, 1);
   assert.match(DB.calls[0].sql, /INSERT INTO captcha_challenges/);
   assert.equal(await createCaptchaChallenge({ DB }, "not-an-email"), null);
