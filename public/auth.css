@@ -358,3 +358,13 @@ body.auth-locked::after{
 }
 #neiltzyAuthModal .nt-auth-security-notice strong{color:#1d4ed8;font-size:12px}
 #neiltzyAuthModal .nt-auth-captcha{margin-top:10px}
+
+/* NEILTzy first-party CAPTCHA */
+.nt-internal-captcha{display:grid!important;gap:8px;width:100%;padding:13px;border:1px solid #d6e4f4;border-radius:13px;background:linear-gradient(145deg,#f8fbff,#edf5ff);color:#17385e}
+.nt-captcha-heading{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:#1767ae}
+.nt-captcha-question{margin:0;text-align:center;font-size:17px;font-weight:800;color:#102b50}
+.nt-captcha-answer-row{display:flex;gap:8px}
+.nt-captcha-answer-row input{min-width:0;flex:1;height:43px;padding:0 12px;border:1px solid #c9d9eb;border-radius:9px;background:#fff;color:#10264b;font:700 15px Inter,system-ui,sans-serif}
+.nt-captcha-verify{min-width:104px;padding:0 12px;border:1px solid #0868c9;border-radius:9px;background:linear-gradient(135deg,#0879dc,#0753b5);color:#fff;font:750 12px Inter,system-ui,sans-serif;cursor:pointer}
+.nt-captcha-verify:disabled{opacity:.55;cursor:not-allowed}
+.nt-captcha-feedback{min-height:16px;margin:0;text-align:center;color:#a34444;font-size:10px;line-height:1.45}
