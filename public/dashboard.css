@@ -461,3 +461,15 @@ body{
  .nd-top-brand{gap:6px}
  .nd-top-brand>img{width:22px;height:24px}
 }
+
+
+/* Uploaded dashboard wallpaper */
+.nd-wallpaper{
+ position:relative;width:100%;height:clamp(210px,31vw,390px);
+ margin:0 0 26px;border:1px solid rgba(116,224,255,.48);
+ border-radius:20px;overflow:hidden;background:#071321;
+ box-shadow:0 18px 48px rgba(0,0,0,.42),0 0 26px rgba(56,194,255,.12);
+}
+.nd-wallpaper img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.nd-wallpaper-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,10,22,.24),transparent 58%),linear-gradient(0deg,rgba(3,10,22,.22),transparent 45%);pointer-events:none}
+@media(max-width:760px){.nd-wallpaper{height:clamp(170px,48vw,270px);margin-bottom:20px;border-radius:15px}}
