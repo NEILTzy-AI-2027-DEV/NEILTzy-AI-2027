@@ -16,7 +16,7 @@ const MODEL_EXECUTORS = { neiltzy:generateNeiltzyModel, gemini:generateGemini, o
 export async function runNeiltzyCore({ message, env, preferredProvider, systemPrompt="", teacherConsultation=false, retainForLearning=false, learningConsent=false }) {
   const startedAt = Date.now();
   const pipeline = bootstrapNeiltzyRequest({ message, teacherConsultation });
-  if (!pipeline.bootstrapped || pipeline.context.status !== "ready") throw new Error("NEILTzy Core menolak konteks permintaan yang tidak valid.");
+  if (!pipeline.bootstrapped || !pipeline.context?.message) throw new Error("NEILTzy Core menolak konteks permintaan yang tidak valid.");
   const privacy = inspectPrivacy(message);
   const decision = await orchestrate({ message:pipeline.context.message, env, preferredProvider });
   const plan = { ...pipeline.plan, task:decision.task, intent:pipeline.intent, reasoningFrame:pipeline.reasoning };
