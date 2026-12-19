@@ -1271,7 +1271,7 @@ chatForm.addEventListener('submit', async (e) => {
       }
       supabaseClient.auth.signInWithOAuth({
         provider:"google",
-        options:{redirectTo:window.location.origin}
+        options:{redirectTo:authConfig?.appOrigin ? authConfig.appOrigin + "/" : undefined}
       }).then(({error})=>{
         if(error){
           if(providerStatus)providerStatus.textContent="Login Google gagal dimulai: "+error.message;
