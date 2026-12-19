@@ -331,3 +331,21 @@ body.auth-locked::after{
 /* Compact Create Account entry at the bottom of the initial method chooser. */
 .nt-auth-create-entry{display:block;margin:16px auto 0;padding:7px 14px;border:0;background:transparent;color:var(--nt-muted);font:600 12px/1.4 Inter,system-ui,sans-serif;cursor:pointer}
 .nt-auth-create-entry:hover{color:var(--nt-blue);text-decoration:underline;text-underline-offset:3px}
+
+/* Auth visibility and clear active Create Account link. */
+#neiltzyAuthModal [hidden] {
+  display: none !important;
+}
+#neiltzyAuthModal .nt-auth-create-entry {
+  color: #0868c9 !important;
+  text-decoration: underline !important;
+  text-decoration-color: #0868c9 !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px !important;
+  font-weight: 750 !important;
+}
+#neiltzyAuthModal .nt-auth-create-entry:hover,
+#neiltzyAuthModal .nt-auth-create-entry:focus-visible {
+  color: #034f9e !important;
+  text-decoration-thickness: 2px !important;
+}
