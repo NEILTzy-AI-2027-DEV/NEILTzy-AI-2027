@@ -1655,3 +1655,26 @@ body::before {
     drop-shadow(0 0 13px rgba(30,126,255,.34));
   transform:none;
 }
+
+
+/* === HOMEPAGE HERO IMAGE: use the original uploaded artwork, fully visible === */
+.home-hero-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin: 0 auto 18px;
+}
+
+.page > .hero {
+  aspect-ratio: auto;
+  min-height: 0;
+  transform: none;
+  margin-top: 0 !important;
+  margin-bottom: 18px;
+}
