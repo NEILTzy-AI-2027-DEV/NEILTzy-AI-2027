@@ -1331,6 +1331,12 @@ chatForm.addEventListener('submit', async (e) => {
         ?(authState.user.role==="developer"?"Developer":"Akun terverifikasi")
         :"Google terverifikasi • sesi aplikasi tertunda";
     }
+    if(state==="pending"){
+      ensureSessionRetryButton();
+      if(sessionRetryButton)sessionRetryButton.hidden=false;
+    }else if(sessionRetryButton){
+      sessionRetryButton.hidden=true;
+    }
     const badge=document.getElementById("statusBadge");
     if(badge&&state!=="active"){
       badge.textContent=message||"Google aktif • sesi aplikasi tertunda";
@@ -1346,6 +1352,32 @@ chatForm.addEventListener('submit', async (e) => {
     }finally{
       clearTimeout(timer);
     }
+  }
+  let sessionRetryButton=null;
+  function ensureSessionRetryButton(){
+    if(!accountPanel||sessionRetryButton)return;
+    sessionRetryButton=document.createElement("button");
+    sessionRetryButton.type="button";
+    sessionRetryButton.className="ghost-btn";
+    sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
+    sessionRetryButton.hidden=true;
+    sessionRetryButton.addEventListener("click",async()=>{
+      if(!supabaseClient||sessionRetryButton.disabled)return;
+      sessionRetryButton.disabled=true;
+      sessionRetryButton.textContent="Menyinkronkan…";
+      try{
+        const result=await supabaseClient.auth.getSession();
+        if(result.error)throw result.error;
+        if(!result.data?.session)throw new Error("Sesi Google tidak tersedia. Login Google perlu dilakukan kembali.");
+        await completeSupabaseLogin(result.data.session);
+      }catch(error){
+        setAppSessionState("pending",error.message||"Sesi aplikasi belum dapat disinkronkan.");
+      }finally{
+        sessionRetryButton.disabled=false;
+        sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
+      }
+    });
+    accountPanel.appendChild(sessionRetryButton);
   }
 
   function showStatus(message,success=false){
