@@ -1338,9 +1338,9 @@ chatForm.addEventListener('submit', async (e) => {
       sessionRetryButton.hidden=true;
     }
     const badge=document.getElementById("statusBadge");
-    if(badge&&state!=="active"){
-      badge.textContent=message||"Google aktif • sesi aplikasi tertunda";
-      badge.className="status-pill error";
+    if(badge){
+      badge.textContent=state==="active"?"Sesi aktif":(message||"Google aktif • sesi aplikasi tertunda");
+      badge.className=state==="active"?"status-pill":"status-pill error";
     }
     window.dispatchEvent(new CustomEvent("neiltzy:app-session-state",{detail:{state,message}}));
   }
@@ -1417,6 +1417,13 @@ chatForm.addEventListener('submit', async (e) => {
       sessionRetryButton.disabled=true;
       sessionRetryButton.textContent="Menyinkronkan…";
       try{
+        const existingToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+        if(existingToken){
+          if(await heartbeatAppSession())return;
+          if(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")){
+            throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
+          }
+        }
         const result=await supabaseClient.auth.getSession();
         if(result.error)throw result.error;
         if(!result.data?.session)throw new Error("Sesi Google tidak tersedia. Login Google perlu dilakukan kembali.");
