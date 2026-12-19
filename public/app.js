@@ -1413,7 +1413,7 @@ chatForm.addEventListener('submit', async (e) => {
     sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
     sessionRetryButton.hidden=true;
     sessionRetryButton.addEventListener("click",async()=>{
-      if(!supabaseClient||sessionRetryButton.disabled)return;
+      if(sessionRetryButton.disabled)return;
       sessionRetryButton.disabled=true;
       sessionRetryButton.textContent="Menyinkronkan…";
       try{
@@ -1424,6 +1424,7 @@ chatForm.addEventListener('submit', async (e) => {
             throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
           }
         }
+        if(!supabaseClient)throw new Error("Sesi aplikasi belum dapat disinkronkan tanpa koneksi autentikasi.");
         const result=await supabaseClient.auth.getSession();
         if(result.error)throw result.error;
         if(!result.data?.session)throw new Error("Sesi Google tidak tersedia. Login Google perlu dilakukan kembali.");
@@ -1473,10 +1474,10 @@ chatForm.addEventListener('submit', async (e) => {
     if(data.token)localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
     if(data.user){
-      window.__NEILTZY_USER__=data.user;
-      authState.user=data.user;
-      if(accountName)accountName.textContent=data.user.name||data.user.email||"Pengguna";
-      if(accountEmail)accountEmail.textContent=data.user.email||"";
+      authState.user={...data.user,role:data.role||data.user.role||"user"};
+      window.__NEILTZY_USER__=authState.user;
+      if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
+      if(accountEmail)accountEmail.textContent=authState.user.email||"";
       if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
       if(accountWrap)accountWrap.hidden=false;
     }
