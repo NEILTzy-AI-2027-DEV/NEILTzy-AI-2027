@@ -1612,22 +1612,6 @@ body::before {
 .hero h1,.hero-sub,.hero .pill{ text-shadow:0 2px 16px rgba(0,0,0,.85); }
 
 
-/* === NEILTzy LOCAL HERO IMAGE TEST === */
-/* Uji integrasi aset lokal untuk banner utama halaman awal. */
-.hero {
-  background-image:
-    linear-gradient(90deg, rgba(2, 8, 20, .82) 0%, rgba(3, 15, 32, .52) 52%, rgba(2, 8, 20, .72) 100%),
-    linear-gradient(0deg, rgba(2, 8, 20, .42), rgba(2, 8, 20, .08)),
-    url('/images/hero.jpg');
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-@media (max-width: 680px) {
-  .hero { background-position: center; }
-}
-/* === NEILTzy LOCAL HERO IMAGE TEST END === */
-
 
 /* Official NEILTzy logo across the public landing surface. */
 .nt-site-mark{
