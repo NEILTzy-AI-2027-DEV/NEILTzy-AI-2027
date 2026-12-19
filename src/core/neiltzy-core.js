@@ -1,7 +1,9 @@
 import { orchestrate } from "./orchestrator.js";
 import { bootstrapNeiltzyRequest } from "./bootstrap.js";
 import { prepareSystemRequest, composeResult } from "../orchestration/system-orchestrator.js";
+import { runWorkflow } from "../orchestration/workflow-engine.js";
 import { registerBuiltInTools } from "../tools/register-tools.js";
+import { invokeTool } from "../orchestration/tool-registry.js";
 import { consultTeachers } from "../ai/teacher-manager.js";
 import { generateNeiltzyModel } from "../ai/neiltzy-model.js";
 import { getIntegration } from "../integrations/integration-manager.js";
@@ -12,50 +14,239 @@ import { createAuditEvent } from "../monitoring/audit-log.js";
 import { withTimeout } from "../resilience/timeout-manager.js";
 import { evaluatePolicy } from "../governance/policy-engine.js";
 import { estimateExchangeTokens } from "../governance/token-manager.js";
+import { executeInternalTask } from "./internal-execution-engine.js";
 
-const MODEL_EXECUTORS = { neiltzy:generateNeiltzyModel, gemini:getIntegration("gemini"), openai:getIntegration("openai"), cloudflare:getIntegration("cloudflare") };
+const MODEL_EXECUTORS = Object.freeze({
+  neiltzy: generateNeiltzyModel,
+  gemini: getIntegration("gemini"),
+  openai: getIntegration("openai"),
+  cloudflare: getIntegration("cloudflare")
+});
 
-/** NEILTzy Core owns request interpretation, planning, permissions and execution selection. */
-export async function runNeiltzyCore({ message, env, preferredProvider, systemPrompt="", teacherConsultation=false, retainForLearning=false, learningConsent=false }) {
-  const startedAt=Date.now();
-  const systemRequest=prepareSystemRequest({message,teacherConsultation});
-  registerBuiltInTools();
-  const pipeline=bootstrapNeiltzyRequest({message,task:systemRequest.task,teacherConsultation});
-  if(!pipeline.bootstrapped||!pipeline.context?.message) throw new Error("NEILTzy Core menolak konteks permintaan yang tidak valid.");
-  const policy=evaluatePolicy({action:"chat_generation",approved:true});
-  if(!policy.allowed) throw new Error("Kebijakan NEILTzy menolak permintaan ini.");
-  const privacy=inspectPrivacy(message);
-  const decision=await orchestrate({message:pipeline.context.message,env,preferredProvider});
-  const plan={...systemRequest.plan,...pipeline.plan,task:decision.task,intent:pipeline.intent,reasoningFrame:pipeline.reasoning};
-  const timeoutValue=Number(env?.NEILTZY_PROVIDER_TIMEOUT_MS);
-  const timeoutMs=Number.isFinite(timeoutValue)?Math.max(1000,Math.min(timeoutValue,60000)):20000;
-  let response,teacherReport=null,provider=decision.provider,attemptedProviders=[];
+function extractCode(message) {
+  const fence = String.fromCharCode(96).repeat(3);
+  const pattern = new RegExp(fence + "[\\w-]*\\s*\\n([\\s\\S]*?)" + fence, "g");
+  return [...message.matchAll(pattern)].map((match) => match[1]).join("\n\n");
+}
 
-  if(teacherConsultation){
-    teacherReport=await withTimeout(()=>consultTeachers({message:pipeline.context.message,env,systemPrompt,teachers:["openai","gemini"],retainForLearning,consent:learningConsent}),timeoutMs,"teacher_consultation");
-    const chosen=teacherReport.results.find(item=>item.provider===decision.provider&&item.success)||teacherReport.results.find(item=>item.success);
-    if(!chosen) throw new Error("Konsultasi Guru Besar AI tidak menghasilkan jawaban.");
-    provider=chosen.provider;response=chosen.response;attemptedProviders=teacherReport.results.map(item=>item.provider);
-  }else{
-    const execute=MODEL_EXECUTORS[provider];
-    if(!execute) throw new Error("Mesin eksekusi provider tidak tersedia.");
-    response=await withTimeout(()=>execute({message:pipeline.context.message,env,systemPrompt}),timeoutMs,"provider_"+provider);
-    if(!response) throw new Error("Model yang dipilih tidak menghasilkan jawaban.");
-    attemptedProviders=[provider];
+/**
+ * The single control plane for every chat request.
+ * Specialist engines and external models are capabilities selected by NEILTzy Core;
+ * none of them becomes the authority for the request.
+ */
+export async function runNeiltzyCore({
+  message,
+  env,
+  preferredProvider,
+  systemPrompt = "",
+  teacherConsultation = false,
+  retainForLearning = false,
+  learningConsent = false
+}) {
+  if (typeof message !== "string" || !message.trim()) {
+    throw new Error("Pesan tidak valid.");
   }
 
-  const elapsedMs=Date.now()-startedAt;
-  const modelRuntime=getModelRuntimeStatus(env);
-  const health=buildHealthSnapshot({components:{core:true,intent:true,planner:true,reasoning:true,privacy:true,selectedProvider:Boolean(response)}});
-  const audit=createAuditEvent({action:teacherConsultation?"teacher_consultation":"chat_generation",outcome:"completed",metadata:{provider,task:decision.task,elapsedMs}});
-  const normalized=composeResult({answer:response,task:decision.task.category,provider,warnings:privacy?.warnings||[]});
+  const startedAt = Date.now();
+  const systemRequest = prepareSystemRequest({ message, teacherConsultation });
+  registerBuiltInTools();
+
+  const pipeline = bootstrapNeiltzyRequest({
+    message,
+    task: systemRequest.task,
+    teacherConsultation
+  });
+  if (!pipeline.bootstrapped || !pipeline.context?.message) {
+    throw new Error("NEILTzy Core menolak konteks permintaan yang tidak valid.");
+  }
+
+  const policy = evaluatePolicy({ action: "chat_generation", approved: true });
+  if (!policy.allowed) throw new Error("Kebijakan NEILTzy menolak permintaan ini.");
+
+  const privacy = inspectPrivacy(message);
+  const timeoutValue = Number(env?.NEILTZY_PROVIDER_TIMEOUT_MS);
+  const timeoutMs = Number.isFinite(timeoutValue)
+    ? Math.max(1000, Math.min(timeoutValue, 60000))
+    : 20000;
+
+  const state = {
+    response: "",
+    provider: "internal",
+    task: systemRequest.task,
+    attemptedProviders: [],
+    teacherReport: null,
+    internalResult: null,
+    codeDiagnostics: null,
+    evaluation: null
+  };
+
+  const workflow = await runWorkflow({
+    steps: ["validate", "dispatch", "evaluate"],
+    context: { message: pipeline.context.message },
+    executeStep: async (step) => {
+      if (step === "validate") {
+        if (!policy.allowed || !pipeline.context.message) {
+          throw new Error("Validasi Core gagal.");
+        }
+        return { identity: "NEILTzy Core", intent: pipeline.intent, category: systemRequest.task.category };
+      }
+
+      if (step === "dispatch") {
+        // Deterministic capabilities are always attempted before paid/external inference.
+        state.internalResult = executeInternalTask({ message: pipeline.context.message });
+        if (state.internalResult.handled) {
+          state.response = state.internalResult.response || "";
+          state.provider = "internal";
+          return { mode: "internal_execution", capability: state.internalResult.capability };
+        }
+
+        const source = extractCode(pipeline.context.message);
+        if (source) {
+          const codeResult = await invokeTool(
+            "code_analysis",
+            { source },
+            { allowedTools: ["code_analysis"] }
+          );
+          if (codeResult.status === "completed") state.codeDiagnostics = codeResult.result;
+        }
+
+        const decision = await orchestrate({
+          message: pipeline.context.message,
+          env,
+          preferredProvider
+        });
+
+        if (teacherConsultation) {
+          state.teacherReport = await withTimeout(
+            () => consultTeachers({
+              message: pipeline.context.message,
+              env,
+              systemPrompt,
+              teachers: ["openai", "gemini"],
+              retainForLearning,
+              consent: learningConsent
+            }),
+            timeoutMs,
+            "teacher_consultation"
+          );
+          const chosen = state.teacherReport.results.find(
+            (item) => item.provider === decision.provider && item.success
+          ) || state.teacherReport.results.find((item) => item.success);
+          if (!chosen) throw new Error("Konsultasi Guru Besar AI tidak menghasilkan jawaban.");
+          state.provider = chosen.provider;
+          state.response = chosen.response;
+          state.attemptedProviders = state.teacherReport.results.map((item) => item.provider);
+        } else {
+          const execute = MODEL_EXECUTORS[decision.provider];
+          if (typeof execute !== "function") {
+            throw new Error("Mesin eksekusi provider tidak tersedia.");
+          }
+          state.provider = decision.provider;
+          state.response = await withTimeout(
+            (signal) => execute({ message: pipeline.context.message, env, systemPrompt, signal }),
+            timeoutMs,
+            "provider_" + decision.provider
+          );
+          state.attemptedProviders = [decision.provider];
+        }
+
+        if ((!state.response || !String(state.response).trim()) && state.codeDiagnostics) {
+          state.response = "Analisis statis kode selesai. Kode tidak dijalankan. Temuan: " +
+            JSON.stringify(state.codeDiagnostics);
+          state.provider = "internal";
+        }
+        if (!state.response || !String(state.response).trim()) {
+          throw new Error("Mesin yang dipilih tidak menghasilkan jawaban.");
+        }
+        return { mode: "model_execution", provider: state.provider };
+      }
+
+      if (step === "evaluate") {
+        const answer = typeof state.response === "string" ? state.response.trim() : "";
+        if (!answer) throw new Error("Evaluasi Core menolak jawaban kosong.");
+        state.evaluation = {
+          status: "structural_check_passed",
+          nonEmpty: true,
+          length: answer.length,
+          factualVerification: "not_performed",
+          note: "Pemeriksaan struktur tidak menjamin seluruh klaim faktual benar."
+        };
+        return state.evaluation;
+      }
+
+      throw new Error("Tahap workflow tidak dikenal: " + step);
+    }
+  });
+
+  if (workflow.status !== "completed") {
+    throw new Error("Workflow NEILTzy Core tidak selesai: " + workflow.status);
+  }
+
+  const elapsedMs = Date.now() - startedAt;
+  const modelRuntime = getModelRuntimeStatus(env);
+  const health = buildHealthSnapshot({
+    components: {
+      core: true,
+      intent: true,
+      planner: true,
+      reasoning: true,
+      privacy: true,
+      workflow: workflow.status === "completed",
+      selectedProvider: Boolean(state.response)
+    }
+  });
+  const audit = createAuditEvent({
+    action: teacherConsultation ? "teacher_consultation" : "chat_generation",
+    outcome: "completed",
+    metadata: { provider: state.provider, task: state.task.category, elapsedMs }
+  });
+  const normalized = composeResult({
+    answer: state.response,
+    task: state.task.category,
+    provider: state.provider,
+    warnings: privacy?.warnings || (privacy?.findings || [])
+  });
+
   return {
-    ...normalized,platform:"NEILTzy AI 2027",authority:"NEILTzy Core",intent:pipeline.intent,attemptedProviders,
-    modelMode:provider==="neiltzy"?"self_hosted":"external_model",
-    providerRole:provider==="neiltzy"?"internal_model":(provider==="openai"||provider==="gemini"?"guru_besar_ai":"external_inference_provider"),
-    decision:{...decision.decision,strategy:teacherConsultation?"neiltzy_core_teacher_consultation":"neiltzy_core_direct_execution",finalAuthority:"NEILTzy Core"},
-    autonomousPlan:plan,
-    corePipeline:{bootstrapped:true,privacy,policy,health,modelRuntime,performance:{durationMs:elapsedMs,estimatedTokens:estimateExchangeTokens(message,response)},audit},
-    teacherReport,trainingPerformed:false,status:"completed"
+    ...normalized,
+    platform: "NEILTzy AI 2027",
+    authority: "NEILTzy Core",
+    intent: pipeline.intent,
+    attemptedProviders: state.attemptedProviders,
+    modelMode: state.provider === "neiltzy" ? "self_hosted" : "internal_or_external",
+    providerRole: state.provider === "internal"
+      ? "neiltzy_internal_engine"
+      : (state.provider === "openai" || state.provider === "gemini"
+        ? "guru_besar_ai"
+        : "external_inference_provider"),
+    decision: {
+      strategy: teacherConsultation ? "neiltzy_core_teacher_consultation" : "neiltzy_core_controlled_execution",
+      finalAuthority: "NEILTzy Core"
+    },
+    autonomousPlan: {
+      ...systemRequest.plan,
+      task: state.task,
+      reasoningFrame: pipeline.reasoning,
+      workflow: workflow.results.map((item) => ({ step: item.step, status: item.status }))
+    },
+    evaluation: state.evaluation,
+    internalExecution: state.internalResult,
+    codeDiagnostics: state.codeDiagnostics,
+    corePipeline: {
+      bootstrapped: true,
+      workflowStatus: workflow.status,
+      privacy,
+      policy,
+      health,
+      modelRuntime,
+      performance: {
+        durationMs: elapsedMs,
+        estimatedTokens: estimateExchangeTokens(message, state.response)
+      },
+      audit
+    },
+    teacherReport: state.teacherReport,
+    trainingPerformed: false,
+    status: "completed"
   };
 }
