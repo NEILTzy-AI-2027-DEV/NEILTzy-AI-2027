@@ -470,3 +470,11 @@ body{
 /* Intro image is independent of dashboard cards/content width: full main-panel width, natural ratio, no crop or frame. */
 .nd-intro-image{display:block;width:calc(100% + 2 * clamp(18px,4vw,52px));max-width:none;height:auto;max-height:none;margin:0 0 24px calc(-1 * clamp(18px,4vw,52px));padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;object-fit:contain;object-position:center}
 @media(max-width:760px){.nd-intro-image{width:calc(100% + 2 * 14px);margin:0 0 18px -14px}}
+
+
+/* Compact Admin Mode placeholder — intentionally disabled until admin tools are implemented. */
+.nd-side nav button.nd-admin-entry{display:flex;align-items:center;gap:0;color:#8797ad;opacity:.68;cursor:not-allowed;border:1px dashed rgba(123,170,203,.22);background:rgba(15,26,43,.34);font-size:11px;padding:9px 12px;margin-top:3px}
+.nd-side nav button.nd-admin-entry:hover{background:rgba(15,26,43,.34);color:#8797ad}
+.nd-side nav button.nd-admin-entry:disabled{pointer-events:none}
+.nd-side nav button.nd-admin-entry span{padding-left:9px}
+.nd-side nav button.nd-admin-entry small{margin-left:auto;padding:3px 6px;border:1px solid rgba(130,164,190,.25);border-radius:5px;color:#8d9eb5;font-size:7px;font-weight:800;letter-spacing:.8px}
