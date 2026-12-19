@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
+import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
 
@@ -326,21 +327,6 @@ async function createSession(env, user) {
   `).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, now.toISOString()).run();
   return { token, expiresAt, user: { id: user.id, name: user.name || "", email: user.email } };
 }
-async function verifyTurnstile(env, token, request) {
-  // Public registration must never bypass CAPTCHA when the secret is missing.
-  if (!env.TURNSTILE_SECRET_KEY) return { ok: false, configured: false };
-  if (!token) return { ok: false, configured: true };
-  const form = new FormData();
-  form.set("secret", env.TURNSTILE_SECRET_KEY);
-  form.set("response", token);
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (ip) form.set("remoteip", ip);
-  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
-  const result = await response.json().catch(() => null);
-  return { ok: Boolean(response.ok && result && result.success), configured: true };
-}
-
-
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -361,7 +347,7 @@ export async function handleAuth(request, env) {
       return json({
         success: true,
         appOrigin: APP_ORIGIN,
-        turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
+        captcha: "neiltzy-internal-v1",
         providers: {
           google: Boolean((env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) || (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY)),
           googleDirect: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
@@ -373,6 +359,17 @@ export async function handleAuth(request, env) {
       });
     }
 
+    if (action === "captcha_challenge") {
+      const challenge = await createCaptchaChallenge(env, body.email);
+      if (!challenge) return json({ success: false, code: "CAPTCHA_UNAVAILABLE", error: "CAPTCHA internal belum tersedia. Coba lagi nanti." }, 503);
+      return json({ success: true, ...challenge });
+    }
+
+    if (action === "captcha_verify") {
+      const result = await verifyCaptchaChallenge(env, body.challengeId, body.answer, body.email);
+      if (!result) return json({ success: false, code: "CAPTCHA_FAILED", error: "Jawaban CAPTCHA salah, kedaluwarsa, atau sudah digunakan. Buat tantangan baru." }, 400);
+      return json({ success: true, captchaPassToken: result.passToken });
+    }
     if (action === "supabase_verify") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
       if (!identity) return json({ success: false, error: "Identitas Google cadangan tidak valid atau email belum terverifikasi." }, 401);
@@ -484,10 +481,10 @@ export async function handleAuth(request, env) {
       if (isDisposableEmail(email, env)) {
         return json({ success: false, blocked: true, code: "DISPOSABLE_EMAIL", error: "Alamat email sementara atau disposable tidak diizinkan. Gunakan email pribadi yang dapat kamu akses." }, 400);
       }
-      const captcha = await verifyTurnstile(env, body.turnstileToken, request);
-      if (!captcha.ok) return json({ success: false, error: "Verifikasi CAPTCHA gagal. Silakan coba lagi." }, 400);
       const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
       if (existing) return json({ success: false, error: "Akun tidak dapat dibuat dengan data tersebut." }, 409);
+      const captchaValid = await consumeCaptchaPass(env, body.captchaPassToken, email);
+      if (!captchaValid) return json({ success: false, code: "CAPTCHA_FAILED", error: "Selesaikan CAPTCHA NEILTzy AI terlebih dahulu. Verifikasi hanya dapat digunakan satu kali." }, 400);
       const id = crypto.randomUUID();
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const passwordHash = await hashPassword(password, salt);
