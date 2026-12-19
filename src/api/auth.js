@@ -330,19 +330,26 @@ async function createSession(env, user) {
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
-  const rateLimitResponse = await enforceRateLimit(
-    env,
-    "AUTH_RATE_LIMITER",
-    "auth:" + rateLimitIp
-  );
-  if (rateLimitResponse) return rateLimitResponse;
-  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") return handleGoogleOAuth(request, env);
-  if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") return handleGithubOAuth(request, env);
+  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") {
+    const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:google:" + rateLimitIp);
+    if (limited) return limited;
+    return handleGoogleOAuth(request, env);
+  }
+  if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") {
+    const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:github:" + rateLimitIp);
+    if (limited) return limited;
+    return handleGithubOAuth(request, env);
+  }
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
   try {
     const body = await request.json();
-    const action = body.action;
-
+    const action = String(body.action || "unknown");
+    const rateLimitResponse = await enforceRateLimit(
+      env,
+      "AUTH_RATE_LIMITER",
+      "auth:" + action + ":" + rateLimitIp
+    );
+    if (rateLimitResponse) return rateLimitResponse;
     if (action === "config") {
       return json({
         success: true,
@@ -472,17 +479,22 @@ export async function handleAuth(request, env) {
       const name = String(body.name || "").trim();
       const email = normalizeEmail(body.email);
       const password = body.password;
-      if (!name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
-          typeof password !== "string" || password.length < 8 || password.length > 128 ||
+      if (!name || name.length > 80) {
+        return json({ success: false, code: "INVALID_NAME", error: "Nama wajib diisi dan maksimal 80 karakter." }, 400);
+      }
+      if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        return json({ success: false, code: "INVALID_EMAIL", error: "Format email tidak valid. Periksa kembali alamat email yang kamu masukkan." }, 400);
+      }
+      if (typeof password !== "string" || password.length < 8 || password.length > 128 ||
           !/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
-          !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password) || /\s/.test(password)) {
-        return json({ success: false, error: "Nama, email, atau password tidak memenuhi persyaratan." }, 400);
+          !/[0-9]/.test(password) || !/[^A-Za-z0-9\\s]/.test(password) || /\\s/.test(password)) {
+        return json({ success: false, code: "INVALID_PASSWORD", error: "Password belum memenuhi seluruh persyaratan keamanan." }, 400);
       }
       if (isDisposableEmail(email, env)) {
         return json({ success: false, blocked: true, code: "DISPOSABLE_EMAIL", error: "Alamat email sementara atau disposable tidak diizinkan. Gunakan email pribadi yang dapat kamu akses." }, 400);
       }
       const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-      if (existing) return json({ success: false, error: "Akun tidak dapat dibuat dengan data tersebut." }, 409);
+      if (existing) return json({ success: false, code: "EMAIL_ALREADY_REGISTERED", error: "Email ini sudah terdaftar. Silakan masuk melalui menu Sign In." }, 409);
       const captchaValid = await consumeCaptchaPass(env, body.captchaPassToken, email);
       if (!captchaValid) return json({ success: false, code: "CAPTCHA_FAILED", error: "Selesaikan CAPTCHA NEILTzy AI terlebih dahulu. Verifikasi hanya dapat digunakan satu kali." }, 400);
       const id = crypto.randomUUID();
