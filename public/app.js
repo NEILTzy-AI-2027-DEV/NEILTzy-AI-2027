@@ -1862,3 +1862,121 @@ chatForm.addEventListener('submit', async (e) => {
   });
   authInitializationPromise=initialize();
 })();
+
+
+/* === CHAT-RESIZE-PRESETS START === */
+(function initChatResizePresets() {
+  const messages = document.getElementById("messages");
+  const header = document.querySelector(".thread-header");
+  if (!messages || !header || document.getElementById("neiltzyChatResizeToolbar")) return;
+
+  const style = document.createElement("style");
+  style.id = "neiltzyChatResizePresetStyles";
+  style.textContent = `
+    .neiltzy-chat-resize-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+      margin-right: 10px;
+      flex-wrap: wrap;
+    }
+    .neiltzy-chat-resize-toolbar button {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, .3);
+      border-radius: 7px;
+      background: rgba(30, 41, 59, .82);
+      color: #cbd5e1;
+      padding: 5px 9px;
+      min-height: 28px;
+      font: 600 11px/1.2 inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .16s ease, border-color .16s ease, color .16s ease;
+    }
+    .neiltzy-chat-resize-toolbar button:hover,
+    .neiltzy-chat-resize-toolbar button[aria-pressed="true"] {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, .2);
+      color: #ecfdf5;
+    }
+    @media (max-width: 680px) {
+      .thread-header { flex-wrap: wrap; gap: 7px; }
+      .neiltzy-chat-resize-toolbar { order: 3; width: 100%; margin: 2px 0 0; }
+      .neiltzy-chat-resize-toolbar button { flex: 1 1 0; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const toolbar = document.createElement("div");
+  toolbar.id = "neiltzyChatResizeToolbar";
+  toolbar.className = "neiltzy-chat-resize-toolbar";
+  toolbar.setAttribute("role", "group");
+  toolbar.setAttribute("aria-label", "Ukuran area percakapan");
+
+  const presets = [
+    { id: "normal", label: "Normal", title: "Ukuran percakapan normal" },
+    { id: "medium", label: "Medium", title: "Perluas area percakapan" },
+    { id: "full", label: "Full", title: "Gunakan area percakapan hampir setinggi layar" }
+  ];
+
+  for (const preset of presets) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.chatSize = preset.id;
+    button.textContent = preset.label;
+    button.title = preset.title;
+    button.setAttribute("aria-pressed", "false");
+    toolbar.appendChild(button);
+  }
+
+  const clearButton = document.getElementById("clearThreadBtn");
+  header.insertBefore(toolbar, clearButton || null);
+
+  const storageKey = "neiltzy_chat_size";
+  function readMode() {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved === "expand" || saved === "medium") return "medium";
+      if (saved === "full") return "full";
+    } catch (_) {}
+    return "normal";
+  }
+
+  let activeMode = readMode();
+  function applyMode(mode) {
+    activeMode = ["normal", "medium", "full"].includes(mode) ? mode : "normal";
+    messages.style.transition = "height .2s ease, max-height .2s ease";
+    if (activeMode === "medium") {
+      messages.style.height = "65vh";
+      messages.style.minHeight = "360px";
+      messages.style.maxHeight = "min(65vh, 760px)";
+    } else if (activeMode === "full") {
+      messages.style.height = "82vh";
+      messages.style.minHeight = "440px";
+      messages.style.maxHeight = "min(82vh, 1200px)";
+    } else {
+      messages.style.height = "";
+      messages.style.minHeight = "";
+      messages.style.maxHeight = "440px";
+    }
+
+    toolbar.querySelectorAll("button[data-chat-size]").forEach((button) => {
+      const selected = button.dataset.chatSize === activeMode;
+      button.setAttribute("aria-pressed", String(selected));
+    });
+
+    try { localStorage.setItem(storageKey, activeMode); } catch (_) {}
+  }
+
+  toolbar.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-chat-size]");
+    if (button) applyMode(button.dataset.chatSize);
+  });
+
+  applyMode(activeMode);
+  window.addEventListener("resize", () => {
+    if (activeMode !== "normal") applyMode(activeMode);
+  }, { passive: true });
+})();
+/* === CHAT-RESIZE-PRESETS END === */
