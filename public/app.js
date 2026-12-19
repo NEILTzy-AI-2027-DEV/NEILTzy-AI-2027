@@ -1511,7 +1511,7 @@ chatForm.addEventListener('submit', async (e) => {
       switchButton.addEventListener("click",()=>showEmail("signin"));
       switchText.append(switchLabel,switchButton);
     }
-    captchaContainer.hidden=!(mode==="signup"&&turnstileSiteKey);
+    captchaContainer.hidden=mode!=="signup";
     showStatus("");
     updateSubmitAvailability();
   }
@@ -1791,7 +1791,10 @@ chatForm.addEventListener('submit', async (e) => {
     if(status.textContent)showStatus("");
   }));
   const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
-  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{\n    if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}\n    verifyInternalCaptcha();\n  });
+  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{
+    if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}
+    verifyInternalCaptcha();
+  });
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const email=emailInput.value.trim();
