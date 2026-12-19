@@ -1,7 +1,5 @@
 import { runAI } from "../ai/engine.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
-import { buildVerifiedMathContext } from "../core/math-engine.js";
-import { analyzeCodingIntent } from "../core/coding-intelligence.js";
 import { authenticateRequest } from "../middleware/auth.js";
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { createConversation } from "../core/conversation-manager.js";
@@ -18,13 +16,12 @@ export async function handleChat(request, env, ctx) {
     const preferredProvider = body.provider;
     const mode = typeof body.mode === "string" ? body.mode : "chat";
     const userInstructions = typeof body.userInstructions === "string" ? body.userInstructions : "";
-    const baseMemory = typeof body.memoryContext === "string" ? body.memoryContext : "";
+    const memoryContext = typeof body.memoryContext === "string" ? body.memoryContext : "";
 
     if (typeof message !== "string" || !message.trim() || message.length > 12000) {
       return Response.json({ success: false, error: "Pesan tidak valid." }, { status: 400 });
     }
 
-    // Chat tamu tetap diizinkan. Jika token dikirim, token wajib valid.
     const authorization = request.headers.get("Authorization") || "";
     let userId = null;
     if (authorization) {
@@ -39,56 +36,63 @@ export async function handleChat(request, env, ctx) {
     const rateLimitKey = userId
       ? "user:" + userId
       : "guest:" + (request.headers.get("CF-Connecting-IP") || "unknown");
-    const rateLimitResponse = await enforceRateLimit(
-      env,
-      "CHAT_RATE_LIMITER",
-      rateLimitKey
-    );
+    const rateLimitResponse = await enforceRateLimit(env, "CHAT_RATE_LIMITER", rateLimitKey);
     if (rateLimitResponse) return rateLimitResponse;
 
     const cleanMessage = message.trim();
-    const mathContext = buildVerifiedMathContext(cleanMessage);
-    const codingAnalysis = analyzeCodingIntent(cleanMessage);
-    const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
-    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance].filter(Boolean).join("\n\n");
-    const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
+    const systemPrompt = buildSystemPrompt({
+      userInstructions,
+      memoryContext,
+      mode
+    });
 
-    const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+    // Every chat request enters the same NEILTzy Core control plane.
+    // API handlers do not independently select engines or bypass Core.
+    const result = await runAI({
+      message: cleanMessage,
+      env,
+      preferredProvider,
+      systemPrompt,
+      teacherConsultation: body.teacherConsultation === true,
+      retainForLearning: body.retainForLearning === true,
+      learningConsent: body.learningConsent === true,
+      mode
+    });
 
-    // Riwayat disimpan hanya untuk akun yang sesi servernya sudah terverifikasi.
-    // ID percakapan dari browser tidak pernah dipercaya tanpa pemeriksaan kepemilikan.
-    if (userId) {
-      let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
-      try {
-        let conversation = null;
+    const responseText = result?.response || result?.reply || result?.message || result?.text || "";
+    if (!userId) return Response.json(result);
 
-        if (conversationId) {
-          conversation = await env.DB.prepare(
-            "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
-          ).bind(conversationId, userId).first();
-        }
-
-        if (!conversation) {
-          const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
-          conversationId = created.id;
-        }
-
-        await saveMessage(env, userId, conversationId, "user", cleanMessage);
-        const reply = result?.response || result?.reply || result?.message || result?.text;
-        if (typeof reply === "string" && reply.trim()) {
-          await saveMessage(env, userId, conversationId, "assistant", reply.slice(0, 50000));
-        }
-
-        return Response.json({ ...result, conversationId, historySaved: true });
-      } catch (storageError) {
-        console.error("Chat history persistence error:", storageError);
-        return Response.json({ ...result, historySaved: false, conversationId: conversationId || null });
+    let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
+    try {
+      let conversation = null;
+      if (conversationId) {
+        conversation = await env.DB.prepare(
+          "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
+        ).bind(conversationId, userId).first();
       }
-    }
+      if (!conversation) {
+        const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
+        conversationId = created.id;
+      }
 
-    return Response.json(result);
+      await saveMessage(env, userId, conversationId, "user", cleanMessage);
+      if (typeof responseText === "string" && responseText.trim()) {
+        await saveMessage(env, userId, conversationId, "assistant", responseText.slice(0, 50000));
+      }
+      return Response.json({ ...result, conversationId, historySaved: true });
+    } catch (storageError) {
+      console.error("Chat history persistence error:", storageError);
+      return Response.json({
+        ...result,
+        historySaved: false,
+        conversationId: conversationId || null
+      });
+    }
   } catch (error) {
     console.error("Chat API error:", error);
-    return Response.json({ success: false, error: "NEILTzy gagal memproses pesan." }, { status: 500 });
+    return Response.json({
+      success: false,
+      error: "NEILTzy gagal memproses pesan."
+    }, { status: 500 });
   }
 }

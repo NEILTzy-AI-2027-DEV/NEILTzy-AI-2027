@@ -1,0 +1,1 @@
+import {generateCloudflare} from "../ai/cloudflare.js"; export const cloudflareAdapter=(input)=>generateCloudflare(input);
