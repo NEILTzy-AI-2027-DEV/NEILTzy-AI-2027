@@ -1645,3 +1645,13 @@ body::before {
     drop-shadow(0 4px 8px rgba(21,141,218,.42))
     drop-shadow(0 0 15px rgba(48,191,255,.32));
 }
+
+
+/* NEILTzy logo: keep the official white mark clear; neon glow stays behind its edges. */
+.nt-site-mark{
+  position:relative;
+  z-index:1;
+  filter:drop-shadow(0 0 5px rgba(38,177,255,.52))
+    drop-shadow(0 0 13px rgba(30,126,255,.34));
+  transform:none;
+}
