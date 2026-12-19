@@ -8,7 +8,6 @@ export function createLearningCandidate({ provider, model = null, prompt, respon
     source,
     provider,
     model,
-    promptFingerprintOnly: true,
     prompt: consent ? prompt : null,
     response: consent ? response : null,
     contentRetained: Boolean(consent),
