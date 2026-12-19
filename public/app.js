@@ -1486,7 +1486,8 @@ chatForm.addEventListener('submit', async (e) => {
     submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
     updatePasswordRules();
     updateSubmitAvailability();
-    switchText.innerHTML=mode==="signup"?'Sudah memiliki akun? <button type="button" id="ntAuthSwitch">Sign In</button>':'Belum memiliki akun? <button type="button" id="ntAuthSwitch">Create Account</button>';
+    switchText.hidden=true;
+    switchText.textContent="";
     captchaContainer.hidden=!(mode==="signup"&&turnstileSiteKey);
     showStatus("");
     updateSubmitAvailability();
@@ -1813,6 +1814,7 @@ chatForm.addEventListener('submit', async (e) => {
       }
     });
   }
+  document.getElementById("ntChooseSignin").addEventListener("click",()=>showEmail("signin"));
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   if(passwordToggle){
