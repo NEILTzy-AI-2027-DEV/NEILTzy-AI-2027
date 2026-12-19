@@ -1451,9 +1451,8 @@ chatForm.addEventListener('submit', async (e) => {
     status.classList.toggle("success",Boolean(success));
   }
   function setBusy(busy){
-    submit.disabled=busy|| (mode==="signup"
-      ?!(nameInput.value.trim()&&emailLooksValid(emailInput.value.trim())&&passwordPolicy(passwordInput.value))
-      :!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0));
+    if(busy)submit.disabled=true;
+    else updateSubmitAvailability();
     submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
   }
   function showChooser(){
@@ -1474,7 +1473,7 @@ chatForm.addEventListener('submit', async (e) => {
     passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
     if(passwordRules)passwordRules.hidden=mode!=="signup"||(!passwordInput.value&&document.activeElement!==passwordInput);
     if(passwordToggle){
-      passwordToggle.hidden=mode!=="signup"&& !passwordInput.value;
+      passwordToggle.hidden=false;
       passwordInput.type="password";
       passwordToggle.setAttribute("aria-pressed","false");
       passwordToggle.setAttribute("aria-label","Tampilkan password");
