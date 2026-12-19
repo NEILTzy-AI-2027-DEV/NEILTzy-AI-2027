@@ -1,7 +1,7 @@
 import { extractMathCalculations } from "./math-engine.js";
 import { analyzeCodingIntent } from "./coding-intelligence.js";
 import { parseUnitConversion } from "./unit-conversion-engine.js";
-import { evaluateBooleanLogic } from "./logic-engine.js";
+import { evaluateBooleanLogic, inferForwardRules } from "./logic-engine.js";
 
 function stripMathInstruction(message) {
   return message.toLowerCase().replace(/^(?:tolong\s+)?(?:hitung(?:kan)?|berapa(?:\s+hasil(?:nya)?\s+dari)?|hasil(?:nya)?\s+dari)\s*/i, "").trim();
@@ -38,6 +38,30 @@ export function executeInternalTask({ message = "" } = {}) {
 
   const conversion = parseUnitConversion(clean);
   if (conversion) return conversion;
+
+  const rulesMatch = clean.match(/^aturan:\s*(.+?)\s*;\s*fakta:\s*(.*)$/i);
+  if (rulesMatch) {
+    const rules = rulesMatch[1].split("|").map((entry) => {
+      const pair = entry.split("=>");
+      return pair.length === 2 ? { if: pair[0].trim(), then: pair[1].trim() } : null;
+    });
+    if (rules.some((rule) => !rule || !rule.if || !rule.then)) {
+      return { handled: false, status: "invalid_rules", capability: "forward_chaining" };
+    }
+    const facts = rulesMatch[2].split(",").map((fact) => fact.trim()).filter(Boolean);
+    const result = inferForwardRules({ facts, rules, maxPasses: 20 });
+    if (result.status === "invalid_input") {
+      return { handled: false, status: result.status, capability: "forward_chaining" };
+    }
+    return {
+      handled: true,
+      status: "completed",
+      capability: "forward_chaining",
+      result,
+      response: "Penalaran bertahap selesai. Fakta yang diketahui: " + result.facts.join(", ") +
+        ". Fakta baru: " + (result.inferred.map((item) => item.fact).join(", ") || "tidak ada") + "."
+    };
+  }
 
   const logicMatch = clean.match(/^logika:\s*(.+?)\s*;\s*fakta:\s*(.*)$/i);
   if (logicMatch) {
