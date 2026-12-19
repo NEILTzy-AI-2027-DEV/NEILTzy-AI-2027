@@ -10,7 +10,7 @@ function changed(result) { return Number(result?.meta?.changes || 0) === 1; }
 export async function createCaptchaChallenge(env, email) {
   if (!env.DB) return null;
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 254) return null;
   const id = randomToken(24);
   const left = crypto.getRandomValues(new Uint8Array(1))[0] % 9 + 1;
   const right = crypto.getRandomValues(new Uint8Array(1))[0] % 9 + 1;
@@ -27,7 +27,7 @@ export async function verifyCaptchaChallenge(env, challengeId, answer, email) {
   const emailHash = await digest(String(email || "").trim().toLowerCase());
   const now = new Date().toISOString();
   const numericAnswer = String(answer ?? "").trim();
-  if (!/^\\d{1,2}$/.test(numericAnswer)) {
+  if (!/^\d{1,2}$/.test(numericAnswer)) {
     await env.DB.prepare("UPDATE captcha_challenges SET attempts = attempts + 1 WHERE id = ? AND email_hash = ? AND verified_at IS NULL AND consumed_at IS NULL AND expires_at > ? AND attempts < 3")
       .bind(challengeId, emailHash, now).run();
     return null;
@@ -37,7 +37,10 @@ export async function verifyCaptchaChallenge(env, challengeId, answer, email) {
   const passHash = await digest(passToken);
   const result = await env.DB.prepare("UPDATE captcha_challenges SET pass_hash = ?, verified_at = ? WHERE id = ? AND answer_hash = ? AND email_hash = ? AND verified_at IS NULL AND consumed_at IS NULL AND expires_at > ? AND attempts < 3")
     .bind(passHash, now, challengeId, answerHash, emailHash, now).run();
-  return changed(result) ? { passToken } : null;
+  if (changed(result)) return { passToken };
+  await env.DB.prepare("UPDATE captcha_challenges SET attempts = attempts + 1 WHERE id = ? AND email_hash = ? AND verified_at IS NULL AND consumed_at IS NULL AND expires_at > ? AND attempts < 3")
+    .bind(challengeId, emailHash, now).run();
+  return null;
 }
 export async function consumeCaptchaPass(env, passToken, email) {
   if (!env.DB || typeof passToken !== "string" || !/^[a-f0-9]{64}$/.test(passToken)) return false;
