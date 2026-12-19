@@ -341,6 +341,12 @@ export async function handleAuth(request, env) {
     return handleGithubOAuth(request, env);
   }
   if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
+  const requestGuard = await enforceRateLimit(
+    env,
+    "ACCOUNT_API_RATE_LIMITER",
+    "auth:request:" + rateLimitIp
+  );
+  if (requestGuard) return requestGuard;
   try {
     const body = await request.json();
     const action = String(body.action || "unknown");
