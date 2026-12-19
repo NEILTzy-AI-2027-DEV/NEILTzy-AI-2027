@@ -2,6 +2,7 @@ import { runAI } from "../ai/engine.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
+import { executeInternalTask } from "../core/internal-execution-engine.js";
 import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "../core/autonomous-engine.js";
 import { classifyTask } from "../core/task-classifier.js";
 import { authenticateRequest } from "../middleware/auth.js";
@@ -26,7 +27,6 @@ export async function handleChat(request, env, ctx) {
       return Response.json({ success: false, error: "Pesan tidak valid." }, { status: 400 });
     }
 
-    // Chat tamu tetap diizinkan. Jika token dikirim, token wajib valid.
     const authorization = request.headers.get("Authorization") || "";
     let userId = null;
     if (authorization) {
@@ -41,64 +41,75 @@ export async function handleChat(request, env, ctx) {
     const rateLimitKey = userId
       ? "user:" + userId
       : "guest:" + (request.headers.get("CF-Connecting-IP") || "unknown");
-    const rateLimitResponse = await enforceRateLimit(
-      env,
-      "CHAT_RATE_LIMITER",
-      rateLimitKey
-    );
+    const rateLimitResponse = await enforceRateLimit(env, "CHAT_RATE_LIMITER", rateLimitKey);
     if (rateLimitResponse) return rateLimitResponse;
 
     const cleanMessage = message.trim();
     const mathContext = buildVerifiedMathContext(cleanMessage);
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
+    const internalExecution = executeInternalTask({ message: cleanMessage });
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
     const autonomousPlan = createAutonomousPlan({
       message: cleanMessage,
       task: classifyTask(cleanMessage),
       mathContext,
       codingAnalysis,
+      internalExecution,
       mode: effectiveMode
     });
     const autonomousContext = buildAutonomousContext(autonomousPlan);
     const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, autonomousContext].filter(Boolean).join("\n\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
-    const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+    // Prefer deterministic internal execution when the request is safely recognized.
+    const result = internalExecution.handled
+      ? {
+          success: true,
+          platform: "NEILTzy AI 2027",
+          authority: "NEILTzy Core",
+          task: classifyTask(cleanMessage),
+          provider: "internal",
+          attemptedProviders: [],
+          response: internalExecution.response,
+          status: "completed"
+        }
+      : await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+
     const responseText = result?.response || result?.reply || result?.message || result?.text || "";
     const autonomousEvaluation = evaluateAutonomousResponse(responseText);
-    const autonomous = { ...autonomousPlan, evaluation: autonomousEvaluation };
+    const autonomous = {
+      ...autonomousPlan,
+      execution: {
+        status: internalExecution.status,
+        capability: internalExecution.capability || null,
+        providerUsed: internalExecution.handled ? false : true
+      },
+      evaluation: autonomousEvaluation
+    };
 
-    // Riwayat disimpan hanya untuk akun yang sesi servernya sudah terverifikasi.
-    // ID percakapan dari browser tidak pernah dipercaya tanpa pemeriksaan kepemilikan.
     if (userId) {
       let conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
       try {
         let conversation = null;
-
         if (conversationId) {
           conversation = await env.DB.prepare(
             "SELECT id FROM conversations WHERE id = ? AND user_id = ? LIMIT 1"
           ).bind(conversationId, userId).first();
         }
-
         if (!conversation) {
           const created = await createConversation(env, userId, cleanMessage.slice(0, 120));
           conversationId = created.id;
         }
-
         await saveMessage(env, userId, conversationId, "user", cleanMessage);
-        const reply = result?.response || result?.reply || result?.message || result?.text;
-        if (typeof reply === "string" && reply.trim()) {
-          await saveMessage(env, userId, conversationId, "assistant", reply.slice(0, 50000));
+        if (typeof responseText === "string" && responseText.trim()) {
+          await saveMessage(env, userId, conversationId, "assistant", responseText.slice(0, 50000));
         }
-
         return Response.json({ ...result, autonomous, conversationId, historySaved: true });
       } catch (storageError) {
         console.error("Chat history persistence error:", storageError);
         return Response.json({ ...result, autonomous, historySaved: false, conversationId: conversationId || null });
       }
     }
-
     return Response.json({ ...result, autonomous });
   } catch (error) {
     console.error("Chat API error:", error);
