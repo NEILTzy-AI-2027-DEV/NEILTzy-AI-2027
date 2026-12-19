@@ -2,6 +2,7 @@ import { runAI } from "../ai/engine.js";
 import { buildSystemPrompt } from "../core/system-prompt.js";
 import { buildVerifiedMathContext } from "../core/math-engine.js";
 import { analyzeCodingIntent } from "../core/coding-intelligence.js";
+import { createAutonomousPlan, buildAutonomousContext, evaluateAutonomousResponse } from "../core/autonomous-engine.js";
 import { authenticateRequest } from "../middleware/auth.js";
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { createConversation } from "../core/conversation-manager.js";
@@ -50,10 +51,21 @@ export async function handleChat(request, env, ctx) {
     const mathContext = buildVerifiedMathContext(cleanMessage);
     const codingAnalysis = analyzeCodingIntent(cleanMessage);
     const effectiveMode = mode === "chat" && codingAnalysis.isErrorDebugging ? "debug" : mode;
-    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance].filter(Boolean).join("\n\n");
+    const autonomousPlan = createAutonomousPlan({
+      message: cleanMessage,
+      task: { category: "general" },
+      mathContext,
+      codingAnalysis,
+      mode: effectiveMode
+    });
+    const autonomousContext = buildAutonomousContext(autonomousPlan);
+    const memoryContext = [baseMemory, mathContext, codingAnalysis.guidance, autonomousContext].filter(Boolean).join("\\n\\n");
     const systemPrompt = buildSystemPrompt({ userInstructions, memoryContext, mode: effectiveMode });
 
     const result = await runAI({ message: cleanMessage, env, preferredProvider, systemPrompt });
+    const responseText = result?.response || result?.reply || result?.message || result?.text || "";
+    const autonomousEvaluation = evaluateAutonomousResponse(responseText);
+    const autonomous = { ...autonomousPlan, evaluation: autonomousEvaluation };
 
     // Riwayat disimpan hanya untuk akun yang sesi servernya sudah terverifikasi.
     // ID percakapan dari browser tidak pernah dipercaya tanpa pemeriksaan kepemilikan.
@@ -79,14 +91,14 @@ export async function handleChat(request, env, ctx) {
           await saveMessage(env, userId, conversationId, "assistant", reply.slice(0, 50000));
         }
 
-        return Response.json({ ...result, conversationId, historySaved: true });
+        return Response.json({ ...result, autonomous, conversationId, historySaved: true });
       } catch (storageError) {
         console.error("Chat history persistence error:", storageError);
-        return Response.json({ ...result, historySaved: false, conversationId: conversationId || null });
+        return Response.json({ ...result, autonomous, historySaved: false, conversationId: conversationId || null });
       }
     }
 
-    return Response.json(result);
+    return Response.json({ ...result, autonomous });
   } catch (error) {
     console.error("Chat API error:", error);
     return Response.json({ success: false, error: "NEILTzy gagal memproses pesan." }, { status: 500 });
