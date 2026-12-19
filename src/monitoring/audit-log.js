@@ -1,0 +1,1 @@
+export function createAuditEvent({action,actor="system",outcome,metadata={}}={}) { if(typeof action!=="string"||typeof outcome!=="string") return {status:"invalid_event"}; return {status:"created",event:{action,actor,outcome,metadata,timestamp:new Date().toISOString()},persisted:false}; }
