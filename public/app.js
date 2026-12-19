@@ -1889,7 +1889,7 @@ chatForm.addEventListener('submit', async (e) => {
       color: #cbd5e1;
       padding: 5px 9px;
       min-height: 28px;
-      font: 600 11px/1.2 inherit;
+      font-family: inherit;\n      font-size: 11px;\n      font-weight: 600;\n      line-height: 1.2;
       cursor: pointer;
       white-space: nowrap;
       transition: background .16s ease, border-color .16s ease, color .16s ease;
