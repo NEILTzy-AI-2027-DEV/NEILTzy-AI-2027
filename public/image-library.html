@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEILTzy AI — Image Library</title>
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#101827;--line:#26364b;--muted:#9aabc2;--cyan:#38bdf8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#10243c,var(--bg) 60%);color:#f4f8ff;font:15px system-ui,sans-serif}
+main{width:min(1180px,calc(100% - 28px));margin:32px auto}header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0}p,.muted{color:var(--muted)}.tools{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+input,select,button{background:#111d2d;color:#f4f8ff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font:inherit}input{flex:1;min-width:190px}button{cursor:pointer}button:hover{border-color:var(--cyan)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}.tile img{width:100%;height:150px;object-fit:cover;background:#080d16;display:block}.info{padding:12px}.name{font-weight:650;overflow-wrap:anywhere}.meta{font-size:.78rem;color:var(--muted);margin:5px 0 10px}.url{font-size:.75rem;color:#9bdcff;overflow-wrap:anywhere;margin-bottom:10px}.empty{padding:30px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+</style></head>
+<body><main>
+<header><div><h1>NEILTzy AI · Image Library</h1><p>Pusat katalog aset lokal dari folder <code>public/images</code>.</p></div><div id="count" class="muted">Memuat indeks…</div></header>
+<div class="tools"><input id="search" type="search" placeholder="Cari nama gambar…"><select id="category"><option value="">Semua folder</option></select><button id="refresh" type="button">Muat ulang indeks</button></div>
+<div id="grid"></div>
+<p class="muted">Tambah atau ganti gambar lewat Codespaces di <code>public/images</code>, lalu jalankan <code>pnpm images:index</code> dan commit perubahan. Klik Salin URL untuk memakai gambar pada CSS/HTML.</p>
+</main>
+<script>
+const grid=document.querySelector("#grid"),search=document.querySelector("#search"),category=document.querySelector("#category"),count=document.querySelector("#count");let images=[];
+async function load(){count.textContent="Memuat…";try{const response=await fetch("/images/library.json?ts="+Date.now());if(!response.ok)throw new Error("Indeks belum dibuat");const data=await response.json();images=data.images||[];const cats=[...new Set(images.map(x=>x.category))].sort();category.innerHTML='<option value="">Semua folder</option>'+cats.map(x=>'<option></option>').join("");[...category.options].slice(1).forEach((o,i)=>{o.value=cats[i];o.textContent=cats[i]});render()}catch(e){images=[];grid.innerHTML='<div class="empty">Indeks belum tersedia. Jalankan <code>pnpm images:index</code> di terminal Codespaces, lalu refresh halaman ini.</div>';count.textContent="Indeks belum dibuat"}}
+function render(){const q=search.value.toLowerCase(),cat=category.value,shown=images.filter(x=>(!cat||x.category===cat)&&(x.name+" "+x.category).toLowerCase().includes(q));count.textContent=shown.length+" dari "+images.length+" gambar";grid.innerHTML="";if(!shown.length){grid.innerHTML='<div class="empty">Tidak ada gambar yang cocok.</div>';return}for(const item of shown){const card=document.createElement("article");card.className="tile";const img=document.createElement("img");img.loading="lazy";img.src=item.url;img.alt=item.name;const info=document.createElement("div");info.className="info";const name=document.createElement("div");name.className="name";name.textContent=item.name;const meta=document.createElement("div");meta.className="meta";meta.textContent=item.category+" · "+item.type;const url=document.createElement("div");url.className="url";url.textContent=item.url;const btn=document.createElement("button");btn.textContent="Salin URL";btn.onclick=async()=>{await navigator.clipboard.writeText(item.url);btn.textContent="Tersalin ✓";setTimeout(()=>btn.textContent="Salin URL",1300)};info.append(name,meta,url,btn);card.append(img,info);grid.append(card)}}
+search.addEventListener("input",render);category.addEventListener("change",render);document.querySelector("#refresh").addEventListener("click",load);load();
+</script></body></html>
