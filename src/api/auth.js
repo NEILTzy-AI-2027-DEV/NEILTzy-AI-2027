@@ -46,9 +46,10 @@ function clearSessionCookie() {
   return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 function requestWithSessionCookie(request, token) {
-  const headers = new Headers(request.headers);
-  headers.set("Cookie", `${SESSION_COOKIE}=${encodeURIComponent(token)}`);
-  return new Request(request.url, { method: "GET", headers });
+  return new Request(request.url, {
+    method: "GET",
+    headers: { Cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` }
+  });
 }
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
