@@ -1743,29 +1743,6 @@ chatForm.addEventListener('submit', async (e) => {
       badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
     }
-    if(googleSessionError&&authConfig.providers?.googleDirect){
-      let fallbackButton=document.getElementById("ntGoogleFallback");
-      if(!fallbackButton){
-        fallbackButton=document.createElement("button");
-        fallbackButton.id="ntGoogleFallback";
-        fallbackButton.type="button";
-        fallbackButton.className="nt-google-fallback";
-        fallbackButton.textContent="Coba jalur Google cadangan";
-        googleButton.insertAdjacentElement("afterend",fallbackButton);
-        fallbackButton.addEventListener("click",async()=>{
-          fallbackButton.disabled=true;
-          fallbackButton.textContent="Menghubungkan ke Google…";
-          try {
-            if(localStorage.getItem(SUPABASE_PENDING_KEY))await completeSupabaseFallback();
-            else await startSupabaseGoogleFallback();
-          }catch(error) {
-            fallbackButton.disabled=false;
-            fallbackButton.textContent="Pulihkan sesi Google";
-            if(providerStatus)providerStatus.textContent="Pemulihan sesi tertunda: "+error.message;
-          }
-        });
-      }
-    }
     if(githubButton){
       const configured=Boolean(authConfig.providers&&authConfig.providers.github);
       githubButton.disabled=false;
