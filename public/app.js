@@ -1223,11 +1223,9 @@ chatForm.addEventListener('submit', async (e) => {
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
       googleButton.disabled=true;
-      // Explicit Google sign-in means the user is switching identity.
-      // Do not allow an older NEILTzy token to be restored after OAuth returns.
-      localStorage.removeItem("neiltzy_token");
-      localStorage.removeItem("auth_token");
-      window.__NEILTZY_USER__=null;
+      // Keep the current session until Google OAuth succeeds. If the callback
+      // fails, initialize() can still verify and restore the existing account.
+      window.__NEILTZY_USER__=window.__NEILTZY_USER__||null;
       if(label)label.textContent="Menghubungkan ke Google…";
       // Use the Cloudflare Worker Google OAuth route.
       window.location.assign("/api/auth/google");
@@ -1489,19 +1487,15 @@ chatForm.addEventListener('submit', async (e) => {
     submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
     updatePasswordRules();
     updateSubmitAvailability();
-    // Only show the Sign In link beneath the signup form.
-    // The Create Account entry stays on the initial login chooser.
-    switchText.hidden=mode!=="signup";
+    switchText.hidden=false;
     switchText.replaceChildren();
-    if(mode==="signup"){
-      const switchLabel=document.createTextNode("Already have an account? ");
-      const switchButton=document.createElement("button");
-      switchButton.type="button";
-      switchButton.className="nt-auth-switch-link";
-      switchButton.textContent="Sign in";
-      switchButton.addEventListener("click",()=>showEmail("signin"));
-      switchText.append(switchLabel,switchButton);
-    }
+    const switchLabel=document.createTextNode(mode==="signup"?"Already have an account? ":"Belum punya akun? ");
+    const switchButton=document.createElement("button");
+    switchButton.type="button";
+    switchButton.className="nt-auth-switch-link";
+    switchButton.textContent=mode==="signup"?"Sign in":"Create account";
+    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+    switchText.append(switchLabel,switchButton);
     captchaContainer.hidden=mode!=="signup";
     showStatus("");
     updateSubmitAvailability();
@@ -1647,12 +1641,12 @@ chatForm.addEventListener('submit', async (e) => {
     if(googleButton){
       const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
       const configured=directConfigured;
-      googleButton.disabled=false;
+      googleButton.disabled=!configured;
       googleButton.dataset.configured=configured?"true":"false";
       googleButton.dataset.fallbackConfigured="false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
+      badge.textContent=directConfigured?"Ready":"Belum tersedia";
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
     }
     if(githubButton){
@@ -1719,7 +1713,7 @@ chatForm.addEventListener('submit', async (e) => {
       }
     });
   }
-  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signin"));
   document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
     // Create Account on the initial chooser is for users who need a Google account.
     // NEILTzy email/password registration remains available only through Sign in with Email.
