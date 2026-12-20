@@ -13,7 +13,7 @@ test("Cloudflare Worker Google OAuth start redirects to Google with configured c
   const env = {
     GOOGLE_CLIENT_ID:"test-client-id.apps.googleusercontent.com",
     GOOGLE_CLIENT_SECRET:"test-secret",
-    GOOGLE_REDIRECT_URI:"https://app.test/api/auth/google/callback",
+    GOOGLE_REDIRECT_URI:"https://old-project.example.com/legacy/callback",
     AUTH_RATE_LIMITER:{ limit: async () => ({ success:true }) }
   };
   const start = await handleAuth(new Request("https://app.test/api/auth/google"), env);
@@ -21,7 +21,7 @@ test("Cloudflare Worker Google OAuth start redirects to Google with configured c
   const location = new URL(start.headers.get("Location"));
   assert.equal(location.origin,"https://accounts.google.com");
   assert.equal(location.searchParams.get("client_id"),env.GOOGLE_CLIENT_ID);
-  assert.equal(location.searchParams.get("redirect_uri"),env.GOOGLE_REDIRECT_URI);
+  assert.equal(location.searchParams.get("redirect_uri"),"https://app.test/api/auth/google/callback");
   assert.equal(location.searchParams.get("prompt"),"select_account");
   assert.match(start.headers.get("Set-Cookie"),/nt_google_oauth=/);
 });
