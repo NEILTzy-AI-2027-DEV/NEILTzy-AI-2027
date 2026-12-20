@@ -36,7 +36,7 @@ function sessionEnv(expectedHash, accountStatus) {
             return {
               async first() {
                 return hash === expectedHash
-                  ? { user_id: "user-123", account_status: accountStatus }
+                  ? { session_id: "session-123", user_id: "user-123", name: "Test User", email: "test@example.com", account_status: accountStatus }
                   : null;
               }
             };
@@ -52,7 +52,12 @@ test("auth accepts a matching unexpired session for an active account", async ()
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
     headers: { Cookie: "neiltzy_session=" + token }
   }), sessionEnv(await tokenHash(token), "active"));
-  assert.deepEqual(result, { authenticated: true, userId: "user-123" });
+  assert.deepEqual(result, {
+    authenticated: true,
+    userId: "user-123",
+    sessionId: "session-123",
+    user: { id: "user-123", name: "Test User", email: "test@example.com" }
+  });
 });
 
 test("auth rejects a valid session when its account is suspended", async () => {
