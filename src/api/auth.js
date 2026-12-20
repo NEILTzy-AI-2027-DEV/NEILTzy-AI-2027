@@ -34,7 +34,8 @@ function blockedAccountResponse() {
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
   const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
-  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
+  if (!item) return "";
+  try { return decodeURIComponent(item.slice(name.length + 1)); } catch (_) { return ""; }
 }
 const SESSION_COOKIE = "neiltzy_session";
 function sessionCookie(token) {
