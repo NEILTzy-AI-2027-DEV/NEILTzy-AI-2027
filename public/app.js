@@ -944,8 +944,6 @@ chatForm.addEventListener('submit', async (e) => {
   function isLoggedIn() {
     return Boolean(
       window.__NEILTZY_USER__ ||
-      localStorage.getItem("neiltzy_token") ||
-      localStorage.getItem("auth_token") ||
       document.body.dataset.authenticated === "true"
     );
   }
