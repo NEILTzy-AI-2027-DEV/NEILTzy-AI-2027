@@ -1232,17 +1232,8 @@ chatForm.addEventListener('submit', async (e) => {
       localStorage.removeItem("auth_token");
       window.__NEILTZY_USER__=null;
       if(label)label.textContent="Menghubungkan ke Google…";
-      if(authInitializationPromise)await authInitializationPromise;
-      try {
-        if(googleButton.dataset.fallbackConfigured!=="true") {
-          throw new Error("Supabase belum dikonfigurasi pada Cloudflare Worker.");
-        }
-        await startSupabaseGoogleFallback();
-      } catch(error) {
-        if(providerStatus)providerStatus.textContent="Login Google melalui Supabase gagal: "+error.message;
-        if(label)label.textContent="Sign in with Google";
-        googleButton.disabled=false;
-      }
+      // Use the Cloudflare Worker Google OAuth route.
+      window.location.assign("/api/auth/google");
     });
   }
   const githubButton=document.getElementById("ntGithubLogin");
@@ -1742,17 +1733,17 @@ chatForm.addEventListener('submit', async (e) => {
     root.setAttribute("aria-hidden","false");
     updateSubmitAvailability();
     if(googleButton){
-      const fallbackConfigured=Boolean(authConfig.providers&&authConfig.providers.googleFallback);
-      const configured=fallbackConfigured;
+      const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
+      const configured=directConfigured;
       googleButton.disabled=false;
       googleButton.dataset.configured=configured?"true":"false";
       googleButton.dataset.fallbackConfigured=fallbackConfigured?"true":"false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=fallbackConfigured?"Supabase":"Not configured";
+      badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
     }
-    if(googleSessionError&&authConfig.providers?.googleFallback){
+    if(googleSessionError&&authConfig.providers?.googleDirect){
       let fallbackButton=document.getElementById("ntGoogleFallback");
       if(!fallbackButton){
         fallbackButton=document.createElement("button");
