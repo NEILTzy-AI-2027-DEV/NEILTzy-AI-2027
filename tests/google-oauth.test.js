@@ -13,7 +13,8 @@ test("Cloudflare Worker Google OAuth start redirects to Google with configured c
   const env = {
     GOOGLE_CLIENT_ID:"test-client-id.apps.googleusercontent.com",
     GOOGLE_CLIENT_SECRET:"test-secret",
-    GOOGLE_REDIRECT_URI:"https://app.test/api/auth/google/callback"
+    GOOGLE_REDIRECT_URI:"https://app.test/api/auth/google/callback",
+    AUTH_RATE_LIMITER:{ limit: async () => ({ success:true }) }
   };
   const start = await handleAuth(new Request("https://app.test/api/auth/google"), env);
   assert.equal(start.status,302);
