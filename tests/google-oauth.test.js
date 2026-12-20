@@ -9,17 +9,21 @@ function b64url(bytes) {
 }
 function jsonPart(value) { return b64url(encoder.encode(JSON.stringify(value))); }
 
-test("retired direct Google OAuth endpoints return 410", async () => {
-  const env = { GOOGLE_CLIENT_ID:"old-client-id", GOOGLE_CLIENT_SECRET:"old-secret" };
+test("Cloudflare Worker Google OAuth start redirects to Google with configured callback", async () => {
+  const env = {
+    GOOGLE_CLIENT_ID:"test-client-id.apps.googleusercontent.com",
+    GOOGLE_CLIENT_SECRET:"test-secret",
+    GOOGLE_REDIRECT_URI:"https://app.test/api/auth/google/callback",
+    AUTH_RATE_LIMITER:{ limit: async () => ({ success:true }) }
+  };
   const start = await handleAuth(new Request("https://app.test/api/auth/google"), env);
-  assert.equal(start.status,410);
-  const startBody = await start.json();
-  assert.match(startBody.error,/dinonaktifkan/i);
-
-  const callback = await handleAuth(new Request("https://app.test/api/auth/google/callback?code=abc&state=wrong"), env);
-  assert.equal(callback.status,410);
-  const callbackBody = await callback.json();
-  assert.match(callbackBody.error,/dinonaktifkan/i);
+  assert.equal(start.status,302);
+  const location = new URL(start.headers.get("Location"));
+  assert.equal(location.origin,"https://accounts.google.com");
+  assert.equal(location.searchParams.get("client_id"),env.GOOGLE_CLIENT_ID);
+  assert.equal(location.searchParams.get("redirect_uri"),env.GOOGLE_REDIRECT_URI);
+  assert.equal(location.searchParams.get("prompt"),"select_account");
+  assert.match(start.headers.get("Set-Cookie"),/nt_google_oauth=/);
 });
 
 test("Google ID token verification checks RS256 signature, audience, nonce and verified email", async t => {
