@@ -1573,7 +1573,12 @@ chatForm.addEventListener('submit', async (e) => {
     try{localStorage.removeItem(SUPABASE_PENDING_KEY);}catch(_){}
   }
   function isRetryableAuthError(error){
-    return Boolean(error&&(error.retryable||!error.status||error.status===408||error.status===429||error.status>=500));
+    if(!error)return false;
+    if(error.retryable===true)return true;
+    if(typeof error.status==="number")return error.status===408||error.status===429||error.status>=500;
+    // Treat browser transport failures as transient, but do not retry
+    // configuration, missing-session, or other deterministic auth errors forever.
+    return error.name==="AbortError"||error.name==="TypeError";
   }
   function startDirectGoogleOAuth(){
     clearSupabasePending();
@@ -1593,6 +1598,7 @@ chatForm.addEventListener('submit', async (e) => {
     if(!data?.session?.access_token){
       const missing=new Error("Sesi Google belum tersedia di penyimpanan autentikasi. Mulai ulang login Google.");
       missing.code="SUPABASE_SESSION_MISSING";
+      missing.retryable=false;
       throw missing;
     }
     setSupabasePending("exchanging");
