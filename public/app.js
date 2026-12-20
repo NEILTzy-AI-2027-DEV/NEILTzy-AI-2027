@@ -1510,7 +1510,13 @@ chatForm.addEventListener('submit', async (e) => {
     window.location.replace("/dashboard.html");
   }
   async function postAuth(payload){
-    const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
+    const response=await fetchWithTimeout("/api/auth",{
+      method:"POST",
+      credentials:"same-origin",
+      cache:"no-store",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    },12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
     if(!response.ok||!data.success){
       const error=new Error(data.error||"Autentikasi gagal.");
@@ -1519,6 +1525,29 @@ chatForm.addEventListener('submit', async (e) => {
       throw error;
     }
     return data;
+  }
+  function waitForSessionRetry(delayMs){
+    return new Promise(resolve=>setTimeout(resolve,delayMs));
+  }
+  async function verifySessionWithRetry(legacyToken){
+    const delays=[0,500,1200];
+    let lastError=null;
+    for(let attempt=0;attempt<delays.length;attempt++){
+      if(delays[attempt])await waitForSessionRetry(delays[attempt]);
+      try{
+        return await postAuth({action:"session",...(legacyToken?{token:legacyToken}:{})});
+      }catch(error){
+        lastError=error;
+        // Missing/expired credentials are definitive. Retry only transport,
+        // rate-limit, and server failures that may be temporary during OAuth return.
+        const transient=!error.status||error.status===408||error.status===425||error.status===429||error.status>=500;
+        if(!transient||attempt===delays.length-1)throw error;
+        console.warn("Session verification temporarily unavailable; retrying.",{
+          attempt:attempt+1,status:error.status||0,code:error.code||"NETWORK_ERROR"
+        });
+      }
+    }
+    throw lastError||new Error("Sesi belum dapat diverifikasi.");
   }
   async function loadInternalCaptcha(email, options={}){
     if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
@@ -1593,7 +1622,7 @@ chatForm.addEventListener('submit', async (e) => {
     try{
       // One-time compatibility exchange for sessions issued before the HttpOnly
       // cookie rollout. All subsequent requests use the server-managed cookie.
-      const data=await postAuth({action:"session",...(legacyToken?{token:legacyToken}:{})});
+      const data=await verifySessionWithRetry(legacyToken);
       localStorage.removeItem("neiltzy_token");
       localStorage.removeItem("auth_token");
       finishLogin(data);
@@ -1603,8 +1632,16 @@ chatForm.addEventListener('submit', async (e) => {
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
       }
+      if(error.status>=500||error.status===429||!error.status){
+        console.warn("Session remains unverified after retry; preserving credentials for the next page load.",{
+          status:error.status||0,code:error.code||"NETWORK_ERROR"
+        });
+      }
       if(googleError)googleSessionError=googleError;
       if(githubError)githubSessionError=githubError;
+      if(!googleSessionError&&!githubSessionError&&(error.status>=500||error.status===429||!error.status)){
+        googleSessionError="Koneksi pemeriksaan sesi sedang terganggu. Muat ulang halaman untuk mencoba kembali.";
+      }
     }
     publishAuthState("guest",null,googleSessionError||githubSessionError||null);
     document.body.classList.add("auth-locked");
