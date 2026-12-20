@@ -1,4 +1,4 @@
-async function hashToken(token) {
+export async function hashSessionToken(token) {
   const encoded = new TextEncoder().encode(token);
   const hash = await crypto.subtle.digest("SHA-256", encoded);
   return Array.from(new Uint8Array(hash))
@@ -26,7 +26,7 @@ export async function authenticateRequest(request, env) {
   if (!/^[a-f0-9]{64}$/i.test(token)) return authError("Token tidak valid.", 401);
 
   try {
-    const tokenHash = await hashToken(token);
+    const tokenHash = await hashSessionToken(token);
     const now = new Date().toISOString();
     const session = await env.DB.prepare(`
       SELECT s.id AS session_id, s.user_id, u.name, u.email, u.account_status
