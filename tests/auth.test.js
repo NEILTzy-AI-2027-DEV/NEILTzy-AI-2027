@@ -7,13 +7,13 @@ async function tokenHash(token) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-test("auth rejects missing and malformed bearer tokens", async () => {
+test("auth rejects missing and malformed session cookies", async () => {
   const env = { DB: { prepare() { throw new Error("DB must not be queried"); } } };
   const missing = await authenticateRequest(new Request("https://unit.test/api/chat"), env);
   assert.equal(missing.authenticated, false);
   assert.equal(missing.response.status, 401);
   const malformed = await authenticateRequest(new Request("https://unit.test/api/chat", {
-    headers: { Authorization: "Bearer not-a-token" }
+    headers: { Cookie: "neiltzy_session=not-a-token" }
   }), env);
   assert.equal(malformed.authenticated, false);
   assert.equal(malformed.response.status, 401);
@@ -45,7 +45,7 @@ function sessionEnv(expectedHash, accountStatus) {
 test("auth accepts a matching unexpired session for an active account", async () => {
   const token = "a".repeat(64);
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
-    headers: { Authorization: "Bearer " + token }
+    headers: { Cookie: "neiltzy_session=" + token }
   }), sessionEnv(await tokenHash(token), "active"));
   assert.deepEqual(result, { authenticated: true, userId: "user-123" });
 });
@@ -53,7 +53,7 @@ test("auth accepts a matching unexpired session for an active account", async ()
 test("auth rejects a valid session when its account is suspended", async () => {
   const token = "b".repeat(64);
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
-    headers: { Authorization: "Bearer " + token }
+    headers: { Cookie: "neiltzy_session=" + token }
   }), sessionEnv(await tokenHash(token), "suspended"));
   assert.equal(result.authenticated, false);
   assert.equal(result.response.status, 403);
@@ -65,7 +65,7 @@ test("auth rejects a valid session when its account is suspended", async () => {
 test("auth rejects sessions for accounts without an active status", async () => {
   const token = "c".repeat(64);
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
-    headers: { Authorization: "Bearer " + token }
+    headers: { Cookie: "neiltzy_session=" + token }
   }), sessionEnv(await tokenHash(token), null));
   assert.equal(result.authenticated, false);
   assert.equal(result.response.status, 403);
@@ -74,7 +74,7 @@ test("auth rejects sessions for accounts without an active status", async () => 
 test("auth rejects unknown or expired sessions", async () => {
   const token = "d".repeat(64);
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
-    headers: { Authorization: "Bearer " + token }
+    headers: { Cookie: "neiltzy_session=" + token }
   }), sessionEnv("not-the-token-hash", "active"));
   assert.equal(result.authenticated, false);
   assert.equal(result.response.status, 401);
