@@ -1,5 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
-import { authenticateRequest } from "../middleware/auth.js";
+import { authenticateRequest, hashSessionToken } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -338,10 +338,6 @@ async function hashPassword(password, salt) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
   return toHex(new Uint8Array(bits));
 }
-async function hashToken(token) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return toHex(new Uint8Array(digest));
-}
 function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let difference = 0;
@@ -350,7 +346,7 @@ function safeEqual(a, b) {
 }
 async function createSession(env, user) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
-  const tokenHash = await hashToken(token);
+  const tokenHash = await hashSessionToken(token);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86400000).toISOString();
   await env.DB.prepare(`
@@ -448,7 +444,7 @@ export async function handleAuth(request, env) {
     if (action === "logout") {
       const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
       if (/^[a-f0-9]{64}$/i.test(token)) {
-        const tokenHash = await hashToken(token);
+        const tokenHash = await hashSessionToken(token);
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
       }
       const response = json({ success: true, message: "Sesi berhasil diakhiri." });
