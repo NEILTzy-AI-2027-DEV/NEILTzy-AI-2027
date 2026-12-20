@@ -48,7 +48,7 @@ function clearSessionCookie() {
 function requestWithSessionCookie(request, token) {
   const headers = new Headers(request.headers);
   headers.set("Cookie", `${SESSION_COOKIE}=${encodeURIComponent(token)}`);
-  return new Request(request, { headers });
+  return new Request(request.url, { method: "GET", headers });
 }
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
