@@ -1,5 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
-import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME_NAME } from "../middleware/auth.js";
+import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
