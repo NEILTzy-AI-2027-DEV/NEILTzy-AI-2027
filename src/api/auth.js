@@ -440,11 +440,10 @@ export async function handleAuth(request, env) {
 
     if (action === "logout") {
       const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
-      if (!/^[a-f0-9]{64}$/i.test(token)) {
-        return json({ success: false, error: "Sesi tidak valid." }, 401);
+      if (/^[a-f0-9]{64}$/i.test(token)) {
+        const tokenHash = await hashToken(token);
+        await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
       }
-      const tokenHash = await hashToken(token);
-      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
       const response = json({ success: true, message: "Sesi berhasil diakhiri." });
       response.headers.append("Set-Cookie", clearSessionCookie());
       response.headers.set("Cache-Control", "no-store");
