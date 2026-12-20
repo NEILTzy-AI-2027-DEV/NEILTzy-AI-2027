@@ -1206,9 +1206,6 @@ chatForm.addEventListener('submit', async (e) => {
   const githubToken=oauthParams.get("github_token");
   const googleError=oauthParams.get("google_error");
   const googleToken=oauthParams.get("google_token");
-  const supabaseCode=new URLSearchParams(window.location.search).get("code");
-  const supabaseAccessToken=oauthParams.get("access_token");
-  const SUPABASE_PENDING_KEY="nt_supabase_auth_pending";
   let githubSessionError=githubError||"";
   let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
@@ -1513,7 +1510,6 @@ chatForm.addEventListener('submit', async (e) => {
     // Never expose the application as authenticated until the Worker has
     // issued a token and the app session has been verified.
     if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
-    localStorage.removeItem(SUPABASE_PENDING_KEY);
     localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
     authState.user={...data.user,role:data.role||data.user.role||"user"};
@@ -1534,79 +1530,6 @@ chatForm.addEventListener('submit', async (e) => {
     root.setAttribute("aria-hidden","true");
     window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
     window.location.replace("/dashboard.html");
-  }
-  let supabaseClientPromise=null;
-  async function getSupabaseClient(){
-    if(supabaseClientPromise)return supabaseClientPromise;
-    supabaseClientPromise=(async()=>{
-      let createClient;
-      try { ({createClient}=await import("https://esm.sh/@supabase/supabase-js@2")); }
-      catch(_) { ({createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")); }
-      if(!authConfig?.supabaseUrl||!authConfig?.supabasePublishableKey)throw new Error("Konfigurasi Supabase cadangan belum tersedia.");
-      return createClient(authConfig.supabaseUrl,authConfig.supabasePublishableKey,{
-        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}
-      });
-    })();
-    return supabaseClientPromise;
-  }
-  function setSupabasePending(stage){
-    try{localStorage.setItem(SUPABASE_PENDING_KEY,JSON.stringify({stage,createdAt:Date.now()}));}catch(_){}
-  }
-  function clearSupabasePending(){
-    try{localStorage.removeItem(SUPABASE_PENDING_KEY);}catch(_){}
-  }
-  function isRetryableAuthError(error){
-    if(!error)return false;
-    if(error.retryable===true)return true;
-    if(typeof error.status==="number")return error.status===408||error.status===429||error.status>=500;
-    // Treat browser transport failures as transient, but do not retry
-    // configuration, missing-session, or other deterministic auth errors forever.
-    return error.name==="AbortError"||error.name==="TypeError";
-  }
-  async function startSupabaseGoogleFallback(){
-    const client=await getSupabaseClient();
-    const callbackUrl=new URL("/",window.location.origin).toString();
-    // Remove any cached Supabase identity before beginning a fresh account choice.
-    await client.auth.signOut({scope:"local"}).catch(()=>{});
-    setSupabasePending("redirecting");
-    const {error}=await client.auth.signInWithOAuth({
-      provider:"google",
-      options:{
-        redirectTo:callbackUrl,
-        queryParams:{prompt:"select_account"}
-      }
-    });
-    if(error){clearSupabasePending();throw error;}
-  }
-  async function completeSupabaseFallback(){
-    const client=await getSupabaseClient();
-    const {data,error}=await client.auth.getSession();
-    if(error)throw error;
-    if(!data?.session?.access_token){
-      const missing=new Error("Sesi Google belum tersedia di penyimpanan autentikasi. Mulai ulang login Google.");
-      missing.code="SUPABASE_SESSION_MISSING";
-      missing.retryable=false;
-      throw missing;
-    }
-    setSupabasePending("exchanging");
-    let session=null;
-    for(let attempt=0;attempt<3;attempt++){
-      try{
-        session=await postAuth({action:"supabase_exchange",accessToken:data.session.access_token});
-        break;
-      }catch(error){
-        if(!isRetryableAuthError(error)||attempt===2){
-          if(isRetryableAuthError(error))error.retryable=true;
-          throw error;
-        }
-        await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
-      }
-    }
-    if(!session)throw new Error("Session aplikasi belum berhasil dibuat oleh server.");
-    await client.auth.signOut({scope:"local"}).catch(()=>{});
-    clearSupabasePending();
-    window.history.replaceState(null,"",window.location.pathname);
-    finishLogin(session);
   }
   async function postAuth(payload){
     const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
@@ -1687,17 +1610,6 @@ chatForm.addEventListener('submit', async (e) => {
     } catch(error) {
       console.warn("Authentication configuration unavailable:",error);
       authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
-    }
-    const pendingSupabase=(()=>{try{return localStorage.getItem(SUPABASE_PENDING_KEY);}catch(_){return null;}})();
-    if(supabaseCode||supabaseAccessToken||pendingSupabase){
-      if(supabaseCode||supabaseAccessToken)setSupabasePending("callback_received");
-      try { await completeSupabaseFallback(); return; }
-      catch(error) {
-        console.warn("Supabase fallback callback failed:",error);
-        googleSessionError="Jalur Google cadangan belum selesai: "+(error.message||"Verifikasi gagal.");
-        window.history.replaceState(null,"",window.location.pathname);
-        // Never fall back to the retired direct Google OAuth route.
-      }
     }
     const callbackToken=googleToken||githubToken;
     if(callbackToken){
