@@ -1486,7 +1486,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function finishLogin(data){
     // Never expose the application as authenticated until the Worker has
-    // issued a token and the app session has been verified.
+    // issued and verified the HttpOnly-backed application session.
     if(!data||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
     localStorage.removeItem("neiltzy_token");
     localStorage.removeItem("auth_token");
@@ -1603,9 +1603,8 @@ chatForm.addEventListener('submit', async (e) => {
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
       }
-      const message=error.message||"";
-      if(googleError)googleSessionError=message||googleError;
-      if(githubError)githubSessionError=message||githubError;
+      if(googleError)googleSessionError=googleError;
+      if(githubError)githubSessionError=githubError;
     }
     publishAuthState("guest",null,googleSessionError||githubSessionError||null);
     document.body.classList.add("auth-locked");
