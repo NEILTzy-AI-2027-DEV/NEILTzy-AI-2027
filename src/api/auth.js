@@ -1,5 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
-import { authenticateRequest, hashSessionToken } from "../middleware/auth.js";
+import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -38,17 +38,16 @@ function cookieValue(request, name) {
   if (!item) return "";
   try { return decodeURIComponent(item.slice(name.length + 1)); } catch (_) { return ""; }
 }
-const SESSION_COOKIE = "neiltzy_session";
 function sessionCookie(token) {
-  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
 }
 function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+  return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 function requestWithSessionCookie(request, token) {
   return new Request(request.url, {
     method: "GET",
-    headers: { Cookie: `${SESSION_COOKIE}=${encodeURIComponent(token)}` }
+    headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}` }
   });
 }
 function oauthRedirect(origin, key, value) {
@@ -443,7 +442,7 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "logout") {
-      const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
+      const token = readSessionCookie(request) || String(body.token || "");
       if (/^[a-f0-9]{64}$/i.test(token)) {
         const tokenHash = await hashSessionToken(token);
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
@@ -455,7 +454,7 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "admin_set_account_status") {
-      const cookieToken = cookieValue(request, SESSION_COOKIE);
+      const cookieToken = readSessionCookie(request);
       const legacyToken = !cookieToken ? String(body.token || "") : "";
       const actorRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
       const authentication = await authenticateRequest(actorRequest, env);
@@ -488,7 +487,7 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "session" || action === "heartbeat") {
-      const cookieToken = cookieValue(request, SESSION_COOKIE);
+      const cookieToken = readSessionCookie(request);
       const legacyToken = !cookieToken ? String(body.token || "") : "";
       const verificationRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
       const authentication = await authenticateRequest(verificationRequest, env);
