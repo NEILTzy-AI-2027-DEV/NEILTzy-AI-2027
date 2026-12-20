@@ -1226,6 +1226,11 @@ chatForm.addEventListener('submit', async (e) => {
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
       googleButton.disabled=true;
+      // Explicit Google sign-in means the user is switching identity.
+      // Do not allow an older NEILTzy token to be restored after OAuth returns.
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      window.__NEILTZY_USER__=null;
       if(label)label.textContent="Menghubungkan ke Google…";
       if(authInitializationPromise)await authInitializationPromise;
       // Prefer the established Supabase Google OAuth route when configured.
@@ -1587,8 +1592,16 @@ chatForm.addEventListener('submit', async (e) => {
   async function startSupabaseGoogleFallback(){
     const client=await getSupabaseClient();
     const callbackUrl=new URL("/",window.location.origin).toString();
+    // Remove any cached Supabase identity before beginning a fresh account choice.
+    await client.auth.signOut({scope:"local"}).catch(()=>{});
     setSupabasePending("redirecting");
-    const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:callbackUrl}});
+    const {error}=await client.auth.signInWithOAuth({
+      provider:"google",
+      options:{
+        redirectTo:callbackUrl,
+        queryParams:{prompt:"select_account"}
+      }
+    });
     if(error){clearSupabasePending();throw error;}
   }
   async function completeSupabaseFallback(){
