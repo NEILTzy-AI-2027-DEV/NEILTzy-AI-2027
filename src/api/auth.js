@@ -124,7 +124,7 @@ export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
 }
 async function handleGoogleOAuth(request, env) {
   const url = new URL(request.url);
-  const callbackUrl = env.GOOGLE_REDIRECT_URI || (url.origin + "/api/auth/google/callback");
+  const callbackUrl = url.origin + "/api/auth/google/callback";
   const missing = [!env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_ID" : null, !env.GOOGLE_CLIENT_SECRET ? "GOOGLE_CLIENT_SECRET" : null].filter(Boolean);
   if (missing.length) return json({ success: false, error: "Konfigurasi Google OAuth belum tersedia: " + missing.join(", ") + ".", missing }, 503);
   if (url.pathname === "/api/auth/google" && request.method === "GET") {
