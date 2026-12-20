@@ -331,9 +331,7 @@ export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
   if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") {
-    const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:google:" + rateLimitIp);
-    if (limited) return limited;
-    return handleGoogleOAuth(request, env);
+    return json({ success: false, error: "Google login langsung telah dinonaktifkan. Gunakan autentikasi Supabase." }, 410);
   }
   if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") {
     const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:github:" + rateLimitIp);
@@ -362,8 +360,8 @@ export async function handleAuth(request, env) {
         appOrigin: APP_ORIGIN,
         captcha: "neiltzy-internal-v1",
         providers: {
-          google: Boolean((env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) || (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY)),
-          googleDirect: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          google: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
+          googleDirect: false,
           googleFallback: Boolean(env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY),
           github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
         },
