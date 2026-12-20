@@ -178,7 +178,14 @@ async function handleGoogleOAuth(request, env) {
       const identity = await verifyGoogleIdToken(env, tokenData.id_token, saved.nonce);
       if (!identity) return finishError("Identitas Google tidak lolos pemeriksaan keamanan.");
       if (!env.DB) return finishError("Database akun NEILTzy AI belum tersedia.");
-      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(identity.email).first();
+      // Resolve the stable Google subject first, then safely reuse an existing
+      // NEILTzy account with the same Google-verified email.
+      let linked = await env.DB.prepare(
+        "SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = 'google' AND i.provider_subject = ? LIMIT 1"
+      ).bind(identity.id).first();
+      let user = linked || await env.DB.prepare(
+        "SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1"
+      ).bind(identity.email).first();
       if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
         const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
@@ -187,6 +194,15 @@ async function handleGoogleOAuth(request, env) {
         await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
           .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
         user = { id, name: identity.name, email: identity.email, account_status: "active" };
+      }
+      if (!linked) {
+        await env.DB.prepare(
+          "INSERT INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES ('google', ?, ?, ?, ?) ON CONFLICT(provider, provider_subject) DO NOTHING"
+        ).bind(identity.id, user.id, identity.email, new Date().toISOString()).run();
+        const confirmed = await env.DB.prepare(
+          "SELECT user_id FROM user_identities WHERE provider = 'google' AND provider_subject = ? LIMIT 1"
+        ).bind(identity.id).first();
+        if (!confirmed || confirmed.user_id !== user.id) return finishError("Identitas Google sudah tertaut ke akun NEILTzy lain. Hubungi dukungan.");
       }
       const session = await createSession(env, user);
       const response = oauthRedirect(url.origin, "google_token", session.token);
