@@ -29,7 +29,7 @@ export async function authenticateRequest(request, env) {
     const tokenHash = await hashToken(token);
     const now = new Date().toISOString();
     const session = await env.DB.prepare(`
-      SELECT s.user_id, u.account_status
+      SELECT s.id AS session_id, s.user_id, u.name, u.email, u.account_status
       FROM sessions s
       JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ?
@@ -45,7 +45,7 @@ export async function authenticateRequest(request, env) {
         "ACCOUNT_SUSPENDED"
       );
     }
-    return { authenticated: true, userId: session.user_id };
+    return { authenticated: true, userId: session.user_id, sessionId: session.session_id, user: { id: session.user_id, name: session.name || "", email: session.email || "" } };
   } catch (error) {
     console.error("Authentication Error:", error);
     return authError("Gagal memverifikasi autentikasi.", 500);
