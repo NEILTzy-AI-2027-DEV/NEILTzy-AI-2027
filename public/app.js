@@ -1737,7 +1737,7 @@ chatForm.addEventListener('submit', async (e) => {
       const configured=directConfigured;
       googleButton.disabled=false;
       googleButton.dataset.configured=configured?"true":"false";
-      googleButton.dataset.fallbackConfigured=fallbackConfigured?"true":"false";
+      googleButton.dataset.fallbackConfigured="false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
       badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
