@@ -64,6 +64,13 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
   assert.equal(payload.online, true);
   assert.equal(payload.user.id, "user-1");
   assert.equal(typeof payload.lastSeenAt, "string");
+  assert.equal(payload.token, undefined);
+  const sessionCookie = response.headers.get("Set-Cookie") || "";
+  assert.match(sessionCookie, /^neiltzy_session=/);
+  assert.match(sessionCookie, /HttpOnly/i);
+  assert.match(sessionCookie, /Secure/i);
+  assert.match(sessionCookie, /SameSite=Lax/i);
+  assert.match(sessionCookie, /Max-Age=604800/i);
   assert.deepEqual(activityWrite.sessionId, "session-1");
   assert.equal(activityWrite.lastSeenAt, payload.lastSeenAt);
 });
