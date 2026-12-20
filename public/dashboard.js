@@ -9,7 +9,62 @@ photoTargets.forEach(target=>{const saved=localStorage.getItem(target.key);if(sa
 photoPicker.addEventListener("change",()=>{const file=photoPicker.files&&photoPicker.files[0];if(!file||!activePhotoTarget)return;if(!file.type.startsWith("image/")){alert("Pilih file gambar.");return;}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const max=activePhotoTarget.kind==="hero"?1800:1000,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/webp",.78);try{localStorage.setItem(activePhotoTarget.key,data);applyPhoto(activePhotoTarget,data);}catch(e){alert("Foto terlalu besar untuk penyimpanan browser. Pilih gambar yang lebih kecil.");}};img.onerror=()=>alert("Gambar tidak dapat dibaca.");img.src=reader.result;};reader.readAsDataURL(file);photoPicker.value="";});
 
 }
-async function boot(){try{const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session",token})});const d=await r.json();if(!r.ok||!d.success||!d.user)throw Error(d.error||"Sesi tidak valid");if(d.isDeveloper===true){document.body.classList.add("nd-developer");initDeveloperPhotoEditor();}else{document.body.classList.remove("nd-developer");document.querySelectorAll(".nd-photo-edit").forEach(el=>el.remove());}const u=d.user,n=u.name||"Pengguna NEILTzy",email=u.email||"Email tidak tersedia",initial=(n.trim()[0]||"U").toUpperCase();["welcomeName","miniName","accountName"].forEach(id=>$(id).textContent=id==="welcomeName"?n.split(" ")[0]:n);["miniEmail","accountEmail","fieldEmail"].forEach(id=>$(id).textContent=email);["ndAvatar","miniAvatar","accountAvatar"].forEach(id=>$(id).textContent=initial);$("fieldName").value=n;$("fieldEmail").value=email;$("fieldGithub").value=u.login||"Tidak tersedia dari data autentikasi";$("accountProvider").textContent=u.provider==="github"?"GitHub • Verified":"Verified account";$("fieldPhone").value=localStorage.getItem("nd_phone")||"";$("fieldLocation").value=localStorage.getItem("nd_location")||"";$("fieldBio").value=localStorage.getItem("nd_bio")||"";["fieldPhone","fieldLocation","fieldBio"].forEach((id,i)=>$(id).addEventListener("change",e=>localStorage.setItem(["nd_phone","nd_location","nd_bio"][i],e.target.value)));const view=location.hash.slice(1);if(names[view])show(view);}catch(e){localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");alert("Sesi tidak dapat diverifikasi. Silakan masuk kembali. "+e.message);location.replace("/");}}boot();
+let bootRunning=false;
+function showSessionRecovery(message){
+  let panel=document.getElementById("nd-session-recovery");
+  if(!panel){
+    panel=document.createElement("div");panel.id="nd-session-recovery";panel.setAttribute("role","status");
+    panel.style.cssText="position:fixed;z-index:99999;left:50%;top:18px;transform:translateX(-50%);width:min(92vw,520px);padding:16px 18px;border:1px solid rgba(148,163,184,.35);border-radius:14px;background:#101827;color:#f8fafc;box-shadow:0 12px 36px rgba(0,0,0,.35);font:14px/1.5 system-ui,sans-serif";
+    const text=document.createElement("div");text.id="nd-session-recovery-message";
+    const button=document.createElement("button");button.type="button";button.textContent="Coba sinkronkan lagi";button.style.cssText="margin-top:10px;padding:9px 14px;border:0;border-radius:8px;background:#38bdf8;color:#082f49;font-weight:700";
+    button.addEventListener("click",()=>boot());panel.append(text,button);document.body.appendChild(panel);
+  }
+  document.getElementById("nd-session-recovery-message").textContent="Session masih tersimpan, tetapi server belum dapat dijangkau. "+message+" Token tidak dihapus. Periksa koneksi atau coba sinkronkan kembali.";
+}
+async function requestVerifiedSession(){
+  let lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+    const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),9000);
+    try{
+      const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session",token}),signal:controller.signal});
+      const data=await response.json().catch(()=>null);
+      if(response.ok&&data?.success&&data.user)return data;
+      const error=new Error(data?.error||"Server belum dapat memverifikasi session.");
+      error.status=response.status;
+      error.retryable=response.status===408||response.status===429||response.status>=500;
+      throw error;
+    }catch(error){
+      lastError=error;
+      if(error.name==="AbortError"||!error.status)error.retryable=true;
+      if(!error.retryable||attempt===2)throw error;
+      await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+    }finally{clearTimeout(timeout);}
+  }
+  throw lastError||new Error("Session belum dapat diverifikasi.");
+}
+async function boot(){
+  if(bootRunning)return;bootRunning=true;
+  try{
+    const d=await requestVerifiedSession();
+    const recovery=document.getElementById("nd-session-recovery");if(recovery)recovery.remove();
+    if(d.isDeveloper===true){document.body.classList.add("nd-developer");initDeveloperPhotoEditor();}
+    else{document.body.classList.remove("nd-developer");document.querySelectorAll(".nd-photo-edit").forEach(el=>el.remove());}
+    const u=d.user,n=u.name||"Pengguna NEILTzy",email=u.email||"Email tidak tersedia",initial=(n.trim()[0]||"U").toUpperCase();
+    ["welcomeName","miniName","accountName"].forEach(id=>$(id).textContent=id==="welcomeName"?n.split(" ")[0]:n);
+    ["miniEmail","accountEmail","fieldEmail"].forEach(id=>$(id).textContent=email);
+    ["ndAvatar","miniAvatar","accountAvatar"].forEach(id=>$(id).textContent=initial);
+    $("fieldName").value=n;$("fieldEmail").value=email;$("fieldGithub").value=u.login||"Tidak tersedia dari data autentikasi";
+    $("accountProvider").textContent=u.provider==="github"?"GitHub • Verified":"Verified account";
+    $("fieldPhone").value=localStorage.getItem("nd_phone")||"";$("fieldLocation").value=localStorage.getItem("nd_location")||"";$("fieldBio").value=localStorage.getItem("nd_bio")||"";
+    ["fieldPhone","fieldLocation","fieldBio"].forEach((id,i)=>$(id).addEventListener("change",e=>localStorage.setItem(["nd_phone","nd_location","nd_bio"][i],e.target.value)));
+    const view=location.hash.slice(1);if(names[view])show(view);
+  }catch(error){
+    if(error.retryable){showSessionRecovery(error.message||"Gangguan jaringan sementara.");return;}
+    localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+    alert("Sesi tidak valid atau telah berakhir. Silakan masuk kembali. "+error.message);location.replace("/");
+  }finally{bootRunning=false;}
+}
+boot();
 let securityCheckRunning=false;
 setInterval(async()=>{
   if(securityCheckRunning||document.visibilityState!=="visible")return;
