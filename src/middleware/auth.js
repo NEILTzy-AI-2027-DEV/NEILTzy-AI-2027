@@ -18,11 +18,11 @@ function authError(message, status, code) {
 
 export async function authenticateRequest(request, env) {
   if (!env.DB) return authError("Database belum tersedia.", 503);
-  const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) {
-    return authError("Token autentikasi diperlukan.", 401);
-  }
-  const token = authorization.slice(7).trim();
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const cookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("neiltzy_session="));
+  let token = "";
+  try { token = cookie ? decodeURIComponent(cookie.slice("neiltzy_session=".length)) : ""; } catch (_) {}
+  if (!token) return authError("Cookie sesi autentikasi diperlukan.", 401);
   if (!/^[a-f0-9]{64}$/i.test(token)) return authError("Token tidak valid.", 401);
 
   try {
