@@ -213,9 +213,7 @@ chatForm.addEventListener('submit', async (e) => {
   const pending = addMsg('ai', 'Sedang menyusun balasan...', `NEILTzy AI • ${providerSelect.value}`);
 
   try {
-    const authToken = localStorage.getItem('neiltzy_token') || localStorage.getItem('auth_token');
     const chatHeaders = { 'Content-Type': 'application/json' };
-    if (authToken) chatHeaders.Authorization = 'Bearer ' + authToken;
 
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -1203,9 +1201,7 @@ chatForm.addEventListener('submit', async (e) => {
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
   const githubError=oauthParams.get("github_error");
-  const githubToken=oauthParams.get("github_token");
   const googleError=oauthParams.get("google_error");
-  const googleToken=oauthParams.get("google_token");
   let githubSessionError=githubError||"";
   let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
@@ -1305,11 +1301,9 @@ chatForm.addEventListener('submit', async (e) => {
   let heartbeatPromise=null;
   async function heartbeatAppSession(){
     if(heartbeatPromise)return heartbeatPromise;
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return false;
     heartbeatPromise=(async()=>{
       try{
-        const result=await postAuth({action:"heartbeat",token});
+        const result=await postAuth({action:"heartbeat"});
         authState.lastSeenAt=result.lastSeenAt||new Date().toISOString();
         setAppSessionState("active");
         if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
@@ -1351,8 +1345,6 @@ chatForm.addEventListener('submit', async (e) => {
   }
   function startSessionHeartbeat(){
     if(heartbeatTimer)clearInterval(heartbeatTimer);
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return;
     heartbeatAppSession();
     heartbeatTimer=setInterval(()=>{
       if(document.visibilityState==="visible")heartbeatAppSession();
@@ -1375,14 +1367,8 @@ chatForm.addEventListener('submit', async (e) => {
       sessionRetryButton.disabled=true;
       sessionRetryButton.textContent="Menyinkronkan…";
       try{
-        const existingToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-        if(existingToken){
-          if(await heartbeatAppSession())return;
-          if(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")){
-            throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
-          }
-        }
-        throw new Error("Sesi aplikasi tidak tersedia. Silakan masuk kembali melalui halaman login.");
+        if(await heartbeatAppSession())return;
+        throw new Error("Sesi aplikasi belum dapat diverifikasi. Periksa koneksi lalu coba lagi.");
       }catch(error){
         setAppSessionState("pending",error.message||"Sesi aplikasi belum dapat disinkronkan.");
       }finally{
@@ -1503,8 +1489,8 @@ chatForm.addEventListener('submit', async (e) => {
   function finishLogin(data){
     // Never expose the application as authenticated until the Worker has
     // issued a token and the app session has been verified.
-    if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
-    localStorage.setItem("neiltzy_token",data.token);
+    if(!data||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
+    localStorage.removeItem("neiltzy_token");
     localStorage.removeItem("auth_token");
     authState.user={...data.user,role:data.role||data.user.role||"user"};
     window.__NEILTZY_USER__=authState.user;
@@ -1605,33 +1591,23 @@ chatForm.addEventListener('submit', async (e) => {
       console.warn("Authentication configuration unavailable:",error);
       authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
     }
-    const callbackToken=googleToken||githubToken;
-    if(callbackToken){
-      window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      try{
-        const data=await postAuth({action:"session",token:callbackToken});
-        finishLogin({...data,token:callbackToken});
-        return;
-      }catch(error){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
-        const message=error.message||"Verifikasi sesi penyedia identitas gagal.";
-        if(googleToken)googleSessionError=message; else githubSessionError=message;
-        if(providerStatus)providerStatus.textContent=(googleToken?"Login Google":"Login GitHub")+" belum selesai: "+message;
-      }
-    }
-    const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(existing){
-      try{
-        const data=await postAuth({action:"session",token:existing});
-        localStorage.setItem("neiltzy_token",existing);
-        localStorage.removeItem("auth_token");
-        finishLogin({...data,token:existing});
-        return;
-      }catch(_){
+    const legacyToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    try{
+      // One-time compatibility exchange for sessions issued before the HttpOnly
+      // cookie rollout. All subsequent requests use the server-managed cookie.
+      const data=await postAuth({action:"session",...(legacyToken?{token:legacyToken}:{})});
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      finishLogin(data);
+      return;
+    }catch(error){
+      if(legacyToken&&(error.status===401||error.status===403)){
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
       }
+      const message=error.message||"";
+      if(googleError)googleSessionError=message||googleError;
+      if(githubError)githubSessionError=message||githubError;
     }
     publishAuthState("guest",null,googleSessionError||githubSessionError||null);
     document.body.classList.add("auth-locked");
@@ -1673,10 +1649,7 @@ chatForm.addEventListener('submit', async (e) => {
     }
   }
   if(logoutButton)logoutButton.addEventListener("click",()=>{
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(token){
-      fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
-    }
+    fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{});
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
     authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
