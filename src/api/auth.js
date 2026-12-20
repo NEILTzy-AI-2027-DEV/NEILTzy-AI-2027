@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
+import { authenticateRequest } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -43,6 +44,11 @@ function sessionCookie(token) {
 }
 function clearSessionCookie() {
   return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+function requestWithSessionCookie(request, token) {
+  const headers = new Headers(request.headers);
+  headers.set("Cookie", `${SESSION_COOKIE}=${encodeURIComponent(token)}`);
+  return new Request(request, { headers });
 }
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
@@ -452,24 +458,22 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "admin_set_account_status") {
-      const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
+      const cookieToken = cookieValue(request, SESSION_COOKIE);
+      const legacyToken = !cookieToken ? String(body.token || "") : "";
+      const actorRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
+      const authentication = await authenticateRequest(actorRequest, env);
+      if (!authentication.authenticated) return authentication.response;
+      const actor = { id: authentication.userId, email: authentication.user.email };
       const targetEmail = normalizeEmail(body.email);
       const nextStatus = String(body.status || "");
       const reason = String(body.reason || "").trim().slice(0, 200);
-      if (!/^[a-f0-9]{64}$/i.test(token) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail) ||
+      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail) ||
           !["active", "suspended"].includes(nextStatus)) {
         return json({ success: false, error: "Permintaan pengelolaan akun tidak valid." }, 400);
       }
-      const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
-      const actor = await env.DB.prepare(`
-        SELECT u.id, u.email
-        FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = ? AND s.expires_at > ? AND u.account_status = 'active'
-        LIMIT 1
-      `).bind(tokenHash, now).first();
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      if (!actor || !developerEmails.includes(normalizeEmail(actor.email))) {
+      if (!developerEmails.includes(normalizeEmail(actor.email))) {
         return json({ success: false, error: "Akses developer diperlukan." }, 403);
       }
       const target = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(targetEmail).first();
@@ -488,31 +492,23 @@ export async function handleAuth(request, env) {
 
     if (action === "session" || action === "heartbeat") {
       const cookieToken = cookieValue(request, SESSION_COOKIE);
-      const token = cookieToken || String(body.token || "");
-      const legacyToken = !cookieToken && /^[a-f0-9]{64}$/i.test(token);
-      if (!/^[a-f0-9]{64}$/i.test(token)) return json({ success: false, error: "Sesi tidak valid." }, 401);
-      const tokenHash = await hashToken(token);
+      const legacyToken = !cookieToken ? String(body.token || "") : "";
+      const verificationRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
+      const authentication = await authenticateRequest(verificationRequest, env);
+      if (!authentication.authenticated) return authentication.response;
       const now = new Date().toISOString();
-      const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
-        FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
-      `).bind(tokenHash, now).first();
-      if (!user) return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
-      if (user.account_status !== "active") return blockedAccountResponse();
-      const sessionId = user.session_id;
-      const publicUser = { id: user.id, name: user.name, email: user.email };
+      const publicUser = authentication.user;
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
         VALUES (?, ?)
-      `).bind(sessionId, now).run();
+      `).bind(authentication.sessionId, now).run();
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
+      const isDeveloper = developerEmails.includes(normalizeEmail(publicUser.email));
       const response = json({
         success: true, status: "authenticated", online: true, lastSeenAt: now,
         user: publicUser, isDeveloper, role: isDeveloper ? "developer" : "user"
       });
-      if (legacyToken) response.headers.append("Set-Cookie", sessionCookie(token));
+      if (legacyToken) response.headers.append("Set-Cookie", sessionCookie(legacyToken));
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
