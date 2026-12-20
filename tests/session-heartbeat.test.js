@@ -16,14 +16,14 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        if (sql.includes("FROM sessions s JOIN users u")) {
+        if (/FROM sessions s\\s+JOIN users u/.test(sql)) {
           return {
             bind(hash) {
               return {
                 async first() {
                   assert.equal(hash, expectedHash);
                   return {
-                    id: "user-1",
+                    user_id: "user-1",
                     name: "Test User",
                     email: "test@example.com",
                     account_status: "active",
@@ -91,11 +91,11 @@ test("session heartbeat blocks a suspended account", async () => {
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        if (sql.includes("FROM sessions s JOIN users u")) {
+        if (/FROM sessions s\\s+JOIN users u/.test(sql)) {
           return { bind(hash) { return { async first() {
             assert.equal(hash, expectedHash);
             return {
-              id: "user-2", name: "Suspended User", email: "suspended@example.com",
+              user_id: "user-2", name: "Suspended User", email: "suspended@example.com",
               account_status: "suspended", session_id: "session-2"
             };
           } }; } };
