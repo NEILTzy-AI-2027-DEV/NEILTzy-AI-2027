@@ -1208,6 +1208,7 @@ chatForm.addEventListener('submit', async (e) => {
   const googleToken=oauthParams.get("google_token");
   const supabaseCode=new URLSearchParams(window.location.search).get("code");
   const supabaseAccessToken=oauthParams.get("access_token");
+  const SUPABASE_PENDING_KEY="nt_supabase_auth_pending";
   let githubSessionError=githubError||"";
   let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
@@ -1232,6 +1233,11 @@ chatForm.addEventListener('submit', async (e) => {
       if(googleButton.dataset.fallbackConfigured==="true"){
         try { await startSupabaseGoogleFallback(); }
         catch(error) {
+          if(googleButton.dataset.directConfigured==="true"){
+            if(providerStatus)providerStatus.textContent="Jalur Supabase tidak dapat dimulai. Mengalihkan ke Google OAuth alternatif…";
+            startDirectGoogleOAuth();
+            return;
+          }
           if(providerStatus)providerStatus.textContent="Jalur Google melalui Supabase gagal dimulai: "+error.message;
           if(label)label.textContent="Sign in with Google";
           googleButton.disabled=false;
@@ -1524,6 +1530,7 @@ chatForm.addEventListener('submit', async (e) => {
     // Never expose the application as authenticated until the Worker has
     // issued a token and the app session has been verified.
     if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
+    localStorage.removeItem(SUPABASE_PENDING_KEY);
     localStorage.setItem("neiltzy_token",data.token);
     localStorage.removeItem("auth_token");
     authState.user={...data.user,role:data.role||data.user.role||"user"};
@@ -1559,18 +1566,52 @@ chatForm.addEventListener('submit', async (e) => {
     })();
     return supabaseClientPromise;
   }
+  function setSupabasePending(stage){
+    try{localStorage.setItem(SUPABASE_PENDING_KEY,JSON.stringify({stage,createdAt:Date.now()}));}catch(_){}
+  }
+  function clearSupabasePending(){
+    try{localStorage.removeItem(SUPABASE_PENDING_KEY);}catch(_){}
+  }
+  function isRetryableAuthError(error){
+    return Boolean(error&&(error.retryable||!error.status||error.status===408||error.status===429||error.status>=500));
+  }
+  function startDirectGoogleOAuth(){
+    clearSupabasePending();
+    window.location.assign("/api/auth/google");
+  }
   async function startSupabaseGoogleFallback(){
     const client=await getSupabaseClient();
-    const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+window.location.pathname}});
-    if(error)throw error;
+    const callbackUrl=new URL("/",window.location.origin).toString();
+    setSupabasePending("redirecting");
+    const {error}=await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:callbackUrl}});
+    if(error){clearSupabasePending();throw error;}
   }
   async function completeSupabaseFallback(){
     const client=await getSupabaseClient();
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
-    if(!data?.session?.access_token)throw new Error("Sesi Google cadangan belum tersedia setelah callback.");
-    const session=await postAuth({action:"supabase_exchange",accessToken:data.session.access_token});
+    if(!data?.session?.access_token){
+      const missing=new Error("Sesi Google belum tersedia di penyimpanan autentikasi. Mulai ulang login Google.");
+      missing.code="SUPABASE_SESSION_MISSING";
+      throw missing;
+    }
+    setSupabasePending("exchanging");
+    let session=null;
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        session=await postAuth({action:"supabase_exchange",accessToken:data.session.access_token});
+        break;
+      }catch(error){
+        if(!isRetryableAuthError(error)||attempt===2){
+          if(isRetryableAuthError(error))error.retryable=true;
+          throw error;
+        }
+        await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+      }
+    }
+    if(!session)throw new Error("Session aplikasi belum berhasil dibuat oleh server.");
     await client.auth.signOut({scope:"local"}).catch(()=>{});
+    clearSupabasePending();
     window.history.replaceState(null,"",window.location.pathname);
     finishLogin(session);
   }
@@ -1654,12 +1695,20 @@ chatForm.addEventListener('submit', async (e) => {
       console.warn("Authentication configuration unavailable:",error);
       authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
     }
-    if(supabaseCode||supabaseAccessToken){
+    const pendingSupabase=(()=>{try{return localStorage.getItem(SUPABASE_PENDING_KEY);}catch(_){return null;}})();
+    if(supabaseCode||supabaseAccessToken||pendingSupabase){
+      if(supabaseCode||supabaseAccessToken)setSupabasePending("callback_received");
       try { await completeSupabaseFallback(); return; }
       catch(error) {
         console.warn("Supabase fallback callback failed:",error);
         googleSessionError="Jalur Google cadangan belum selesai: "+(error.message||"Verifikasi gagal.");
         window.history.replaceState(null,"",window.location.pathname);
+        // Keep the pending marker and Supabase SDK session for transient failures.
+        // For a definitive Supabase failure, use the configured direct OAuth route.
+        if(!isRetryableAuthError(error)&&authConfig.providers?.googleDirect&&!googleError){
+          startDirectGoogleOAuth();
+          return;
+        }
       }
     }
     const callbackToken=googleToken||githubToken;
@@ -1720,11 +1769,14 @@ chatForm.addEventListener('submit', async (e) => {
         fallbackButton.addEventListener("click",async()=>{
           fallbackButton.disabled=true;
           fallbackButton.textContent="Menghubungkan ke Google…";
-          try { await startSupabaseGoogleFallback(); }
-          catch(error) {
+          try {
+            if(localStorage.getItem(SUPABASE_PENDING_KEY))await completeSupabaseFallback();
+            else await startSupabaseGoogleFallback();
+          }catch(error) {
+            if(!isRetryableAuthError(error)&&authConfig.providers?.googleDirect){startDirectGoogleOAuth();return;}
             fallbackButton.disabled=false;
-            fallbackButton.textContent="Coba jalur Google cadangan";
-            if(providerStatus)providerStatus.textContent="Jalur cadangan tidak tersedia: "+error.message;
+            fallbackButton.textContent="Pulihkan sesi Google";
+            if(providerStatus)providerStatus.textContent="Pemulihan sesi tertunda: "+error.message;
           }
         });
       }
