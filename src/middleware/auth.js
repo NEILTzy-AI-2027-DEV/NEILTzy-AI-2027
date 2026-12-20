@@ -1,9 +1,17 @@
+export const SESSION_COOKIE_NAME = "neiltzy_session";
+
 export async function hashSessionToken(token) {
   const encoded = new TextEncoder().encode(token);
   const hash = await crypto.subtle.digest("SHA-256", encoded);
   return Array.from(new Uint8Array(hash))
     .map(byte => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+export function readSessionCookie(request) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const cookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith(SESSION_COOKIE_NAME + "="));
+  try { return cookie ? decodeURIComponent(cookie.slice(SESSION_COOKIE_NAME.length + 1)) : ""; } catch (_) { return ""; }
 }
 
 function authError(message, status, code) {
@@ -18,10 +26,7 @@ function authError(message, status, code) {
 
 export async function authenticateRequest(request, env) {
   if (!env.DB) return authError("Database belum tersedia.", 503);
-  const cookieHeader = request.headers.get("Cookie") || "";
-  const cookie = cookieHeader.split(";").map(part => part.trim()).find(part => part.startsWith("neiltzy_session="));
-  let token = "";
-  try { token = cookie ? decodeURIComponent(cookie.slice("neiltzy_session=".length)) : ""; } catch (_) {}
+  const token = readSessionCookie(request);
   if (!token) return authError("Cookie sesi autentikasi diperlukan.", 401);
   if (!/^[a-f0-9]{64}$/i.test(token)) return authError("Token tidak valid.", 401);
 
