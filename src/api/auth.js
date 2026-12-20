@@ -36,9 +36,16 @@ function cookieValue(request, name) {
   const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
   return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
 }
+const SESSION_COOKIE = "neiltzy_session";
+function sessionCookie(token) {
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
+}
+function clearSessionCookie() {
+  return `${SESSION_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
-  url.hash = new URLSearchParams({ [key]: value }).toString();
+  if (key && value) url.hash = new URLSearchParams({ [key]: value }).toString();
 
   // Response.redirect() menghasilkan headers yang immutable di Workers.
   // Gunakan Response biasa agar callback dapat menambahkan Set-Cookie
@@ -205,7 +212,8 @@ async function handleGoogleOAuth(request, env) {
         if (!confirmed || confirmed.user_id !== user.id) return finishError("Identitas Google sudah tertaut ke akun NEILTzy lain. Hubungi dukungan.");
       }
       const session = await createSession(env, user);
-      const response = oauthRedirect(url.origin, "google_token", session.token);
+      const response = oauthRedirect(url.origin);
+      response.headers.append("Set-Cookie", sessionCookie(session.token));
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -295,7 +303,8 @@ async function handleGithubOAuth(request, env) {
         user = { id, name, email };
       }
       const session = await createSession(env, user);
-      const response = oauthRedirect(url.origin, "github_token", session.token);
+      const response = oauthRedirect(url.origin);
+      response.headers.append("Set-Cookie", sessionCookie(session.token));
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -423,21 +432,27 @@ export async function handleAuth(request, env) {
       const session = await createSession(env, user);
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      return json({ success: true, ...session, isDeveloper, role: isDeveloper ? "developer" : "user" });
+      const response = json({ success: true, user: session.user, isDeveloper, role: isDeveloper ? "developer" : "user" });
+      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "logout") {
-      const token = String(body.token || "");
+      const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
       if (!/^[a-f0-9]{64}$/i.test(token)) {
-        return json({ success: false, error: "Token sesi tidak valid." }, 401);
+        return json({ success: false, error: "Sesi tidak valid." }, 401);
       }
       const tokenHash = await hashToken(token);
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
-      return json({ success: true, message: "Sesi berhasil diakhiri." });
+      const response = json({ success: true, message: "Sesi berhasil diakhiri." });
+      response.headers.append("Set-Cookie", clearSessionCookie());
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "admin_set_account_status") {
-      const token = String(body.token || "");
+      const token = cookieValue(request, SESSION_COOKIE) || String(body.token || "");
       const targetEmail = normalizeEmail(body.email);
       const nextStatus = String(body.status || "");
       const reason = String(body.reason || "").trim().slice(0, 200);
@@ -472,7 +487,9 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "session" || action === "heartbeat") {
-      const token = String(body.token || "");
+      const cookieToken = cookieValue(request, SESSION_COOKIE);
+      const token = cookieToken || String(body.token || "");
+      const legacyToken = !cookieToken && /^[a-f0-9]{64}$/i.test(token);
       if (!/^[a-f0-9]{64}$/i.test(token)) return json({ success: false, error: "Sesi tidak valid." }, 401);
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
@@ -491,10 +508,13 @@ export async function handleAuth(request, env) {
       `).bind(sessionId, now).run();
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      return json({
+      const response = json({
         success: true, status: "authenticated", online: true, lastSeenAt: now,
         user: publicUser, isDeveloper, role: isDeveloper ? "developer" : "user"
       });
+      if (legacyToken) response.headers.append("Set-Cookie", sessionCookie(token));
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "register") {
@@ -527,7 +547,10 @@ export async function handleAuth(request, env) {
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
       const session = await createSession(env, { id, name, email });
-      return json({ success: true, message: "Registrasi berhasil.", ...session }, 201);
+      const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
+      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "login") {
@@ -545,7 +568,10 @@ export async function handleAuth(request, env) {
       if (!safeEqual(calculated, user.password_hash)) return json({ success: false, error: "Email atau kata sandi salah." }, 401);
       if (user.account_status !== "active") return blockedAccountResponse();
       const session = await createSession(env, user);
-      return json({ success: true, ...session });
+      const response = json({ success: true, user: session.user });
+      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     return json({ success: false, error: "Aksi autentikasi tidak dikenal." }, 400);
