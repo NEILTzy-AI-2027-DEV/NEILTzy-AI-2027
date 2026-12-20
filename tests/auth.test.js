@@ -17,6 +17,11 @@ test("auth rejects missing and malformed session cookies", async () => {
   }), env);
   assert.equal(malformed.authenticated, false);
   assert.equal(malformed.response.status, 401);
+  const bearerOnly = await authenticateRequest(new Request("https://unit.test/api/chat", {
+    headers: { Authorization: "Bearer " + "a".repeat(64) }
+  }), env);
+  assert.equal(bearerOnly.authenticated, false);
+  assert.equal(bearerOnly.response.status, 401);
 });
 
 function sessionEnv(expectedHash, accountStatus) {
