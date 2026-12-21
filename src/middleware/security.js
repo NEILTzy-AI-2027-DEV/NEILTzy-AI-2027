@@ -26,41 +26,57 @@ export function securityHeaders(response, request) {
   });
 }
 
-// Enforce a byte limit even when Content-Length is absent or untrusted.
-// Inspect a clone so the route handler can still read the original body.
-export async function validateRequestSize(request, maxBytes = 1024 * 1024) {
+// Read at most maxBytes from the incoming stream, then rebuild the Request
+// with the bounded bytes. This avoids trusting Content-Length or tee-buffering
+// an unconsumed clone while preserving the original headers and route metadata.
+export async function limitRequestBody(request, maxBytes = 1024 * 1024) {
   const contentLength = request.headers.get("Content-Length");
-
   if (contentLength !== null) {
-    if (!/^\d+$/.test(contentLength.trim())) return false;
-    const size = Number(contentLength);
-    if (!Number.isSafeInteger(size) || size < 0 || size > maxBytes) return false;
+    if (!/^\d+$/.test(contentLength.trim())) return null;
+    const declaredSize = Number(contentLength);
+    if (!Number.isSafeInteger(declaredSize) || declaredSize < 0 || declaredSize > maxBytes) {
+      return null;
+    }
   }
 
-  if (!request.body) return true;
+  if (!request.body) return request;
 
-  let reader;
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+
   try {
-    const clone = request.clone();
-    if (!clone.body) return true;
-    reader = clone.body.getReader();
-    let total = 0;
-
     while (true) {
       const { done, value } = await reader.read();
-      if (done) return true;
+      if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
         await reader.cancel("Request body exceeds configured limit");
-        return false;
+        return null;
       }
+      chunks.push(value);
     }
   } catch (error) {
-    console.error("Request size validation failed:", error);
-    return false;
+    console.error("Request body stream could not be validated:", error);
+    return null;
   } finally {
-    if (reader) {
-      try { reader.releaseLock(); } catch (_) {}
-    }
+    try { reader.releaseLock(); } catch (_) {}
+  }
+
+  const boundedBody = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    boundedBody.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const headers = new Headers(request.headers);
+  headers.delete("Content-Length");
+
+  try {
+    return new Request(request, { headers, body: boundedBody });
+  } catch (error) {
+    console.error("Bounded request reconstruction failed:", error);
+    return null;
   }
 }
