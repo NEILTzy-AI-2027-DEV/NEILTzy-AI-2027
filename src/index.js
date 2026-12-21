@@ -55,7 +55,7 @@ async function checkRequestCommunityGuard(request) {
 
 import { handleCors, addCorsHeaders } from "./middleware/cors.js";
 import { requireUser } from "./middleware/auth-guard.js";
-import { securityHeaders } from "./middleware/security.js";
+import { securityHeaders, validateRequestSize } from "./middleware/security.js";
 import { enforceRateLimit } from "./middleware/rate-limit.js";
 
 import { handleAuth } from "./api/auth.js";
@@ -81,6 +81,21 @@ const app = {
       const url = new URL(request.url);
       const path = url.pathname;
       let response;
+
+      if (path === "/api" || path.startsWith("/api/")) {
+        const maxBodyBytes = path === "/api/chat" || path.startsWith("/api/chat/")
+          ? 256 * 1024
+          : 64 * 1024;
+        if (!(await validateRequestSize(request, maxBodyBytes))) {
+          return secure(
+            Response.json(
+              { success: false, error: "Ukuran permintaan melebihi batas yang diizinkan." },
+              { status: 413 }
+            ),
+            request
+          );
+        }
+      }
 
       if (path === "/api/health" && request.method === "GET") {
         response = Response.json({
