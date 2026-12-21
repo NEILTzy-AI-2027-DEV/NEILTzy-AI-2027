@@ -17,6 +17,9 @@ export async function verifySessionToken(env, rawToken) {
   if (!rawToken || typeof rawToken !== "string") {
     return { valid: false, error: "MISSING_TOKEN" };
   }
+  if (!/^[a-f0-9]{64}$/i.test(rawToken.trim())) {
+    return { valid: false, error: "INVALID_TOKEN" };
+  }
   if (!env?.DB) {
     return { valid: false, error: "DB_NOT_BOUND" };
   }
