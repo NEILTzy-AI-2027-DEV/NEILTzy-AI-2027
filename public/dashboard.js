@@ -60,7 +60,7 @@ async function boot(){
     $("accountProvider").textContent=u.provider==="github"?"GitHub • Verified":"Verified account";
     $("fieldPhone").value=localStorage.getItem(userStoragePrefix+"phone")||"";$("fieldLocation").value=localStorage.getItem(userStoragePrefix+"location")||"";$("fieldBio").value=localStorage.getItem(userStoragePrefix+"bio")||"";
     ["fieldPhone","fieldLocation","fieldBio"].forEach((id,i)=>$(id).addEventListener("change",e=>localStorage.setItem([userStoragePrefix+"phone",userStoragePrefix+"location",userStoragePrefix+"bio"][i],e.target.value)));
-    const view=location.hash.slice(1);if(names[view])show(view);
+    const view=location.hash.slice(1);if(names[view])show(view);document.body.classList.remove("nd-session-pending");
   }catch(error){
     if(error.retryable){showSessionRecovery(error.message||"Gangguan jaringan sementara.");return;}
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
