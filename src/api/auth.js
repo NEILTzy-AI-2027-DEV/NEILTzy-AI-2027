@@ -167,6 +167,7 @@ async function handleGoogleOAuth(request, env) {
     if (url.searchParams.get("error")) return finishError("Google membatalkan proses masuk. Silakan coba lagi.");
     const code = url.searchParams.get("code");
     if (!code || code.length > 2048) return finishError("Kode otorisasi Google tidak tersedia.");
+    let failureStage = "authorization-code-exchange";
     try {
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -175,12 +176,15 @@ async function handleGoogleOAuth(request, env) {
       });
       const tokenData = await tokenResponse.json().catch(() => null);
       if (!tokenResponse.ok || !tokenData || !tokenData.id_token) return finishError("Google tidak memberikan token identitas yang valid.");
+      failureStage = "identity-verification";
       const identity = await verifyGoogleIdToken(env, tokenData.id_token, saved.nonce);
       if (!identity) return finishError("Identitas Google tidak lolos pemeriksaan keamanan.");
       if (!env.DB) return finishError("Database akun NEILTzy AI belum tersedia.");
+      failureStage = "database-user-lookup";
       let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(identity.email).first();
       if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
+        failureStage = "database-user-creation";
         const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
         const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
         const passwordHash = await hashPassword(randomPassword, salt);
@@ -188,13 +192,19 @@ async function handleGoogleOAuth(request, env) {
           .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
         user = { id, name: identity.name, email: identity.email, account_status: "active" };
       }
+      failureStage = "session-creation";
       const session = await createSession(env, user);
+      failureStage = "success-redirect";
       const response = oauthRedirect(url.origin, "google_token", session.token);
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
     } catch (error) {
-      console.error("Google OAuth callback failed:", error);
+      console.error("Google OAuth callback failed:", {
+        stage: failureStage,
+        errorName: error && error.name ? String(error.name).slice(0, 80) : "UnknownError",
+        errorMessage: error && error.message ? String(error.message).slice(0, 240) : "No error message"
+      });
       return finishError("Login Google gagal diproses. Silakan coba lagi.");
     }
   }
