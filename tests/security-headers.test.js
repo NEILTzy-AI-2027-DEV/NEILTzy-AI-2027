@@ -21,18 +21,18 @@ test("security headers do not force no-store on public static resources", async 
   assert.equal(response.headers.get("Cache-Control"), null);
 });
 
-import { validateRequestSize } from "../src/middleware/security.js";
+import { limitRequestBody } from "../src/middleware/security.js";
 
-test("request size validation rejects oversized declared bodies", async () => {
+test("request body limiter rejects oversized declared bodies", async () => {
   const request = new Request("https://example.test/api/chat", {
     method: "POST",
     headers: { "Content-Length": "2048" },
     body: "x"
   });
-  assert.equal(await validateRequestSize(request, 1024), false);
+  assert.equal(await limitRequestBody(request, 1024), null);
 });
 
-test("request size validation counts streamed bodies without consuming the original", async () => {
+test("request body limiter rejects oversized streamed bodies", async () => {
   const payload = "abcdefghijklmnop";
   const stream = new ReadableStream({
     start(controller) {
@@ -47,14 +47,16 @@ test("request size validation counts streamed bodies without consuming the origi
     duplex: "half"
   });
 
-  assert.equal(await validateRequestSize(request, 10), false);
-  assert.equal(await request.text(), payload);
+  assert.equal(await limitRequestBody(request, 10), null);
 });
 
-test("request size validation accepts a streamed body within the limit", async () => {
+test("request body limiter preserves an in-limit body for the route handler", async () => {
   const request = new Request("https://example.test/api/chat", {
     method: "POST",
     body: "small payload"
   });
-  assert.equal(await validateRequestSize(request, 100), true);
+  const bounded = await limitRequestBody(request, 100);
+
+  assert.ok(bounded instanceof Request);
+  assert.equal(await bounded.text(), "small payload");
 });
