@@ -27,7 +27,7 @@ export async function verifySessionToken(env, rawToken) {
   const nowMs = Date.now();
 
   const session = await env.DB.prepare(
-    `SELECT s.id, s.user_id, s.expires_at, u.email, u.name, u.role
+    `SELECT s.id, s.user_id, s.expires_at, u.email, u.name, u.account_status
      FROM sessions s
      LEFT JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?1
@@ -38,6 +38,10 @@ export async function verifySessionToken(env, rawToken) {
 
   if (!session) {
     return { valid: false, error: "SESSION_NOT_FOUND" };
+  }
+
+  if (session.account_status && session.account_status !== "active") {
+    return { valid: false, error: "ACCOUNT_SUSPENDED" };
   }
 
   if (session.expires_at !== null && session.expires_at !== undefined) {
@@ -61,29 +65,56 @@ export async function verifySessionToken(env, rawToken) {
   return {
     valid: true,
     tokenHash,
+    userId: session.user_id,
     user: {
       id: session.user_id,
       email: session.email || null,
       name: session.name || null,
-      role: session.role || "user",
+      account_status: session.account_status || "active",
     },
   };
 }
 
-export async function requireAuth(request, env) {
+export async function authenticateRequest(request, env) {
   const token = extractBearerToken(request);
   const result = await verifySessionToken(env, token);
   if (!result.valid) {
+    const status = result.error === "ACCOUNT_SUSPENDED" ? 403 : 401;
     return {
-      ok: false,
+      authenticated: false,
       response: new Response(
-        JSON.stringify({ ok: false, error: result.error || "UNAUTHORIZED" }),
+        JSON.stringify({
+          success: false,
+          error: result.error || "UNAUTHORIZED",
+        }),
         {
-          status: 401,
+          status,
           headers: { "Content-Type": "application/json; charset=utf-8" },
         }
       ),
     };
   }
-  return { ok: true, user: result.user, tokenHash: result.tokenHash };
+
+  return {
+    authenticated: true,
+    userId: result.userId,
+    user: result.user,
+    tokenHash: result.tokenHash,
+  };
+}
+
+export async function requireAuth(request, env) {
+  const auth = await authenticateRequest(request, env);
+  if (!auth.authenticated) {
+    return {
+      ok: false,
+      response: auth.response,
+    };
+  }
+  return {
+    ok: true,
+    userId: auth.userId,
+    user: auth.user,
+    tokenHash: auth.tokenHash,
+  };
 }
