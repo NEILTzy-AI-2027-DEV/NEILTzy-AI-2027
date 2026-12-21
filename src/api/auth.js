@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
+import { inspectEmailDomain } from "./email-domain.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 
 const SESSION_DAYS = 7;
@@ -894,6 +895,17 @@ export async function handleAuth(request, env) {
           error: "Password belum memenuhi seluruh persyaratan keamanan."
         }, 400);
       }
+      // Verify that the domain exists and has a plausible mail route. DNS failures
+      // are treated as unknown (fail-open); mailbox ownership is not inferred here.
+      const emailDomainCheck = await inspectEmailDomain(email);
+      if (emailDomainCheck.status === "not_found") {
+        return json({
+          success: false,
+          code: "EMAIL_DOMAIN_NOT_FOUND",
+          error: "Domain email tidak ditemukan. Periksa kembali penulisan alamat email."
+        }, 400);
+      }
+
       if (isDisposableEmail(email, env)) {
         return json({
           success: false,
