@@ -6,6 +6,15 @@ function makeEnv() {
   return {
     CHAT_RATE_LIMITER: {
       async limit() { return { success: true }; }
+    },
+    // Exercise the real NEILTzy Core -> orchestrator -> Cloudflare adapter
+    // path without calling an external provider or requiring production secrets.
+    AI: {
+      async run(model, input) {
+        assert.equal(model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+        assert.ok(Array.isArray(input.messages));
+        return { response: "Analisis kode selesai melalui provider simulasi." };
+      }
     }
   };
 }
