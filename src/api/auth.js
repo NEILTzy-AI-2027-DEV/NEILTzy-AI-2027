@@ -181,6 +181,7 @@ async function handleGoogleOAuth(request, env) {
     if (url.searchParams.get("error")) return finishError("Google membatalkan proses masuk. Silakan coba lagi.");
     const code = url.searchParams.get("code");
     if (!code || code.length > 2048) return finishError("Kode otorisasi Google tidak tersedia.");
+    let failureStage = "token-exchange";
     try {
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -189,11 +190,13 @@ async function handleGoogleOAuth(request, env) {
       });
       const tokenData = await tokenResponse.json().catch(() => null);
       if (!tokenResponse.ok || !tokenData || !tokenData.id_token) return finishError("Google tidak memberikan token identitas yang valid.");
+      failureStage = "identity-verification";
       const identity = await verifyGoogleIdToken(env, tokenData.id_token, saved.nonce);
       if (!identity) return finishError("Identitas Google tidak lolos pemeriksaan keamanan.");
       if (!env.DB) return finishError("Database akun NEILTzy AI belum tersedia.");
       // Resolve the stable Google subject first, then safely reuse an existing
       // NEILTzy account with the same Google-verified email.
+      failureStage = "database-identity-lookup";
       let linked = await env.DB.prepare(
         "SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = 'google' AND i.provider_subject = ? LIMIT 1"
       ).bind(identity.id).first();
@@ -202,6 +205,7 @@ async function handleGoogleOAuth(request, env) {
       ).bind(identity.email).first();
       if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
       if (!user) {
+        failureStage = "database-user-creation";
         const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
         const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
         const passwordHash = await hashPassword(randomPassword, salt);
@@ -210,6 +214,7 @@ async function handleGoogleOAuth(request, env) {
         user = { id, name: identity.name, email: identity.email, account_status: "active" };
       }
       if (!linked) {
+        failureStage = "database-identity-link";
         await env.DB.prepare(
           "INSERT INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES ('google', ?, ?, ?, ?) ON CONFLICT(provider, provider_subject) DO NOTHING"
         ).bind(identity.id, user.id, identity.email, new Date().toISOString()).run();
@@ -218,6 +223,7 @@ async function handleGoogleOAuth(request, env) {
         ).bind(identity.id).first();
         if (!confirmed || confirmed.user_id !== user.id) return finishError("Identitas Google sudah tertaut ke akun NEILTzy lain. Hubungi dukungan.");
       }
+      failureStage = "session-creation";
       const session = await createSession(env, user);
       const response = oauthRedirect(url.origin);
       response.headers.append("Set-Cookie", sessionCookie(session.token));
@@ -225,8 +231,8 @@ async function handleGoogleOAuth(request, env) {
       response.headers.set("Cache-Control", "no-store");
       return response;
     } catch (error) {
-      console.error("Google OAuth callback failed:", error);
-      return finishError("Login Google gagal diproses. Silakan coba lagi.");
+      console.error("Google OAuth callback failed at " + failureStage + ":", error);
+      return finishError("Login Google gagal pada tahap " + failureStage + ". Silakan coba lagi.");
     }
   }
   return json({ success: false, error: "Endpoint Google OAuth tidak ditemukan." }, 404);
