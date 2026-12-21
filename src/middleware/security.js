@@ -26,18 +26,41 @@ export function securityHeaders(response, request) {
   });
 }
 
-export function validateRequestSize(request, maxBytes = 1024 * 1024) {
+// Enforce a byte limit even when Content-Length is absent or untrusted.
+// Inspect a clone so the route handler can still read the original body.
+export async function validateRequestSize(request, maxBytes = 1024 * 1024) {
   const contentLength = request.headers.get("Content-Length");
 
-  if (contentLength === null) {
-    return true;
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength.trim())) return false;
+    const size = Number(contentLength);
+    if (!Number.isSafeInteger(size) || size < 0 || size > maxBytes) return false;
   }
 
-  const size = Number(contentLength);
+  if (!request.body) return true;
 
-  if (!Number.isSafeInteger(size) || size < 0) {
+  let reader;
+  try {
+    const clone = request.clone();
+    if (!clone.body) return true;
+    reader = clone.body.getReader();
+    let total = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return true;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("Request body exceeds configured limit");
+        return false;
+      }
+    }
+  } catch (error) {
+    console.error("Request size validation failed:", error);
     return false;
+  } finally {
+    if (reader) {
+      try { reader.releaseLock(); } catch (_) {}
+    }
   }
-
-  return size <= maxBytes;
 }
