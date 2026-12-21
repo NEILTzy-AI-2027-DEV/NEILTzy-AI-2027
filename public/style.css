@@ -1653,3 +1653,113 @@ body::before {
   margin-top: 0 !important;
   margin-bottom: 18px;
 }
+
+
+/* === NEILTzy MONOCHROME SIGNATURE FOOTER === */
+.nt-signature-footer{
+  margin-top:48px;
+  padding:clamp(42px,6vw,76px) 0 20px;
+  color:#f7f7f7;
+  background:#050505;
+  border-top:1px solid #292929;
+}
+.nt-signature-inner{
+  display:grid;
+  grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  gap:clamp(28px,5vw,72px);
+  align-items:center;
+}
+.nt-signature-brand{max-width:440px}
+.nt-signature-kicker{
+  display:block;
+  color:#929292;
+  font-size:.68rem;
+  font-weight:750;
+  letter-spacing:.2em;
+}
+.nt-signature-brand h2{
+  margin:18px 0 14px;
+  color:#fff;
+  font-size:clamp(3rem,7vw,6.4rem);
+  font-weight:850;
+  line-height:.88;
+  letter-spacing:-.075em;
+}
+.nt-signature-brand h2 span{color:#777}
+.nt-signature-brand p{
+  max-width:360px;
+  margin:0;
+  color:#bdbdbd;
+  font-size:1rem;
+  line-height:1.7;
+}
+.nt-signature-link{
+  display:inline-flex;
+  align-items:center;
+  gap:18px;
+  margin-top:28px;
+  padding:11px 0;
+  color:#fff;
+  border-bottom:1px solid #777;
+  text-decoration:none;
+  font-size:.72rem;
+  font-weight:800;
+  letter-spacing:.12em;
+}
+.nt-signature-link:hover{border-color:#fff;color:#d8d8d8}
+.nt-signature-columns{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.nt-signature-card{
+  min-height:205px;
+  padding:clamp(18px,2.2vw,26px);
+  border:1px solid #383838;
+  border-radius:4px;
+  background:linear-gradient(145deg,#171717,#0c0c0c);
+}
+.nt-signature-card .info-eyebrow{
+  color:#aaa;
+  font-size:.68rem;
+  letter-spacing:.1em;
+}
+.nt-signature-card h3{
+  margin:22px 0 12px;
+  color:#fff;
+  font-size:clamp(1.05rem,1.6vw,1.35rem);
+  line-height:1.2;
+  letter-spacing:-.035em;
+}
+.nt-signature-card p{
+  margin:0;
+  color:#aaa;
+  font-size:.84rem;
+  line-height:1.7;
+}
+.nt-signature-bottom{
+  display:flex;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-top:52px;
+  padding-top:17px;
+  border-top:1px solid #292929;
+  color:#858585;
+  font-size:.62rem;
+  font-weight:700;
+  letter-spacing:.1em;
+}
+@media(max-width:760px){
+  .nt-signature-footer{margin-top:34px;padding-top:42px}
+  .nt-signature-inner{grid-template-columns:1fr;gap:32px}
+  .nt-signature-brand h2{font-size:clamp(3.2rem,15vw,5rem)}
+  .nt-signature-columns{grid-template-columns:1fr 1fr}
+  .nt-signature-card{min-height:190px;padding:17px}
+  .nt-signature-bottom{margin-top:34px;flex-direction:column;gap:9px}
+}
+@media(max-width:460px){
+  .nt-signature-columns{grid-template-columns:1fr}
+  .nt-signature-card{min-height:0}
+}
+/* === END NEILTzy MONOCHROME SIGNATURE FOOTER === */
