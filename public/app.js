@@ -1,25 +1,50 @@
-const chatForm = document.getElementById('chatForm');
-const promptInput = document.getElementById('promptInput');
-const sendBtn = document.getElementById('sendBtn');
-const messagesEl = document.getElementById('messages');
-const providerSelect = document.getElementById('providerSelect');
-const statusBadge = document.getElementById('statusBadge');
-const activeModeLabel = document.getElementById('activeModeLabel');
-const clearThreadBtn = document.getElementById('clearThreadBtn');
-const resetTopBtn = document.getElementById('resetTopBtn');
-const modeTabs = document.querySelectorAll('.mode-tab');
+const chatForm = document.getElementById("chatForm");
+const promptInput = document.getElementById("promptInput");
+const sendBtn = document.getElementById("sendBtn");
+const messagesEl = document.getElementById("messages");
+const providerSelect = document.getElementById("providerSelect");
+const statusBadge = document.getElementById("statusBadge");
+const activeModeLabel = document.getElementById("activeModeLabel");
+const clearThreadBtn = document.getElementById("clearThreadBtn");
+const resetTopBtn = document.getElementById("resetTopBtn");
+const modeTabs = document.querySelectorAll(".mode-tab");
 
-let mode = 'chat';
+let mode = "chat";
 let sending = false;
 let conversationId = null;
 
 const modeLabels = {
-  chat: 'Percakapan Aktif • Chat Utama',
-  prompt: 'Percakapan Aktif • Prompt Generator',
-  debug: 'Percakapan Aktif • Uji & Debug'
+  chat: "Percakapan Aktif • Chat Utama",
+  prompt: "Percakapan Aktif • Prompt Generator",
+  debug: "Percakapan Aktif • Uji & Debug"
 };
 
-function setStatus(text, state = '') {
+function readStoredAuthToken() {
+  try {
+    return (
+      localStorage.getItem("neiltzy_token") ||
+      localStorage.getItem("auth_token") ||
+      ""
+    ).trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function writeStoredAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem("neiltzy_token", token);
+      localStorage.setItem("auth_token", token);
+    } else {
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+    }
+  } catch (_) {}
+}
+
+function setStatus(text, state = "") {
+  if (!statusBadge) return;
   statusBadge.textContent = text;
   statusBadge.className = `status-pill ${state}`.trim();
 }
@@ -27,12 +52,12 @@ function setStatus(text, state = '') {
 function appendInlineFormatted(parent, text) {
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
   for (const part of tokens) {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      const strong = document.createElement('strong');
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      const strong = document.createElement("strong");
       strong.textContent = part.slice(2, -2);
       parent.appendChild(strong);
-    } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      const code = document.createElement('code');
+    } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      const code = document.createElement("code");
       code.textContent = part.slice(1, -1);
       parent.appendChild(code);
     } else {
@@ -148,6 +173,7 @@ function renderFormattedBody(container, rawText) {
 }
 
 function addMsg(role, text, metaText, isErr = false) {
+  if (!messagesEl) return null;
   const box = document.createElement("div");
   box.className = `msg ${role}${isErr ? " error" : ""}`;
 
@@ -167,151 +193,174 @@ function addMsg(role, text, metaText, isErr = false) {
 
 function resetSession() {
   conversationId = null;
-  messagesEl.textContent = '';
-  addMsg('ai', 'Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.', 'NEILTzy AI 2027 • Sesi Baru');
-  setStatus('Siap');
+  if (messagesEl) messagesEl.textContent = "";
+  addMsg(
+    "ai",
+    "Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.",
+    "NEILTzy AI 2027 • Sesi Baru"
+  );
+  setStatus("Siap");
 }
 
-window.addEventListener('neiltzy:loggedout', () => {
+window.addEventListener("neiltzy:loggedout", () => {
   conversationId = null;
-  messagesEl.textContent = '';
+  if (messagesEl) messagesEl.textContent = "";
 });
 
 modeTabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
-    modeTabs.forEach((t) => t.classList.remove('active'));
-    tab.classList.add('active');
-    mode = tab.dataset.mode || 'chat';
-    activeModeLabel.textContent = modeLabels[mode] || modeLabels.chat;
-    promptInput.focus();
+  tab.addEventListener("click", () => {
+    modeTabs.forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    mode = tab.dataset.mode || "chat";
+    if (activeModeLabel) {
+      activeModeLabel.textContent = modeLabels[mode] || modeLabels.chat;
+    }
+    if (promptInput) promptInput.focus();
   });
 });
 
-clearThreadBtn.addEventListener('click', resetSession);
-resetTopBtn.addEventListener('click', resetSession);
+if (clearThreadBtn) clearThreadBtn.addEventListener("click", resetSession);
+if (resetTopBtn) resetTopBtn.addEventListener("click", resetSession);
 
-promptInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+if (promptInput && chatForm) {
+  promptInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (!sending) chatForm.requestSubmit();
+    }
+  });
+
+  chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!sending) chatForm.requestSubmit();
-  }
-});
+    if (sending) return;
+    const text = promptInput.value.trim();
+    if (!text) return;
 
-chatForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (sending) return;
-  const text = promptInput.value.trim();
-  if (!text) return;
+    const providerName = providerSelect ? providerSelect.value : "auto";
+    sending = true;
+    if (sendBtn) sendBtn.disabled = true;
+    setStatus("Memproses...", "busy");
 
-  sending = true;
-  sendBtn.disabled = true;
-  setStatus('Memproses...', 'busy');
+    addMsg("user", text, `Kamu • ${mode.toUpperCase()}`);
+    promptInput.value = "";
 
-  addMsg('user', text, `Kamu • ${mode.toUpperCase()}`);
-  promptInput.value = '';
+    const pending = addMsg("ai", "Sedang menyusun balasan...", `NEILTzy AI • ${providerName}`);
 
-  const pending = addMsg('ai', 'Sedang menyusun balasan...', `NEILTzy AI • ${providerSelect.value}`);
-
-  try {
-    const authToken = localStorage.getItem('neiltzy_token') || localStorage.getItem('auth_token');
-    const chatHeaders = { 'Content-Type': 'application/json' };
-    if (authToken) chatHeaders.Authorization = 'Bearer ' + authToken;
-
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: chatHeaders,
-      body: JSON.stringify({
-        message: text,
-        mode,
-        provider: providerSelect.value,
-        conversationId
-      })
-    });
-
-    const raw = await res.text();
-    let data = {};
     try {
-      data = JSON.parse(raw);
+      const authToken = readStoredAuthToken();
+      const chatHeaders = { "Content-Type": "application/json" };
+      if (authToken) chatHeaders.Authorization = "Bearer " + authToken;
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: chatHeaders,
+        body: JSON.stringify({
+          message: text,
+          mode,
+          provider: providerName,
+          conversationId
+        })
+      });
+
+      const raw = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = { reply: raw };
+      }
+      if (pending) pending.remove();
+
+      if (!res.ok) {
+        addMsg(
+          "ai",
+          data.error || data.message || `Error HTTP ${res.status}`,
+          "Sistem • Peringatan",
+          true
+        );
+        setStatus("Error", "error");
+      } else {
+        const reply =
+          data.reply || data.response || data.message || data.text || "Tidak ada balasan.";
+        if (data.conversationId) conversationId = data.conversationId;
+        addMsg("ai", reply, `NEILTzy AI • ${data.provider || providerName}`);
+        setStatus(
+          data.historySaved === false ? "Balasan siap • riwayat belum tersimpan" : "Siap",
+          data.historySaved === false ? "error" : ""
+        );
+      }
     } catch {
-      data = { reply: raw };
+      if (pending) pending.remove();
+      addMsg(
+        "ai",
+        "Gagal menghubungi /api/chat. Periksa status deployment Worker.",
+        "Jaringan • Error",
+        true
+      );
+      setStatus("Offline", "error");
+    } finally {
+      sending = false;
+      if (sendBtn) sendBtn.disabled = false;
+      promptInput.focus();
     }
-    pending.remove();
-
-    if (!res.ok) {
-      addMsg('ai', data.error || data.message || `Error HTTP ${res.status}`, 'Sistem • Peringatan', true);
-      setStatus('Error', 'error');
-    } else {
-      const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
-      if (data.conversationId) conversationId = data.conversationId;
-      addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
-      setStatus(data.historySaved === false ? 'Balasan siap • riwayat belum tersimpan' : 'Siap', data.historySaved === false ? 'error' : '');
-    }
-  } catch {
-    pending.remove();
-    addMsg('ai', 'Gagal menghubungi /api/chat. Periksa status deployment Worker.', 'Jaringan • Error', true);
-    setStatus('Offline', 'error');
-  } finally {
-    sending = false;
-    sendBtn.disabled = false;
-    promptInput.focus();
-  }
-});
-
+  });
+}
 /* === COMMUNITY-GUARD START === */
 (function initRedViolationGuard() {
   function normalizeInput(rawText) {
-  const leet = String(rawText || "")
-    .toLowerCase()
-    .replace(/0/g, "o")
-    .replace(/1|!/g, "i")
-    .replace(/3/g, "e")
-    .replace(/4|@/g, "a")
-    .replace(/5|\$/g, "s")
-    .replace(/7/g, "t")
-    .replace(/8/g, "b");
-  const compact = leet
-    .replace(/[^a-z\s]/g, " ")
-    .replace(/(.)\1{2,}/g, "$1$1")
-    .replace(/\s+/g, " ")
-    .trim();
-  return { compact, collapsed: compact.replace(/\s+/g, "") };
-}
+    const leet = String(rawText || "")
+      .toLowerCase()
+      .replace(/0/g, "o")
+      .replace(/1|!/g, "i")
+      .replace(/3/g, "e")
+      .replace(/4|@/g, "a")
+      .replace(/5|\$/g, "s")
+      .replace(/7/g, "t")
+      .replace(/8/g, "b");
+    const compact = leet
+      .replace(/[^a-z\s]/g, " ")
+      .replace(/(.)\1{2,}/g, "$1$1")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { compact, collapsed: compact.replace(/\s+/g, "") };
+  }
+
   function classifyViolation(rawText) {
-  const raw = String(rawText || "").trim();
-  if (!raw) return null;
-  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
+    const raw = String(rawText || "").trim();
+    if (!raw) return null;
+    if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
 
-  const { compact, collapsed } = normalizeInput(raw);
-  const hasMatch = (re) => re.test(compact) || re.test(collapsed);
+    const { compact, collapsed } = normalizeInput(raw);
+    const hasMatch = (re) => re.test(compact) || re.test(collapsed);
 
-  const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
-  if (hasMatch(breachRe)) {
-    return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
+    const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
+    if (hasMatch(breachRe)) {
+      return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
+    }
+
+    const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
+    if (hasMatch(sexualViolenceRe)) {
+      return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
+    }
+
+    const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
+    if (hasMatch(pornoRe)) {
+      return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
+    }
+
+    const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
+    if (hasMatch(profanityRe)) {
+      return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
+    }
+
+    return null;
   }
-
-  const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
-  if (hasMatch(sexualViolenceRe)) {
-    return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
-  }
-
-  const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
-  if (hasMatch(pornoRe)) {
-    return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
-  }
-
-  const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
-  if (hasMatch(profanityRe)) {
-    return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
-  }
-
-  return null;
-}
 
   function renderRedWarning(message) {
-    const old = document.querySelector("[data-red-violation-alert=\"1\"]");
+    const old = document.querySelector('[data-red-violation-alert="1"]');
     if (old) old.remove();
 
-    const targets = document.querySelectorAll("[class*=\"chat\"], [class*=\"thread\"], [class*=\"message\"], .page");
+    const targets = document.querySelectorAll('[class*="chat"], [class*="thread"], [class*="message"], .page');
     for (const el of targets) {
       if (el && el.appendChild && el.clientHeight > 80) {
         const box = document.createElement("div");
@@ -349,14 +398,14 @@ chatForm.addEventListener('submit', async (e) => {
   window.enforceCommunityRules = checkAndWarn;
 
   function getComposerValue() {
-    const el = document.querySelector("textarea, input[type=\"text\"], input:not([type])");
+    const el = document.querySelector('textarea, input[type="text"], input:not([type])');
     return el ? el.value : "";
   }
 
   document.addEventListener("submit", function (event) {
     const form = event.target;
     if (!form || !form.querySelector) return;
-    const field = form.querySelector("textarea, input[type=\"text\"], input:not([type])");
+    const field = form.querySelector('textarea, input[type="text"], input:not([type])');
     const res = checkAndWarn(field ? field.value : getComposerValue());
     if (!res.allowed) {
       event.preventDefault();
@@ -367,7 +416,7 @@ chatForm.addEventListener('submit', async (e) => {
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey) return;
     const active = document.activeElement;
-    if (!active || !active.matches("textarea, input[type=\"text\"], input:not([type])")) return;
+    if (!active || !active.matches('textarea, input[type="text"], input:not([type])')) return;
     const res = checkAndWarn(active.value);
     if (!res.allowed) {
       event.preventDefault();
@@ -376,10 +425,10 @@ chatForm.addEventListener('submit', async (e) => {
   }, true);
 
   document.addEventListener("click", function (event) {
-    const btn = event.target && event.target.closest ? event.target.closest("button, [role=\"button\"]") : null;
+    const btn = event.target && event.target.closest ? event.target.closest('button, [role="button"]') : null;
     if (!btn) return;
     const text = (btn.textContent || "").toLowerCase();
-    if (!/kirim|send|submit/.test(text) && !btn.matches("button[type=\"submit\"], [class*=\"send\"], [class*=\"submit\"]")) return;
+    if (!/kirim|send|submit/.test(text) && !btn.matches('button[type="submit"], [class*="send"], [class*="submit"]')) return;
     const res = checkAndWarn(getComposerValue());
     if (!res.allowed) {
       event.preventDefault();
@@ -417,7 +466,7 @@ chatForm.addEventListener('submit', async (e) => {
 (function initNeltzyBottomFooter() {
   const heroHeading = document.querySelector(".hero h1");
   if (heroHeading && !heroHeading.dataset.aiColored) {
-    heroHeading.innerHTML = heroHeading.innerHTML.replace(/\bAI\b/g, "<span class=\"neltzy-ai-accent\">AI</span>");
+    heroHeading.innerHTML = heroHeading.innerHTML.replace(/\bAI\b/g, '<span class="neltzy-ai-accent">AI</span>');
     heroHeading.dataset.aiColored = "1";
   }
 
@@ -498,15 +547,13 @@ chatForm.addEventListener('submit', async (e) => {
         </div>
       </div>
 
-      
-
       <div class="neltzy-feedback-box">
         <div class="neltzy-feedback-header">
           <p class="neltzy-feedback-label">Berikan Kritik &amp; Saranmu ke :</p>
           <button type="button" class="neltzy-gmail-btn" id="neltzyOpenGmailBtn">
-          <span>✉</span>
-          <span>Daftarkan Gmail</span>
-        </button>
+            <span>✉</span>
+            <span>Daftarkan Gmail</span>
+          </button>
         </div>
         <form id="neltzyGmailForm" hidden>
           <input
@@ -600,7 +647,6 @@ chatForm.addEventListener('submit', async (e) => {
     const anchor = document.querySelector("section.info-grid") || document.getElementById("messages") || document.querySelector("main");
     if (!anchor || !anchor.parentNode) return;
 
-    
     if (!document.getElementById("neltzySliderMotionStyle")) {
       const st = document.createElement("style");
       st.id = "neltzySliderMotionStyle";
@@ -627,7 +673,7 @@ chatForm.addEventListener('submit', async (e) => {
       `;
       document.head.appendChild(st);
     }
-  
+
     const section = document.createElement("section");
     section.id = "neltzyPromoSlider";
     section.setAttribute("aria-label", "Promo Slider Fitur AI");
@@ -657,11 +703,13 @@ chatForm.addEventListener('submit', async (e) => {
 
     const prevBtn = document.createElement("button");
     prevBtn.type = "button";
+    prevBtn.setAttribute("aria-label", "Slide sebelumnya");
     prevBtn.textContent = "‹";
     prevBtn.style.cssText = "position:absolute;left:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
+    nextBtn.setAttribute("aria-label", "Slide berikutnya");
     nextBtn.textContent = "›";
     nextBtn.style.cssText = "position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
@@ -698,6 +746,7 @@ chatForm.addEventListener('submit', async (e) => {
     const dots = slides.map((_, idx) => {
       const dot = document.createElement("button");
       dot.type = "button";
+      dot.setAttribute("aria-label", `Ke slide ${idx + 1}`);
       dot.style.cssText = "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
       dot.addEventListener("click", () => goTo(idx));
       dotsWrap.appendChild(dot);
@@ -763,177 +812,6 @@ chatForm.addEventListener('submit', async (e) => {
 })();
 /* === PROMO-SLIDER-JS END === */
 
-/* === PROMO-SLIDER-JS START === */
-(function initPromoSlider() {
-  const slides = [
-    {
-      src: "/images/slides1.png",
-      alt: "Auto • Smart Fallback: Calculate",
-      title: "Auto • Smart Fallback: Calculate",
-      desc: "Mekanisme pengalihan otomatis yang cerdas untuk perhitungan dan respons stabil."
-    },
-    {
-      src: "/images/slides2.png",
-      alt: "Gemini Engine",
-      title: "Gemini Engine",
-      desc: "Penalaran dan analisis kompleks untuk kebutuhan Coding."
-    },
-    {
-      src: "/images/slides3.png",
-      alt: "OpenAI Engine",
-      title: "OpenAI Engine",
-      desc: "Fleksibilitas pilihan model sesuai skenario kerja."
-    },
-    {
-      src: "/images/slides4.png",
-      alt: "Cloudflare AI",
-      title: "Cloudflare AI",
-      desc: "Terintegrasi langsung dengan infrastruktur edge Cloudflare."
-    }
-  ];
-
-  function mountSlider() {
-    if (document.getElementById("neltzyPromoSlider")) return;
-
-    const anchor =
-      document.querySelector("section.info-grid") ||
-      document.getElementById("messages") ||
-      document.querySelector("main");
-    if (!anchor || !anchor.parentNode) return;
-
-    const section = document.createElement("section");
-    section.id = "neltzyPromoSlider";
-    section.setAttribute("aria-label", "Promo Slider Fitur AI");
-    section.style.cssText =
-      "margin:16px 0;padding:12px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 28px rgba(0,0,0,0.28);";
-
-    const stage = document.createElement("div");
-    stage.style.cssText =
-      "position:relative;overflow:hidden;border-radius:12px;aspect-ratio:16/9;max-height:280px;background:#090d16;";
-
-    const track = document.createElement("div");
-    track.style.cssText =
-      "display:flex;height:100%;transition:transform 0.35s ease;touch-action:pan-y;";
-
-    slides.forEach((item) => {
-      const slide = document.createElement("div");
-      slide.style.cssText = "min-width:100%;height:100%;position:relative;";
-
-      const img = document.createElement("img");
-      img.src = item.src;
-      img.alt = item.alt;
-      img.loading = "lazy";
-      img.style.cssText =
-        "width:100%;height:100%;object-fit:cover;display:block;";
-
-      slide.appendChild(img);
-      track.appendChild(slide);
-    });
-
-    const prevBtn = document.createElement("button");
-    prevBtn.type = "button";
-    prevBtn.setAttribute("aria-label", "Slide sebelumnya");
-    prevBtn.textContent = "‹";
-    prevBtn.style.cssText =
-      "position:absolute;left:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
-
-    const nextBtn = document.createElement("button");
-    nextBtn.type = "button";
-    nextBtn.setAttribute("aria-label", "Slide berikutnya");
-    nextBtn.textContent = "›";
-    nextBtn.style.cssText =
-      "position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
-
-    stage.appendChild(track);
-    stage.appendChild(prevBtn);
-    stage.appendChild(nextBtn);
-
-    const footerBar = document.createElement("div");
-    footerBar.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;";
-
-    const captionWrap = document.createElement("div");
-    captionWrap.style.cssText = "min-width:0;flex:1;";
-
-    const titleEl = document.createElement("div");
-    titleEl.style.cssText =
-      "font-weight:700;font-size:14px;color:#f8fafc;";
-
-    const descEl = document.createElement("div");
-    descEl.style.cssText =
-      "font-size:12px;color:#cbd5e1;margin-top:2px;";
-
-    captionWrap.appendChild(titleEl);
-    captionWrap.appendChild(descEl);
-
-    const dotsWrap = document.createElement("div");
-    dotsWrap.style.cssText = "display:flex;gap:6px;align-items:center;";
-
-    let index = 0;
-    const dots = slides.map((_, idx) => {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.setAttribute("aria-label", `Ke slide ${idx + 1}`);
-      dot.style.cssText =
-        "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
-      dot.addEventListener("click", () => goTo(idx));
-      dotsWrap.appendChild(dot);
-      return dot;
-    });
-
-    function goTo(nextIdx) {
-      index = (nextIdx + slides.length) % slides.length;
-      track.style.transform = `translateX(-${index * 100}%)`;
-      titleEl.textContent = slides[index].title;
-      descEl.textContent = slides[index].desc;
-      dots.forEach((d, i) => {
-        const active = i === index;
-        d.style.width = active ? "20px" : "8px";
-        d.style.background = active ? "#34d399" : "rgba(148,163,184,0.45)";
-      });
-    }
-
-    prevBtn.addEventListener("click", () => goTo(index - 1));
-    nextBtn.addEventListener("click", () => goTo(index + 1));
-
-    let startX = 0;
-    track.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches && e.touches[0]) startX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    track.addEventListener(
-      "touchend",
-      (e) => {
-        if (!e.changedTouches || !e.changedTouches[0]) return;
-        const diff = e.changedTouches[0].clientX - startX;
-        if (Math.abs(diff) > 36) {
-          goTo(diff < 0 ? index + 1 : index - 1);
-        }
-      },
-      { passive: true }
-    );
-
-    footerBar.appendChild(captionWrap);
-    footerBar.appendChild(dotsWrap);
-
-    section.appendChild(stage);
-    section.appendChild(footerBar);
-
-    anchor.insertAdjacentElement("afterend", section);
-    goTo(0);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountSlider);
-  } else {
-    mountSlider();
-  }
-})();
-/* === PROMO-SLIDER-JS END === */
-
 /* === GUEST-QUOTA-JS START === */
 (function initGuestQuotaFlow() {
   const GUEST_MSG_LIMIT = 10;
@@ -946,8 +824,7 @@ chatForm.addEventListener('submit', async (e) => {
   function isLoggedIn() {
     return Boolean(
       window.__NEILTZY_USER__ ||
-      localStorage.getItem("neiltzy_token") ||
-      localStorage.getItem("auth_token") ||
+      readStoredAuthToken() ||
       document.body.dataset.authenticated === "true"
     );
   }
@@ -970,8 +847,8 @@ chatForm.addEventListener('submit', async (e) => {
     if (isLoggedIn()) return;
     try {
       sessionStorage.removeItem(GUEST_STORAGE_KEY);
-      const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
-      if (messagesEl) messagesEl.innerHTML = "";
+      const listEl = document.getElementById("messages") || document.querySelector(".messages");
+      if (listEl) listEl.innerHTML = "";
     } catch (_) {}
   }
 
@@ -1029,15 +906,15 @@ chatForm.addEventListener('submit', async (e) => {
       if (existing) existing.remove();
       return;
     }
-    const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
-    if (!messagesEl || !messagesEl.parentNode) return;
+    const listEl = document.getElementById("messages") || document.querySelector(".messages");
+    if (!listEl || !listEl.parentNode) return;
 
     let banner = document.getElementById("guestQuotaBanner");
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "guestQuotaBanner";
       banner.className = "guest-quota-banner";
-      messagesEl.parentNode.insertBefore(banner, messagesEl);
+      listEl.parentNode.insertBefore(banner, listEl);
     }
 
     const st = getGuestState();
@@ -1148,6 +1025,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === GUEST-QUOTA-JS END === */
+
 /* === MESSAGE-SCROLL-EXTEND-JS START === */
 (function extendMessageScrollZone() {
   function applyScrollExtension() {
@@ -1172,739 +1050,3 @@ chatForm.addEventListener('submit', async (e) => {
   setTimeout(applyScrollExtension, 500);
 })();
 /* === MESSAGE-SCROLL-EXTEND-JS END === */
-/* === LEGACY-HERO-CLEANUP === */
-(function cleanupLegacyHeroSettings() {
-  // Hanya hapus preferensi gambar hero lama; token login dan data sesi tetap aman.
-  try {
-    localStorage.removeItem("neiltzy_hero_bg_url");
-    localStorage.removeItem("neiltzy_top_hero_img_url");
-  } catch (_) {}
-  try {
-    delete window.__NEILTZY_HERO_BG_URL__;
-    delete window.__NEILTZY_TOP_HERO_IMG_URL__;
-  } catch (_) {}
-})();
-
-/* === NEILTZY-AUTH-GATEWAY === */
-(function initNeiltzyAuthGateway(){
-  const root=document.getElementById("neiltzyAuthModal");
-  if(!root)return;
-  const chooser=document.getElementById("ntAuthChooser");
-  const emailScreen=document.getElementById("ntAuthEmailScreen");
-  const form=document.getElementById("ntEmailForm");
-  const nameField=document.getElementById("ntNameField");
-  const nameInput=document.getElementById("ntAuthName");
-  const emailInput=document.getElementById("ntAuthEmail");
-  const passwordInput=document.getElementById("ntAuthPassword");
-  const passwordToggle=document.getElementById("ntPasswordToggle");
-  const submit=document.getElementById("ntEmailSubmit");
-  const switchText=document.getElementById("ntAuthSwitchText");
-  const status=document.getElementById("ntEmailStatus");
-  const providerStatus=document.getElementById("ntOAuthNotice");
-  const oauthParams=new URLSearchParams(window.location.hash.slice(1));
-  const githubError=oauthParams.get("github_error");
-  const githubToken=oauthParams.get("github_token");
-  const googleError=oauthParams.get("google_error");
-  const googleToken=oauthParams.get("google_token");
-  let githubSessionError=githubError||"";
-  let googleSessionError=googleError||"";
-  if((githubError||googleError)&&providerStatus){
-    providerStatus.textContent=githubError||googleError;
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    document.body.classList.add("auth-locked");
-    window.history.replaceState(null,"",window.location.pathname+window.location.search);
-  }
-  const googleButton=document.getElementById("ntGoogleLogin");
-  if(googleButton){
-    googleButton.disabled=false;
-    googleButton.addEventListener("click",async event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      const label=googleButton.querySelector("span:nth-child(2)");
-      googleButton.disabled=true;
-      // Explicit Google sign-in means the user is switching identity.
-      // Do not allow an older NEILTzy token to be restored after OAuth returns.
-      localStorage.removeItem("neiltzy_token");
-      localStorage.removeItem("auth_token");
-      window.__NEILTZY_USER__=null;
-      if(label)label.textContent="Menghubungkan ke Google…";
-      // Use the Cloudflare Worker Google OAuth route.
-      window.location.assign("/api/auth/google");
-    });
-  }
-  const githubButton=document.getElementById("ntGithubLogin");
-  if(githubButton){
-    githubButton.disabled=false;
-    githubButton.removeAttribute("disabled");
-    githubButton.addEventListener("click",event=>{
-      event.preventDefault();
-      event.stopPropagation();
-      const label=githubButton.querySelector("span:nth-child(2)");
-      if(label)label.textContent="Menghubungkan ke GitHub…";
-      window.location.assign("/api/auth/github");
-    });
-  }
-  const logoutButton=document.getElementById("neiltzyOpenAuth");
-  const accountWrap=document.getElementById("neiltzyAccountWrap");
-  const accountToggle=document.getElementById("neiltzyAccountToggle");
-  const accountPanel=document.getElementById("neiltzyAccountPanel");
-  const accountName=document.getElementById("neiltzyAccountName");
-  const accountEmail=document.getElementById("neiltzyAccountEmail");
-  const accountRole=document.getElementById("neiltzyAccountRole");
-  const presence=document.getElementById("neiltzyPresence");
-  const presenceText=document.getElementById("neiltzyPresenceText");
-  const captchaContainer=document.getElementById("ntCaptchaContainer");
-  let mode="signup";
-  let captchaChallenge=null;
-  let captchaPassToken="";
-  let captchaLoading=false;
-  let captchaVerifying=false;
-  let captchaEmail="";
-  let authConfig=null;
-  let authInitializationPromise=null;
-
-
-  // Single reactive auth state: UI access follows verified identity, while the
-  // D1 application session is tracked independently and may finish afterwards.
-  const authState={status:"loading",user:null,error:null,appSession:"pending",lastSeenAt:null};
-  window.__NEILTZY_AUTH_STATE__=authState;
-  function publishAuthState(status,user=null,error=null){
-    authState.status=status;
-    authState.user=user||null;
-    authState.error=error||null;
-    document.body.dataset.authStatus=status;
-    window.dispatchEvent(new CustomEvent("neiltzy:auth-state",{detail:{...authState}}));
-  }
-  function setAppSessionState(state,message=""){
-    authState.appSession=state;
-    if(state==="active")authState.lastSeenAt=new Date().toISOString();
-    if(accountRole&&authState.user){
-      accountRole.textContent=state==="active"
-        ?(authState.user.role==="developer"?"Developer":"Akun terverifikasi")
-        :"Akun terverifikasi • sesi aplikasi tertunda";
-    }
-    if(state==="pending"){
-      ensureSessionRetryButton();
-      if(sessionRetryButton)sessionRetryButton.hidden=false;
-    }else if(sessionRetryButton){
-      sessionRetryButton.hidden=true;
-    }
-    // Status autentikasi aplikasi tidak ditampilkan pada badge percakapan.
-    // Badge chat hanya menunjukkan kesiapan/error proses chat.
-    window.dispatchEvent(new CustomEvent("neiltzy:app-session-state",{detail:{state,message}}));
-  }
-  async function fetchWithTimeout(url,options={},timeoutMs=10000){
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),timeoutMs);
-    try{
-      return await fetch(url,{...options,signal:controller.signal});
-    }finally{
-      clearTimeout(timer);
-    }
-  }
-  let heartbeatTimer=null;
-  let heartbeatPromise=null;
-  async function heartbeatAppSession(){
-    if(heartbeatPromise)return heartbeatPromise;
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return false;
-    heartbeatPromise=(async()=>{
-      try{
-        const result=await postAuth({action:"heartbeat",token});
-        authState.lastSeenAt=result.lastSeenAt||new Date().toISOString();
-        setAppSessionState("active");
-        if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
-        if(presenceText)presenceText.textContent="Online";
-        return true;
-      }catch(error){
-        const expired=error.status===401||/tidak valid|kedaluwarsa/i.test(error.message||"");
-        const blocked=error.status===403||error.blocked===true;
-        if(expired||blocked){
-          localStorage.removeItem("neiltzy_token");
-          localStorage.removeItem("auth_token");
-          if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
-          authState.appSession="none";
-          authState.lastSeenAt=null;
-          publishAuthState("guest",null,error.message||null);
-          setAppSessionState("none");
-          delete window.__NEILTZY_USER__;
-          delete document.body.dataset.authenticated;
-          if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
-          if(presenceText)presenceText.textContent="Offline";
-          if(accountWrap)accountWrap.hidden=true;
-          window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
-          document.body.classList.add("auth-locked");
-          root.hidden=false;
-          root.setAttribute("aria-hidden","false");
-          showChooser();
-          if(blocked)showStatus(error.message||"Akun dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
-        }else{
-          // A network outage is not proof of an invalid credential. Keep the session
-          // pending and retry later instead of signing out legitimate users.
-          setAppSessionState("pending","Pemeriksaan keamanan tertunda; koneksi akan dicoba kembali.");
-        }
-        console.warn("Session heartbeat failed:",error);
-        return false;
-      }
-    })();
-    try{return await heartbeatPromise;}
-    finally{heartbeatPromise=null;}
-  }
-  function startSessionHeartbeat(){
-    if(heartbeatTimer)clearInterval(heartbeatTimer);
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return;
-    heartbeatAppSession();
-    heartbeatTimer=setInterval(()=>{
-      if(document.visibilityState==="visible")heartbeatAppSession();
-    },120000);
-  }
-  document.addEventListener("visibilitychange",()=>{
-    if(document.visibilityState==="visible"&&authState.status==="authenticated")heartbeatAppSession();
-  });
-
-  let sessionRetryButton=null;
-  function ensureSessionRetryButton(){
-    if(!accountPanel||sessionRetryButton)return;
-    sessionRetryButton=document.createElement("button");
-    sessionRetryButton.type="button";
-    sessionRetryButton.className="ghost-btn";
-    sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
-    sessionRetryButton.hidden=true;
-    sessionRetryButton.addEventListener("click",async()=>{
-      if(sessionRetryButton.disabled)return;
-      sessionRetryButton.disabled=true;
-      sessionRetryButton.textContent="Menyinkronkan…";
-      try{
-        const existingToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-        if(existingToken){
-          if(await heartbeatAppSession())return;
-          if(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")){
-            throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
-          }
-        }
-        throw new Error("Sesi aplikasi tidak tersedia. Silakan masuk kembali melalui halaman login.");
-      }catch(error){
-        setAppSessionState("pending",error.message||"Sesi aplikasi belum dapat disinkronkan.");
-      }finally{
-        sessionRetryButton.disabled=false;
-        sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
-      }
-    });
-    accountPanel.appendChild(sessionRetryButton);
-  }
-
-  const passwordRules=document.getElementById("ntPasswordRules");
-  const passwordRuleChecks={
-    length:value=>value.length>=8,
-    lower:value=>/[a-z]/.test(value),
-    upper:value=>/[A-Z]/.test(value),
-    number:value=>/[0-9]/.test(value),
-    special:value=>/[^A-Za-z0-9\s]/.test(value),
-    space:value=>! /\s/.test(value)
-  };
-  function passwordPolicy(value){
-    return Object.values(passwordRuleChecks).every(check=>check(value));
-  }
-  function updatePasswordRules(){
-    if(!passwordRules)return;
-    const value=passwordInput.value;
-    passwordRules.hidden=mode!=="signup"||(!value&&document.activeElement!==passwordInput);
-    let allValid=true;
-    for(const [rule,check] of Object.entries(passwordRuleChecks)){
-      const item=passwordRules.querySelector('[data-rule="'+rule+'"]');
-      const valid=check(value);
-      allValid=allValid&&valid;
-      if(item){
-        item.classList.toggle("is-valid",valid);
-        item.classList.toggle("is-invalid",value.length>0&&!valid);
-        item.setAttribute("aria-label",(valid?"Terpenuhi: ":"Belum terpenuhi: ")+item.textContent);
-      }
-    }
-    passwordRules.classList.toggle("all-valid",allValid);
-    return allValid;
-  }
-  function emailLooksValid(value){
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-  }
-
-  function updateSubmitAvailability(){
-    if(mode==="signup"){
-      const passwordValid=updatePasswordRules()===true;
-      const email=emailInput.value.trim().toLowerCase();
-      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(email)&&passwordValid);
-      if(!fieldsValid){
-        captchaChallenge=null;captchaPassToken="";captchaEmail="";
-        if(captchaContainer)captchaContainer.hidden=true;
-        const question=document.getElementById("ntCaptchaQuestion");
-        const feedback=document.getElementById("ntCaptchaFeedback");
-        if(question)question.textContent="Tantangan akan muncul setelah semua data valid.";
-        if(feedback)feedback.textContent="";
-      }else{
-        if(captchaEmail&&captchaEmail!==email){captchaChallenge=null;captchaPassToken="";captchaEmail="";}
-        const captchaPassed=Boolean(captchaPassToken&&captchaEmail===email);
-        if(captchaContainer)captchaContainer.hidden=captchaPassed;
-        if(!captchaPassed&&!captchaChallenge&&!captchaLoading)loadInternalCaptcha(email);
-      }
-      submit.disabled=!(fieldsValid&&Boolean(captchaPassToken)&&captchaEmail===email);
-    }else{
-      if(captchaContainer)captchaContainer.hidden=true;
-      submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
-    }
-  }
-  function showStatus(message,success=false){
-    status.textContent=message||"";
-    status.classList.toggle("success",Boolean(success));
-  }
-  function setBusy(busy){
-    if(busy)submit.disabled=true;
-    else updateSubmitAvailability();
-    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
-  }
-  function showChooser(){
-    chooser.hidden=false;
-    emailScreen.hidden=true;
-    showStatus("");
-  }
-  function showEmail(nextMode){
-    mode=nextMode;
-    chooser.hidden=true;
-    emailScreen.hidden=false;
-    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create your account":"Sign In";
-    document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
-    nameField.hidden=mode!=="signup";
-    nameInput.required=mode==="signup";
-    passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
-    passwordInput.minLength=mode==="signup"?8:1;
-    passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
-    if(passwordRules)passwordRules.hidden=mode!=="signup"||(!passwordInput.value&&document.activeElement!==passwordInput);
-    if(passwordToggle){
-      passwordToggle.hidden=false;
-      passwordInput.type="password";
-      passwordToggle.setAttribute("aria-pressed","false");
-      passwordToggle.setAttribute("aria-label","Tampilkan password");
-      passwordToggle.title="Tampilkan password";
-    }
-    submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
-    updatePasswordRules();
-    updateSubmitAvailability();
-    // Only show the Sign In link beneath the signup form.
-    // The Create Account entry stays on the initial login chooser.
-    switchText.hidden=mode!=="signup";
-    switchText.replaceChildren();
-    if(mode==="signup"){
-      const switchLabel=document.createTextNode("Already have an account? ");
-      const switchButton=document.createElement("button");
-      switchButton.type="button";
-      switchButton.className="nt-auth-switch-link";
-      switchButton.textContent="Sign in";
-      switchButton.addEventListener("click",()=>showEmail("signin"));
-      switchText.append(switchLabel,switchButton);
-    }
-    captchaContainer.hidden=mode!=="signup";
-    showStatus("");
-    updateSubmitAvailability();
-  }
-  function finishLogin(data){
-    // Never expose the application as authenticated until the Worker has
-    // issued a token and the app session has been verified.
-    if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
-    localStorage.setItem("neiltzy_token",data.token);
-    localStorage.removeItem("auth_token");
-    authState.user={...data.user,role:data.role||data.user.role||"user"};
-    window.__NEILTZY_USER__=authState.user;
-    if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
-    if(accountEmail)accountEmail.textContent=authState.user.email||"";
-    if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
-    if(accountWrap)accountWrap.hidden=false;
-    publishAuthState("authenticated",authState.user);
-    setAppSessionState("active");
-    if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
-    if(presenceText)presenceText.textContent="Online";
-    startSessionHeartbeat();
-    document.body.dataset.authenticated="true";
-    if(logoutButton)logoutButton.textContent="Keluar";
-    document.body.classList.remove("auth-locked");
-    root.hidden=true;
-    root.setAttribute("aria-hidden","true");
-    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
-    window.location.replace("/dashboard.html");
-  }
-  async function postAuth(payload){
-    const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
-    const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
-    if(!response.ok||!data.success){
-      const error=new Error(data.error||"Autentikasi gagal.");
-      error.code=data.code||"AUTH_ERROR";
-      error.status=response.status;
-      throw error;
-    }
-    return data;
-  }
-  async function loadInternalCaptcha(email, options={}){
-    if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
-    captchaLoading=true;captchaEmail=email;
-    const question=document.getElementById("ntCaptchaQuestion");
-    const feedback=document.getElementById("ntCaptchaFeedback");
-    const verifyButton=document.getElementById("ntCaptchaVerify");
-    if(question)question.textContent="Menyiapkan verifikasi…";
-    if(feedback&&!options.preserveFeedback)feedback.textContent="";
-    if(verifyButton)verifyButton.disabled=true;
-    try{
-      const result=await postAuth({action:"captcha_challenge",email});
-      if(captchaEmail!==email)return;
-      captchaChallenge=result.challengeId;
-      if(question)question.textContent=result.question;
-    }catch(error){
-      if(question)question.textContent="CAPTCHA tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
-      captchaChallenge="unavailable";
-      if(feedback)feedback.textContent=error.message||"Tantangan tidak tersedia.";
-    }finally{
-      captchaLoading=false;
-      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent=captchaChallenge==="unavailable"?"Coba lagi":"Verifikasi";}
-      updateSubmitAvailability();
-    }
-  }
-  async function verifyInternalCaptcha(){
-    const answer=document.getElementById("ntCaptchaAnswer");
-    const feedback=document.getElementById("ntCaptchaFeedback");
-    const verifyButton=document.getElementById("ntCaptchaVerify");
-    if(!answer)return;
-    if(!answer.value.trim()){
-      if(feedback)feedback.textContent="Masukkan jawaban CAPTCHA terlebih dahulu.";
-      answer.focus();
-      return;
-    }
-    if(!captchaChallenge||captchaChallenge==="unavailable"){
-      if(feedback)feedback.textContent="Tantangan belum siap. Meminta tantangan baru…";
-      captchaChallenge=null;
-      await loadInternalCaptcha(emailInput.value.trim().toLowerCase());
-      return;
-    }
-    if(captchaVerifying)return;
-    captchaVerifying=true;
-    if(verifyButton){verifyButton.disabled=true;verifyButton.textContent="Memeriksa…";}
-    if(feedback)feedback.textContent="Memeriksa jawaban…";
-    try{
-      const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
-      captchaPassToken=result.captchaPassToken;
-      captchaChallenge=null;answer.value="";
-      if(captchaContainer)captchaContainer.hidden=true;
-      if(feedback)feedback.textContent="";
-      showStatus("Verifikasi berhasil. Pendaftaran siap dikirim.",true);
-    }catch(error){
-      captchaChallenge=null;captchaPassToken="";
-      if(feedback)feedback.textContent=error.message||"Jawaban belum sesuai. Silakan coba lagi.";
-    }finally{
-      captchaVerifying=false;
-      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verifikasi";}
-      updateSubmitAvailability();
-      if(!captchaPassToken)loadInternalCaptcha(emailInput.value.trim().toLowerCase(),{preserveFeedback:true});
-    }
-  }
-  async function initialize(){
-    publishAuthState("loading",null,null);
-    try {
-      authConfig=await postAuth({action:"config"});
-    } catch(error) {
-      console.warn("Authentication configuration unavailable:",error);
-      authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
-    }
-    const callbackToken=googleToken||githubToken;
-    if(callbackToken){
-      window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      try{
-        const data=await postAuth({action:"session",token:callbackToken});
-        finishLogin({...data,token:callbackToken});
-        return;
-      }catch(error){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
-        const message=error.message||"Verifikasi sesi penyedia identitas gagal.";
-        if(googleToken)googleSessionError=message; else githubSessionError=message;
-        if(providerStatus)providerStatus.textContent=(googleToken?"Login Google":"Login GitHub")+" belum selesai: "+message;
-      }
-    }
-    const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(existing){
-      try{
-        const data=await postAuth({action:"session",token:existing});
-        localStorage.setItem("neiltzy_token",existing);
-        localStorage.removeItem("auth_token");
-        finishLogin({...data,token:existing});
-        return;
-      }catch(_){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
-      }
-    }
-    publishAuthState("guest",null,googleSessionError||githubSessionError||null);
-    document.body.classList.add("auth-locked");
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    updateSubmitAvailability();
-    if(googleButton){
-      const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
-      const configured=directConfigured;
-      googleButton.disabled=false;
-      googleButton.dataset.configured=configured?"true":"false";
-      googleButton.dataset.fallbackConfigured="false";
-      let badge=googleButton.querySelector(".nt-auth-soon");
-      if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
-      googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
-    }
-    if(githubButton){
-      const configured=Boolean(authConfig.providers&&authConfig.providers.github);
-      githubButton.disabled=false;
-      githubButton.dataset.configured=configured?"true":"false";
-      let badge=githubButton.querySelector(".nt-auth-soon");
-      if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";githubButton.appendChild(badge);}
-      badge.textContent=configured?"Ready":"Not configured";
-      githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
-    }
-    if(providerStatus){
-      providerStatus.textContent=googleSessionError
-        ?"Login Google belum selesai: "+googleSessionError
-        :githubSessionError
-          ?"Login GitHub belum selesai: "+githubSessionError
-          :(authConfig.providers.google&&authConfig.providers.github
-            ?"Masuk dengan email, Google, atau GitHub."
-            :authConfig.providers.google
-              ?"Masuk dengan email atau akun Google."
-              :authConfig.providers.github
-                ?"Masuk dengan email atau akun GitHub."
-                :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
-    }
-  }
-  if(logoutButton)logoutButton.addEventListener("click",()=>{
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(token){
-      fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
-    }
-    localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
-    if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
-    authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
-    setAppSessionState("none");
-    delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
-    if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
-    if(presenceText)presenceText.textContent="Offline";
-    window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
-    if(accountWrap)accountWrap.hidden=true;
-    if(accountPanel)accountPanel.hidden=true;
-    if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
-    if(accountName)accountName.textContent="Pengguna";
-    if(accountEmail)accountEmail.textContent="";
-    if(accountRole)accountRole.textContent="Akun terverifikasi";
-    document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
-    logoutButton.textContent="Masuk / Daftar";showChooser();
-  });
-  if(accountToggle&&accountPanel){
-    accountToggle.addEventListener("click",()=>{
-      const willOpen=accountPanel.hidden;
-      accountPanel.hidden=!willOpen;
-      accountToggle.setAttribute("aria-expanded",String(willOpen));
-    });
-    document.addEventListener("click",event=>{
-      if(accountWrap&&!accountWrap.contains(event.target)){
-        accountPanel.hidden=true;
-        accountToggle.setAttribute("aria-expanded","false");
-      }
-    });
-    document.addEventListener("keydown",event=>{
-      if(event.key==="Escape"){
-        accountPanel.hidden=true;
-        accountToggle.setAttribute("aria-expanded","false");
-      }
-    });
-  }
-  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
-  document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
-    // Create Account on the initial chooser is for users who need a Google account.
-    // NEILTzy email/password registration remains available only through Sign in with Email.
-    window.location.assign("https://accounts.google.com/signup");
-  });
-  document.getElementById("ntAuthBack").addEventListener("click",showChooser);
-  if(passwordToggle){
-    passwordToggle.addEventListener("click",()=>{
-      const reveal=passwordInput.type==="password";
-      passwordInput.type=reveal?"text":"password";
-      passwordToggle.setAttribute("aria-pressed",String(reveal));
-      passwordToggle.setAttribute("aria-label",reveal?"Sembunyikan password":"Tampilkan password");
-      passwordToggle.title=reveal?"Sembunyikan password":"Tampilkan password";
-      passwordInput.focus();
-    });
-  }
-  passwordInput.addEventListener("focus",()=>{
-    if(mode==="signup")updatePasswordRules();
-  });
-  [nameInput,emailInput,passwordInput].forEach(input=>input.addEventListener("input",()=>{
-    if(input===passwordInput)updatePasswordRules();
-    updateSubmitAvailability();
-    if(status.textContent)showStatus("");
-  }));
-  emailInput.addEventListener("change",()=>{
-    emailInput.value=emailInput.value.trim().toLowerCase();
-    updateSubmitAvailability();
-    if(status.textContent)showStatus("");
-  });
-  const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
-  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{
-    if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}
-    verifyInternalCaptcha();
-  });
-  form.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const email=emailInput.value.trim();
-    const password=passwordInput.value;
-    const name=nameInput.value.trim();
-    if(!email||!password){showStatus("Masukkan email dan password.");return;}
-    if(mode==="signup"){
-      const passwordValid=updatePasswordRules()===true;
-      if(!name||!emailLooksValid(email)||!passwordValid){
-        updateSubmitAvailability();
-        const message=!name?"Nama wajib diisi.":!emailLooksValid(email)?"Format email tidak valid. Periksa kembali alamat email (contoh: nama@email.com).":"Password belum memenuhi seluruh persyaratan.";
-        showStatus(message);
-        return;
-      }
-    }
-    if(mode==="signup"&&(!captchaPassToken||captchaEmail!==email.toLowerCase())){
-      showStatus("Selesaikan CAPTCHA NEILTzy AI terlebih dahulu.");
-      updateSubmitAvailability();
-      return;
-    }
-    setBusy(true);
-    showStatus(mode==="signup"?"Menyiapkan akun…":"Menghubungi Worker untuk memeriksa sesi masuk…");
-    try{
-      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
-      captchaPassToken="";
-      finishLogin(data);
-    }catch(error){
-      showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
-      if(mode==="signup"&&error.code==="CAPTCHA_FAILED"){captchaChallenge=null;captchaPassToken="";updateSubmitAvailability();}
-    }finally{setBusy(false);}
-  });
-  document.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&emailScreen&&!emailScreen.hidden)showChooser();
-  });
-  authInitializationPromise=initialize();
-})();
-
-
-/* === CHAT-RESIZE-PRESETS START === */
-(function initChatResizePresets() {
-  const messages = document.getElementById("messages");
-  const header = document.querySelector(".thread-header");
-  if (!messages || !header || document.getElementById("neiltzyChatResizeToolbar")) return;
-
-  const style = document.createElement("style");
-  style.id = "neiltzyChatResizePresetStyles";
-  style.textContent = `
-    .neiltzy-chat-resize-toolbar {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: auto;
-      margin-right: 10px;
-      flex-wrap: wrap;
-    }
-    .neiltzy-chat-resize-toolbar button {
-      appearance: none;
-      border: 1px solid rgba(148, 163, 184, .3);
-      border-radius: 7px;
-      background: rgba(30, 41, 59, .82);
-      color: #cbd5e1;
-      padding: 5px 9px;
-      min-height: 28px;
-      font-family: inherit;\n      font-size: 11px;\n      font-weight: 600;\n      line-height: 1.2;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background .16s ease, border-color .16s ease, color .16s ease;
-    }
-    .neiltzy-chat-resize-toolbar button:hover,
-    .neiltzy-chat-resize-toolbar button[aria-pressed="true"] {
-      border-color: #34d399;
-      background: rgba(16, 185, 129, .2);
-      color: #ecfdf5;
-    }
-    @media (max-width: 680px) {
-      .thread-header { flex-wrap: wrap; gap: 7px; }
-      .neiltzy-chat-resize-toolbar { order: 3; width: 100%; margin: 2px 0 0; }
-      .neiltzy-chat-resize-toolbar button { flex: 1 1 0; }
-    }
-  `;
-  document.head.appendChild(style);
-
-  const toolbar = document.createElement("div");
-  toolbar.id = "neiltzyChatResizeToolbar";
-  toolbar.className = "neiltzy-chat-resize-toolbar";
-  toolbar.setAttribute("role", "group");
-  toolbar.setAttribute("aria-label", "Ukuran area percakapan");
-
-  const presets = [
-    { id: "normal", label: "Normal", title: "Ukuran percakapan normal" },
-    { id: "medium", label: "Medium", title: "Perluas area percakapan" },
-    { id: "full", label: "Full", title: "Gunakan area percakapan hampir setinggi layar" }
-  ];
-
-  for (const preset of presets) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.chatSize = preset.id;
-    button.textContent = preset.label;
-    button.title = preset.title;
-    button.setAttribute("aria-pressed", "false");
-    toolbar.appendChild(button);
-  }
-
-  const clearButton = document.getElementById("clearThreadBtn");
-  header.insertBefore(toolbar, clearButton || null);
-
-  const storageKey = "neiltzy_chat_size";
-  function readMode() {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved === "expand" || saved === "medium") return "medium";
-      if (saved === "full") return "full";
-    } catch (_) {}
-    return "normal";
-  }
-
-  let activeMode = readMode();
-  function applyMode(mode) {
-    activeMode = ["normal", "medium", "full"].includes(mode) ? mode : "normal";
-    messages.style.transition = "height .2s ease, max-height .2s ease";
-    if (activeMode === "medium") {
-      messages.style.height = "65vh";
-      messages.style.minHeight = "360px";
-      messages.style.maxHeight = "min(65vh, 760px)";
-    } else if (activeMode === "full") {
-      messages.style.height = "82vh";
-      messages.style.minHeight = "440px";
-      messages.style.maxHeight = "min(82vh, 1200px)";
-    } else {
-      messages.style.height = "";
-      messages.style.minHeight = "";
-      messages.style.maxHeight = "440px";
-    }
-
-    toolbar.querySelectorAll("button[data-chat-size]").forEach((button) => {
-      const selected = button.dataset.chatSize === activeMode;
-      button.setAttribute("aria-pressed", String(selected));
-    });
-
-    try { localStorage.setItem(storageKey, activeMode); } catch (_) {}
-  }
-
-  toolbar.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-chat-size]");
-    if (button) applyMode(button.dataset.chatSize);
-  });
-
-  applyMode(activeMode);
-  window.addEventListener("resize", () => {
-    if (activeMode !== "normal") applyMode(activeMode);
-  }, { passive: true });
-})();
-/* === CHAT-RESIZE-PRESETS END === */
