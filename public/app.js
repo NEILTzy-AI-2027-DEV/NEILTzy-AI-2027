@@ -1050,3 +1050,600 @@ if (promptInput && chatForm) {
   setTimeout(applyScrollExtension, 500);
 })();
 /* === MESSAGE-SCROLL-EXTEND-JS END === */
+
+/* === RESTORED AUTH HANDLERS FROM LEGACY 1911-LINE APP.JS === */
+/* === NEILTZY-AUTH-GATEWAY === */
+(function initNeiltzyAuthGateway(){
+  const root=document.getElementById("neiltzyAuthModal");
+  if(!root)return;
+  const chooser=document.getElementById("ntAuthChooser");
+  const emailScreen=document.getElementById("ntAuthEmailScreen");
+  const form=document.getElementById("ntEmailForm");
+  const nameField=document.getElementById("ntNameField");
+  const nameInput=document.getElementById("ntAuthName");
+  const emailInput=document.getElementById("ntAuthEmail");
+  const passwordInput=document.getElementById("ntAuthPassword");
+  const passwordToggle=document.getElementById("ntPasswordToggle");
+  const submit=document.getElementById("ntEmailSubmit");
+  const switchText=document.getElementById("ntAuthSwitchText");
+  const status=document.getElementById("ntEmailStatus");
+  const providerStatus=document.getElementById("ntOAuthNotice");
+  const oauthParams=new URLSearchParams(window.location.hash.slice(1));
+  const githubError=oauthParams.get("github_error");
+  const githubToken=oauthParams.get("github_token");
+  const googleError=oauthParams.get("google_error");
+  const googleToken=oauthParams.get("google_token");
+  let githubSessionError=githubError||"";
+  let googleSessionError=googleError||"";
+  if((githubError||googleError)&&providerStatus){
+    providerStatus.textContent=githubError||googleError;
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    document.body.classList.add("auth-locked");
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+  }
+  const googleButton=document.getElementById("ntGoogleLogin");
+  if(googleButton){
+    googleButton.disabled=false;
+    googleButton.addEventListener("click",async event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const label=googleButton.querySelector("span:nth-child(2)");
+      googleButton.disabled=true;
+      // Explicit Google sign-in means the user is switching identity.
+      // Do not allow an older NEILTzy token to be restored after OAuth returns.
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      window.__NEILTZY_USER__=null;
+      if(label)label.textContent="Menghubungkan ke Google…";
+      // Use the Cloudflare Worker Google OAuth route.
+      window.location.assign("/api/auth/google");
+    });
+  }
+  const githubButton=document.getElementById("ntGithubLogin");
+  if(githubButton){
+    githubButton.disabled=false;
+    githubButton.removeAttribute("disabled");
+    githubButton.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const label=githubButton.querySelector("span:nth-child(2)");
+      if(label)label.textContent="Menghubungkan ke GitHub…";
+      window.location.assign("/api/auth/github");
+    });
+  }
+  const logoutButton=document.getElementById("neiltzyOpenAuth");
+  const accountWrap=document.getElementById("neiltzyAccountWrap");
+  const accountToggle=document.getElementById("neiltzyAccountToggle");
+  const accountPanel=document.getElementById("neiltzyAccountPanel");
+  const accountName=document.getElementById("neiltzyAccountName");
+  const accountEmail=document.getElementById("neiltzyAccountEmail");
+  const accountRole=document.getElementById("neiltzyAccountRole");
+  const presence=document.getElementById("neiltzyPresence");
+  const presenceText=document.getElementById("neiltzyPresenceText");
+  const captchaContainer=document.getElementById("ntCaptchaContainer");
+  let mode="signup";
+  let captchaChallenge=null;
+  let captchaPassToken="";
+  let captchaLoading=false;
+  let captchaVerifying=false;
+  let captchaEmail="";
+  let authConfig=null;
+  let authInitializationPromise=null;
+
+
+  // Single reactive auth state: UI access follows verified identity, while the
+  // D1 application session is tracked independently and may finish afterwards.
+  const authState={status:"loading",user:null,error:null,appSession:"pending",lastSeenAt:null};
+  window.__NEILTZY_AUTH_STATE__=authState;
+  function publishAuthState(status,user=null,error=null){
+    authState.status=status;
+    authState.user=user||null;
+    authState.error=error||null;
+    document.body.dataset.authStatus=status;
+    window.dispatchEvent(new CustomEvent("neiltzy:auth-state",{detail:{...authState}}));
+  }
+  function setAppSessionState(state,message=""){
+    authState.appSession=state;
+    if(state==="active")authState.lastSeenAt=new Date().toISOString();
+    if(accountRole&&authState.user){
+      accountRole.textContent=state==="active"
+        ?(authState.user.role==="developer"?"Developer":"Akun terverifikasi")
+        :"Akun terverifikasi • sesi aplikasi tertunda";
+    }
+    if(state==="pending"){
+      ensureSessionRetryButton();
+      if(sessionRetryButton)sessionRetryButton.hidden=false;
+    }else if(sessionRetryButton){
+      sessionRetryButton.hidden=true;
+    }
+    // Status autentikasi aplikasi tidak ditampilkan pada badge percakapan.
+    // Badge chat hanya menunjukkan kesiapan/error proses chat.
+    window.dispatchEvent(new CustomEvent("neiltzy:app-session-state",{detail:{state,message}}));
+  }
+  async function fetchWithTimeout(url,options={},timeoutMs=10000){
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeoutMs);
+    try{
+      return await fetch(url,{...options,signal:controller.signal});
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  let heartbeatTimer=null;
+  let heartbeatPromise=null;
+  async function heartbeatAppSession(){
+    if(heartbeatPromise)return heartbeatPromise;
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(!token)return false;
+    heartbeatPromise=(async()=>{
+      try{
+        const result=await postAuth({action:"heartbeat",token});
+        authState.lastSeenAt=result.lastSeenAt||new Date().toISOString();
+        setAppSessionState("active");
+        if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
+        if(presenceText)presenceText.textContent="Online";
+        return true;
+      }catch(error){
+        const expired=error.status===401||/tidak valid|kedaluwarsa/i.test(error.message||"");
+        const blocked=error.status===403||error.blocked===true;
+        if(expired||blocked){
+          localStorage.removeItem("neiltzy_token");
+          localStorage.removeItem("auth_token");
+          if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+          authState.appSession="none";
+          authState.lastSeenAt=null;
+          publishAuthState("guest",null,error.message||null);
+          setAppSessionState("none");
+          delete window.__NEILTZY_USER__;
+          delete document.body.dataset.authenticated;
+          if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+          if(presenceText)presenceText.textContent="Offline";
+          if(accountWrap)accountWrap.hidden=true;
+          window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
+          document.body.classList.add("auth-locked");
+          root.hidden=false;
+          root.setAttribute("aria-hidden","false");
+          showChooser();
+          if(blocked)showStatus(error.message||"Akun dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
+        }else{
+          // A network outage is not proof of an invalid credential. Keep the session
+          // pending and retry later instead of signing out legitimate users.
+          setAppSessionState("pending","Pemeriksaan keamanan tertunda; koneksi akan dicoba kembali.");
+        }
+        console.warn("Session heartbeat failed:",error);
+        return false;
+      }
+    })();
+    try{return await heartbeatPromise;}
+    finally{heartbeatPromise=null;}
+  }
+  function startSessionHeartbeat(){
+    if(heartbeatTimer)clearInterval(heartbeatTimer);
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(!token)return;
+    heartbeatAppSession();
+    heartbeatTimer=setInterval(()=>{
+      if(document.visibilityState==="visible")heartbeatAppSession();
+    },120000);
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&authState.status==="authenticated")heartbeatAppSession();
+  });
+
+  let sessionRetryButton=null;
+  function ensureSessionRetryButton(){
+    if(!accountPanel||sessionRetryButton)return;
+    sessionRetryButton=document.createElement("button");
+    sessionRetryButton.type="button";
+    sessionRetryButton.className="ghost-btn";
+    sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
+    sessionRetryButton.hidden=true;
+    sessionRetryButton.addEventListener("click",async()=>{
+      if(sessionRetryButton.disabled)return;
+      sessionRetryButton.disabled=true;
+      sessionRetryButton.textContent="Menyinkronkan…";
+      try{
+        const existingToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+        if(existingToken){
+          if(await heartbeatAppSession())return;
+          if(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")){
+            throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
+          }
+        }
+        throw new Error("Sesi aplikasi tidak tersedia. Silakan masuk kembali melalui halaman login.");
+      }catch(error){
+        setAppSessionState("pending",error.message||"Sesi aplikasi belum dapat disinkronkan.");
+      }finally{
+        sessionRetryButton.disabled=false;
+        sessionRetryButton.textContent="Sinkronkan sesi aplikasi";
+      }
+    });
+    accountPanel.appendChild(sessionRetryButton);
+  }
+
+  const passwordRules=document.getElementById("ntPasswordRules");
+  const passwordRuleChecks={
+    length:value=>value.length>=8,
+    lower:value=>/[a-z]/.test(value),
+    upper:value=>/[A-Z]/.test(value),
+    number:value=>/[0-9]/.test(value),
+    special:value=>/[^A-Za-z0-9\s]/.test(value),
+    space:value=>! /\s/.test(value)
+  };
+  function passwordPolicy(value){
+    return Object.values(passwordRuleChecks).every(check=>check(value));
+  }
+  function updatePasswordRules(){
+    if(!passwordRules)return;
+    const value=passwordInput.value;
+    passwordRules.hidden=mode!=="signup"||(!value&&document.activeElement!==passwordInput);
+    let allValid=true;
+    for(const [rule,check] of Object.entries(passwordRuleChecks)){
+      const item=passwordRules.querySelector('[data-rule="'+rule+'"]');
+      const valid=check(value);
+      allValid=allValid&&valid;
+      if(item){
+        item.classList.toggle("is-valid",valid);
+        item.classList.toggle("is-invalid",value.length>0&&!valid);
+        item.setAttribute("aria-label",(valid?"Terpenuhi: ":"Belum terpenuhi: ")+item.textContent);
+      }
+    }
+    passwordRules.classList.toggle("all-valid",allValid);
+    return allValid;
+  }
+  function emailLooksValid(value){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  }
+
+  function updateSubmitAvailability(){
+    if(mode==="signup"){
+      const passwordValid=updatePasswordRules()===true;
+      const email=emailInput.value.trim().toLowerCase();
+      const fieldsValid=Boolean(nameInput.value.trim()&&emailLooksValid(email)&&passwordValid);
+      if(!fieldsValid){
+        captchaChallenge=null;captchaPassToken="";captchaEmail="";
+        if(captchaContainer)captchaContainer.hidden=true;
+        const question=document.getElementById("ntCaptchaQuestion");
+        const feedback=document.getElementById("ntCaptchaFeedback");
+        if(question)question.textContent="Tantangan akan muncul setelah semua data valid.";
+        if(feedback)feedback.textContent="";
+      }else{
+        if(captchaEmail&&captchaEmail!==email){captchaChallenge=null;captchaPassToken="";captchaEmail="";}
+        const captchaPassed=Boolean(captchaPassToken&&captchaEmail===email);
+        if(captchaContainer)captchaContainer.hidden=captchaPassed;
+        if(!captchaPassed&&!captchaChallenge&&!captchaLoading)loadInternalCaptcha(email);
+      }
+      submit.disabled=!(fieldsValid&&Boolean(captchaPassToken)&&captchaEmail===email);
+    }else{
+      if(captchaContainer)captchaContainer.hidden=true;
+      submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
+    }
+  }
+  function showStatus(message,success=false){
+    status.textContent=message||"";
+    status.classList.toggle("success",Boolean(success));
+  }
+  function setBusy(busy){
+    if(busy)submit.disabled=true;
+    else updateSubmitAvailability();
+    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
+  }
+  function showChooser(){
+    chooser.hidden=false;
+    emailScreen.hidden=true;
+    showStatus("");
+  }
+  function showEmail(nextMode){
+    mode=nextMode;
+    chooser.hidden=true;
+    emailScreen.hidden=false;
+    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create your account":"Sign In";
+    document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
+    nameField.hidden=mode!=="signup";
+    nameInput.required=mode==="signup";
+    passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
+    passwordInput.minLength=mode==="signup"?8:1;
+    passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
+    if(passwordRules)passwordRules.hidden=mode!=="signup"||(!passwordInput.value&&document.activeElement!==passwordInput);
+    if(passwordToggle){
+      passwordToggle.hidden=false;
+      passwordInput.type="password";
+      passwordToggle.setAttribute("aria-pressed","false");
+      passwordToggle.setAttribute("aria-label","Tampilkan password");
+      passwordToggle.title="Tampilkan password";
+    }
+    submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
+    updatePasswordRules();
+    updateSubmitAvailability();
+    // Only show the Sign In link beneath the signup form.
+    // The Create Account entry stays on the initial login chooser.
+    switchText.hidden=mode!=="signup";
+    switchText.replaceChildren();
+    if(mode==="signup"){
+      const switchLabel=document.createTextNode("Already have an account? ");
+      const switchButton=document.createElement("button");
+      switchButton.type="button";
+      switchButton.className="nt-auth-switch-link";
+      switchButton.textContent="Sign in";
+      switchButton.addEventListener("click",()=>showEmail("signin"));
+      switchText.append(switchLabel,switchButton);
+    }
+    captchaContainer.hidden=mode!=="signup";
+    showStatus("");
+    updateSubmitAvailability();
+  }
+  function finishLogin(data){
+    // Never expose the application as authenticated until the Worker has
+    // issued a token and the app session has been verified.
+    if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
+    localStorage.setItem("neiltzy_token",data.token);
+    localStorage.removeItem("auth_token");
+    authState.user={...data.user,role:data.role||data.user.role||"user"};
+    window.__NEILTZY_USER__=authState.user;
+    if(accountName)accountName.textContent=authState.user.name||authState.user.email||"Pengguna";
+    if(accountEmail)accountEmail.textContent=authState.user.email||"";
+    if(accountRole)accountRole.textContent=data.isDeveloper||data.role==="developer"?"Developer":"Akun terverifikasi";
+    if(accountWrap)accountWrap.hidden=false;
+    publishAuthState("authenticated",authState.user);
+    setAppSessionState("active");
+    if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
+    if(presenceText)presenceText.textContent="Online";
+    startSessionHeartbeat();
+    document.body.dataset.authenticated="true";
+    if(logoutButton)logoutButton.textContent="Keluar";
+    document.body.classList.remove("auth-locked");
+    root.hidden=true;
+    root.setAttribute("aria-hidden","true");
+    window.dispatchEvent(new CustomEvent("neiltzy:authenticated",{detail:authState.user}));
+    window.location.replace("/dashboard.html");
+  }
+  async function postAuth(payload){
+    const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
+    const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
+    if(!response.ok||!data.success){
+      const error=new Error(data.error||"Autentikasi gagal.");
+      error.code=data.code||"AUTH_ERROR";
+      error.status=response.status;
+      throw error;
+    }
+    return data;
+  }
+  async function loadInternalCaptcha(email, options={}){
+    if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
+    captchaLoading=true;captchaEmail=email;
+    const question=document.getElementById("ntCaptchaQuestion");
+    const feedback=document.getElementById("ntCaptchaFeedback");
+    const verifyButton=document.getElementById("ntCaptchaVerify");
+    if(question)question.textContent="Menyiapkan verifikasi…";
+    if(feedback&&!options.preserveFeedback)feedback.textContent="";
+    if(verifyButton)verifyButton.disabled=true;
+    try{
+      const result=await postAuth({action:"captcha_challenge",email});
+      if(captchaEmail!==email)return;
+      captchaChallenge=result.challengeId;
+      if(question)question.textContent=result.question;
+    }catch(error){
+      if(question)question.textContent="CAPTCHA tidak dapat dimuat. Periksa koneksi lalu coba lagi.";
+      captchaChallenge="unavailable";
+      if(feedback)feedback.textContent=error.message||"Tantangan tidak tersedia.";
+    }finally{
+      captchaLoading=false;
+      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent=captchaChallenge==="unavailable"?"Coba lagi":"Verifikasi";}
+      updateSubmitAvailability();
+    }
+  }
+  async function verifyInternalCaptcha(){
+    const answer=document.getElementById("ntCaptchaAnswer");
+    const feedback=document.getElementById("ntCaptchaFeedback");
+    const verifyButton=document.getElementById("ntCaptchaVerify");
+    if(!answer)return;
+    if(!answer.value.trim()){
+      if(feedback)feedback.textContent="Masukkan jawaban CAPTCHA terlebih dahulu.";
+      answer.focus();
+      return;
+    }
+    if(!captchaChallenge||captchaChallenge==="unavailable"){
+      if(feedback)feedback.textContent="Tantangan belum siap. Meminta tantangan baru…";
+      captchaChallenge=null;
+      await loadInternalCaptcha(emailInput.value.trim().toLowerCase());
+      return;
+    }
+    if(captchaVerifying)return;
+    captchaVerifying=true;
+    if(verifyButton){verifyButton.disabled=true;verifyButton.textContent="Memeriksa…";}
+    if(feedback)feedback.textContent="Memeriksa jawaban…";
+    try{
+      const result=await postAuth({action:"captcha_verify",challengeId:captchaChallenge,answer:answer.value,email:emailInput.value.trim()});
+      captchaPassToken=result.captchaPassToken;
+      captchaChallenge=null;answer.value="";
+      if(captchaContainer)captchaContainer.hidden=true;
+      if(feedback)feedback.textContent="";
+      showStatus("Verifikasi berhasil. Pendaftaran siap dikirim.",true);
+    }catch(error){
+      captchaChallenge=null;captchaPassToken="";
+      if(feedback)feedback.textContent=error.message||"Jawaban belum sesuai. Silakan coba lagi.";
+    }finally{
+      captchaVerifying=false;
+      if(verifyButton){verifyButton.disabled=false;verifyButton.textContent="Verifikasi";}
+      updateSubmitAvailability();
+      if(!captchaPassToken)loadInternalCaptcha(emailInput.value.trim().toLowerCase(),{preserveFeedback:true});
+    }
+  }
+  async function initialize(){
+    publishAuthState("loading",null,null);
+    try {
+      authConfig=await postAuth({action:"config"});
+    } catch(error) {
+      console.warn("Authentication configuration unavailable:",error);
+      authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
+    }
+    const callbackToken=googleToken||githubToken;
+    if(callbackToken){
+      window.history.replaceState(null,"",window.location.pathname+window.location.search);
+      try{
+        const data=await postAuth({action:"session",token:callbackToken});
+        finishLogin({...data,token:callbackToken});
+        return;
+      }catch(error){
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+        const message=error.message||"Verifikasi sesi penyedia identitas gagal.";
+        if(googleToken)googleSessionError=message; else githubSessionError=message;
+        if(providerStatus)providerStatus.textContent=(googleToken?"Login Google":"Login GitHub")+" belum selesai: "+message;
+      }
+    }
+    const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(existing){
+      try{
+        const data=await postAuth({action:"session",token:existing});
+        localStorage.setItem("neiltzy_token",existing);
+        localStorage.removeItem("auth_token");
+        finishLogin({...data,token:existing});
+        return;
+      }catch(_){
+        localStorage.removeItem("neiltzy_token");
+        localStorage.removeItem("auth_token");
+      }
+    }
+    publishAuthState("guest",null,googleSessionError||githubSessionError||null);
+    document.body.classList.add("auth-locked");
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    updateSubmitAvailability();
+    if(googleButton){
+      const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
+      const configured=directConfigured;
+      googleButton.disabled=false;
+      googleButton.dataset.configured=configured?"true":"false";
+      googleButton.dataset.fallbackConfigured="false";
+      let badge=googleButton.querySelector(".nt-auth-soon");
+      if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
+      badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
+      googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
+    }
+    if(githubButton){
+      const configured=Boolean(authConfig.providers&&authConfig.providers.github);
+      githubButton.disabled=false;
+      githubButton.dataset.configured=configured?"true":"false";
+      let badge=githubButton.querySelector(".nt-auth-soon");
+      if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";githubButton.appendChild(badge);}
+      badge.textContent=configured?"Ready":"Not configured";
+      githubButton.setAttribute("aria-label",configured?"Sign in with GitHub":"GitHub sign-in belum dikonfigurasi");
+    }
+    if(providerStatus){
+      providerStatus.textContent=googleSessionError
+        ?"Login Google belum selesai: "+googleSessionError
+        :githubSessionError
+          ?"Login GitHub belum selesai: "+githubSessionError
+          :(authConfig.providers.google&&authConfig.providers.github
+            ?"Masuk dengan email, Google, atau GitHub."
+            :authConfig.providers.google
+              ?"Masuk dengan email atau akun Google."
+              :authConfig.providers.github
+                ?"Masuk dengan email atau akun GitHub."
+                :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
+    }
+  }
+  if(logoutButton)logoutButton.addEventListener("click",()=>{
+    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    if(token){
+      fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
+    }
+    localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+    if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+    authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
+    setAppSessionState("none");
+    delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+    if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+    if(presenceText)presenceText.textContent="Offline";
+    window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
+    if(accountWrap)accountWrap.hidden=true;
+    if(accountPanel)accountPanel.hidden=true;
+    if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
+    if(accountName)accountName.textContent="Pengguna";
+    if(accountEmail)accountEmail.textContent="";
+    if(accountRole)accountRole.textContent="Akun terverifikasi";
+    document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
+    logoutButton.textContent="Masuk / Daftar";showChooser();
+  });
+  if(accountToggle&&accountPanel){
+    accountToggle.addEventListener("click",()=>{
+      const willOpen=accountPanel.hidden;
+      accountPanel.hidden=!willOpen;
+      accountToggle.setAttribute("aria-expanded",String(willOpen));
+    });
+    document.addEventListener("click",event=>{
+      if(accountWrap&&!accountWrap.contains(event.target)){
+        accountPanel.hidden=true;
+        accountToggle.setAttribute("aria-expanded","false");
+      }
+    });
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"){
+        accountPanel.hidden=true;
+        accountToggle.setAttribute("aria-expanded","false");
+      }
+    });
+  }
+  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
+    // Create Account on the initial chooser is for users who need a Google account.
+    // NEILTzy email/password registration remains available only through Sign in with Email.
+    window.location.assign("https://accounts.google.com/signup");
+  });
+  document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+  if(passwordToggle){
+    passwordToggle.addEventListener("click",()=>{
+      const reveal=passwordInput.type==="password";
+      passwordInput.type=reveal?"text":"password";
+      passwordToggle.setAttribute("aria-pressed",String(reveal));
+      passwordToggle.setAttribute("aria-label",reveal?"Sembunyikan password":"Tampilkan password");
+      passwordToggle.title=reveal?"Sembunyikan password":"Tampilkan password";
+      passwordInput.focus();
+    });
+  }
+  passwordInput.addEventListener("focus",()=>{
+    if(mode==="signup")updatePasswordRules();
+  });
+  [nameInput,emailInput,passwordInput].forEach(input=>input.addEventListener("input",()=>{
+    if(input===passwordInput)updatePasswordRules();
+    updateSubmitAvailability();
+    if(status.textContent)showStatus("");
+  }));
+  emailInput.addEventListener("change",()=>{
+    emailInput.value=emailInput.value.trim().toLowerCase();
+    updateSubmitAvailability();
+    if(status.textContent)showStatus("");
+  });
+  const captchaVerifyButton=document.getElementById("ntCaptchaVerify");
+  if(captchaVerifyButton)captchaVerifyButton.addEventListener("click",()=>{
+    if(captchaChallenge==="unavailable"){captchaChallenge=null;loadInternalCaptcha(emailInput.value.trim().toLowerCase());return;}
+    verifyInternalCaptcha();
+  });
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const email=emailInput.value.trim();
+    const password=passwordInput.value;
+    const name=nameInput.value.trim();
+    if(!email||!password){showStatus("Masukkan email dan password.");return;}
+    if(mode==="signup"){
+      const passwordValid=updatePasswordRules()===true;
+      if(!name||!emailLooksValid(email)||!passwordValid){
+        updateSubmitAvailability();
+        const message=!name?"Nama wajib diisi.":!emailLooksValid(email)?"Format email tidak valid. Periksa kembali alamat email (contoh: nama@email.com).":"Password belum memenuhi seluruh persyaratan.";
+        showStatus(message);
+        return;
+      }
+    }
+    if(mode==="signup"&&(!captchaPassToken||captchaEmail!==email.toLowerCase())){
+      showStatus("Selesaikan CAPTCHA NEILTzy AI terlebih dahulu.");
+      updateSubmitAvailability();
+      return;
+    }
+    setBusy(true);
+    showStatus(mode==="signup"?"Menyiapkan akun…":"Menghubungi Worker untuk memeriksa sesi masuk…");
+    try{
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
+      captchaPassToken="";
+/* === RESTORED AUTH HANDLERS END === */
