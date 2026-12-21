@@ -1646,4 +1646,17 @@ if (promptInput && chatForm) {
     try{
       const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
       captchaPassToken="";
+      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
+      captchaPassToken="";
+      finishLogin(data);
+    }catch(error){
+      showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
+      if(mode==="signup"&&error.code==="CAPTCHA_FAILED"){captchaChallenge=null;captchaPassToken="";updateSubmitAvailability();}
+    }finally{setBusy(false);}
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Escape"&&emailScreen&&!emailScreen.hidden)showChooser();
+  });
+  authInitializationPromise=initialize();
+})();
 /* === RESTORED AUTH HANDLERS END === */
