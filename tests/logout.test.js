@@ -10,6 +10,7 @@ async function tokenHash(token) {
 
 function authEnv(onDelete) {
   return {
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
@@ -47,6 +48,7 @@ test("logout revokes the matching server-side session and confirms success", asy
 
 test("logout rejects malformed tokens without touching D1", async () => {
   const env = {
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: { prepare() { throw new Error("D1 must not be queried for malformed tokens"); } }
   };
