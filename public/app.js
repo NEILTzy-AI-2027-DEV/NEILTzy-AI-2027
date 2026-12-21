@@ -1293,7 +1293,11 @@ if (promptInput && chatForm) {
     return allValid;
   }
   function emailLooksValid(value){
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    const candidate=String(value||"").trim();
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(candidate))return false;
+    // Browser-native type=email check is a second client-side signal only.
+    // The Worker independently validates every registration request.
+    return !(emailInput&&emailInput.value.trim()===candidate&&emailInput.validity.typeMismatch);
   }
 
   function updateSubmitAvailability(){
