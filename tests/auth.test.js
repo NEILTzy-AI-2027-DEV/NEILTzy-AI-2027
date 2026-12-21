@@ -47,7 +47,11 @@ test("auth accepts a matching unexpired session for an active account", async ()
   const result = await authenticateRequest(new Request("https://unit.test/api/chat", {
     headers: { Authorization: "Bearer " + token }
   }), sessionEnv(await tokenHash(token), "active"));
-  assert.deepEqual(result, { authenticated: true, userId: "user-123" });
+  assert.equal(result.authenticated, true);
+  assert.equal(result.userId, "user-123");
+  assert.equal(result.user.id, "user-123");
+  assert.equal(result.user.account_status, "active");
+  assert.match(result.tokenHash, /^[a-f0-9]{64}$/);
 });
 
 test("auth rejects a valid session when its account is suspended", async () => {
@@ -58,8 +62,10 @@ test("auth rejects a valid session when its account is suspended", async () => {
   assert.equal(result.authenticated, false);
   assert.equal(result.response.status, 403);
   const body = await result.response.json();
+  assert.equal(body.success, false);
   assert.equal(body.code, "ACCOUNT_SUSPENDED");
   assert.equal(body.blocked, true);
+  assert.match(body.error, /Akun ini sedang dibatasi/);
 });
 
 test("auth rejects sessions for accounts without an active status", async () => {
