@@ -66,7 +66,7 @@ import { handleMessages } from "./api/messages.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
-  return securityHeaders(corsResponse);
+  return securityHeaders(corsResponse, request);
 }
 
 const app = {
