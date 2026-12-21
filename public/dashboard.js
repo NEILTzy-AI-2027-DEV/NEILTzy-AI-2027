@@ -14,6 +14,30 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape")setMobileMen
 document.addEventListener("click",event=>{
   if(window.matchMedia("(max-width: 900px)").matches&&sidePanel?.classList.contains("open")&&!sidePanel.contains(event.target)&&!menuButton?.contains(event.target))setMobileMenu(false);
 });$("profileButton").addEventListener("click",()=>show("account"));$("logout").addEventListener("click",async()=>{const button=$("logout");if(button.disabled)return;button.disabled=true;const activeToken=(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")||"").trim();try{if(activeToken){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),8000);try{const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token:activeToken}),keepalive:true,signal:controller.signal});const result=await response.json().catch(()=>null);if(!response.ok||!result?.success)throw new Error(result?.error||"Server belum mengonfirmasi pencabutan sesi.");}finally{clearTimeout(timeout);}}}catch(error){console.warn("NEILTzy server logout could not be confirmed:",error);}finally{localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");location.replace("/");}});$("makePrompt").addEventListener("click",()=>{const goal=$("promptGoal").value.trim();if(!goal){$("promptGoal").focus();return;}const context=$("promptContext").value.trim();$("promptResult").value="Bertindaklah sebagai ahli "+$("promptModel").value+".\n\nTUJUAN:\n"+goal+"\n\nKONTEKS DAN KEBUTUHAN:\n"+(context||"Minta klarifikasi jika informasi penting belum tersedia.")+"\n\nINSTRUKSI:\n1. Analisis kebutuhan sebelum menjawab.\n2. Berikan hasil yang akurat, terstruktur, dan dapat diterapkan.\n3. Nyatakan asumsi dan keterbatasan.\n4. Gunakan format yang mudah dipahami.\n5. Jangan mengarang fakta atau sumber.");});$("copyPrompt").addEventListener("click",async()=>{const v=$("promptResult").value;if(!v)return;try{await navigator.clipboard.writeText(v);$("copyPrompt").textContent="Tersalin ✓";}catch(e){$("promptResult").select();document.execCommand("copy");$("copyPrompt").textContent="Tersalin ✓";}});$("researchPrepare").addEventListener("click",()=>{const t=$("researchTopic").value.trim();$("researchOutput").textContent=t?"KERANGKA RISET: "+t+"\n\n1. Definisi dan latar belakang\n2. Pertanyaan utama\n3. Fakta dan data yang perlu diverifikasi\n4. Perspektif dan perbandingan\n5. Risiko, peluang, dan dampak\n6. Kesimpulan berbasis bukti\n\nFokus: "+$("researchFocus").value+"\n\nCatatan: ini kerangka awal, bukan hasil pencarian sumber.":"Masukkan topik riset terlebih dahulu.";});$("themeSelect").addEventListener("change",e=>document.body.classList.toggle("high-contrast",e.target.value==="contrast"));
+const chatModes={chat:{label:"CONVERSATION",title:"Chat dengan NEILTzy AI",placeholder:"Tuliskan pertanyaan atau instruksi yang ingin kamu kerjakan…",action:"Kirim pesan",feedback:"Mode Chat dipilih. Koneksi percakapan dashboard mandiri belum dipasang; workspace chat utama tetap dapat dibuka dari halaman awal."},image:{label:"IMAGE GENERATION",title:"Generate Image",placeholder:"Contoh: Buat ilustrasi futuristik kota Surabaya saat senja, gaya sinematik…",action:"Generate Image",feedback:"Mode Generate Image dipilih. UI siap, tetapi provider dan endpoint generasi gambar belum terhubung. Belum ada gambar yang dibuat."},video:{label:"VIDEO GENERATION",title:"Generate Video",placeholder:"Contoh: Video sinematik 8 detik tentang ombak laut saat matahari terbit…",action:"Generate Video",feedback:"Mode Generate Video dipilih. UI siap, tetapi provider dan endpoint generasi video belum terhubung. Belum ada video yang dibuat."}};
+let activeChatMode="chat";
+function setChatMode(mode){
+  if(!chatModes[mode])return;
+  activeChatMode=mode;
+  const config=chatModes[mode];
+  document.querySelectorAll("[data-chat-mode]").forEach(button=>{const active=button.dataset.chatMode===mode;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));});
+  $("ndChatModeLabel").textContent=config.label;
+  $("ndChatTitle").textContent=config.title;
+  $("ndChatPrompt").placeholder=config.placeholder;
+  $("ndChatSubmit").innerHTML=config.action+" <b>↗</b>";
+  $("ndImageOptions").hidden=mode!=="image";
+  $("ndVideoOptions").hidden=mode!=="video";
+  $("ndChatFeedback").textContent=config.feedback;
+}
+document.querySelectorAll("[data-chat-mode]").forEach(button=>button.addEventListener("click",()=>setChatMode(button.dataset.chatMode)));
+$("ndChatSubmit").addEventListener("click",()=>{
+  const prompt=$("ndChatPrompt").value.trim();
+  if(!prompt){$("ndChatPrompt").focus();$("ndChatFeedback").textContent="Masukkan prompt terlebih dahulu.";return;}
+  const messages={chat:"Prompt sudah disiapkan, tetapi pengiriman dari panel dashboard belum terhubung ke endpoint chat. Gunakan workspace utama melalui tautan di bawah.",image:"Prompt dan rasio gambar sudah dipilih. Generasi belum dijalankan karena provider gambar dan endpoint backend belum tersedia.",video:"Prompt, rasio, dan durasi video sudah dipilih. Generasi belum dijalankan karena provider video dan endpoint backend belum tersedia."};
+  $("ndChatFeedback").textContent=messages[activeChatMode];
+});
+$("ndChatClear").addEventListener("click",()=>{$("ndChatPrompt").value="";$("ndChatFeedback").textContent="Prompt dibersihkan. Mode "+(activeChatMode==="chat"?"Chat":activeChatMode==="image"?"Generate Image":"Generate Video")+" tetap dipilih.";});
+
 function initDeveloperPhotoEditor(userStoragePrefix){
 // One-tap photo replacement for the dashboard hero and all module cards.
 const photoTargets=[{id:"hero",el:document.querySelector(".nd-hero"),key:userStoragePrefix+"photo_hero",kind:"hero"},...Array.from(document.querySelectorAll(".nd-tile")).map((el,i)=>({id:"tile-"+(i+1),el,key:userStoragePrefix+"photo_tile_"+(i+1),kind:"tile"}))].filter(x=>x.el);
