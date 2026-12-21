@@ -497,3 +497,32 @@ body{
 
 /* Mobile/tablet navigation reliability */
 @media(max-width:900px){.nd-side{z-index:30;overflow-y:auto;overscroll-behavior:contain}.nd-menu{position:relative;z-index:40;display:grid;place-items:center;min-width:42px;min-height:42px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.nd-menu:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.nd-side.open{visibility:visible;pointer-events:auto}.nd-side:not(.open){pointer-events:none}}
+
+
+/* Final responsive navigation corrections: desktop uses the persistent sidebar;
+   mobile/tablet sidebar scrolls as one complete navigation panel. */
+@media (min-width: 901px) {
+  .nd-menu { display: none !important; }
+  .nd-top-brand { flex: 1 1 auto; min-width: 0; }
+  .nd-top-right { flex: 0 0 auto; }
+}
+@media (max-width: 900px) {
+  .nd-side {
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .nd-brand,
+  .nd-side > label,
+  .nd-side > nav,
+  .nd-side-bottom {
+    flex: 0 0 auto;
+  }
+  .nd-side-bottom {
+    margin-top: 24px;
+  }
+}
