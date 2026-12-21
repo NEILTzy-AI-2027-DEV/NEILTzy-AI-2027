@@ -1108,6 +1108,10 @@ if (promptInput && chatForm) {
       event.preventDefault();
       event.stopPropagation();
       const label=githubButton.querySelector("span:nth-child(2)");
+      // A deliberate provider switch must never restore a previous account.
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      window.__NEILTZY_USER__=null;
       if(label)label.textContent="Menghubungkan ke GitHub…";
       window.location.assign("/api/auth/github");
     });
