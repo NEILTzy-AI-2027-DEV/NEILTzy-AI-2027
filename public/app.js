@@ -1646,8 +1646,6 @@ if (promptInput && chatForm) {
     try{
       const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
       captchaPassToken="";
-      const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
-      captchaPassToken="";
       finishLogin(data);
     }catch(error){
       showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
