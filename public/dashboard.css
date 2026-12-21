@@ -494,3 +494,18 @@ body{
 .nd-admin-message{display:flex;align-items:flex-start;gap:11px;max-width:650px}.nd-admin-message-avatar{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:10px;background:#1b5365;color:#a6f4ff}.nd-admin-message-content{padding:14px 16px;border:1px solid rgba(115,187,211,.22);border-radius:4px 14px 14px 14px;background:rgba(22,44,64,.8)}.nd-admin-message-content>b{font-size:11px;color:#a6eaf2}.nd-admin-message-content p{margin:8px 0 10px;color:#e0eaf5;font-size:12px;line-height:1.8}.nd-admin-message-content small{color:#7e91a9;font-size:9px}.nd-admin-coming{margin:32px 0 0 41px;padding:12px 14px;border:1px dashed rgba(124,164,191,.2);border-radius:10px;color:#9aabc0;font-size:10px;display:flex;gap:9px;align-items:center}.nd-admin-coming:first-letter{color:#8de8f2}
 .nd-admin-composer{display:flex;gap:10px;padding:14px 16px;border-top:1px solid rgba(127,173,199,.18);background:rgba(5,13,25,.75)}.nd-admin-composer input{flex:1;min-width:0;padding:12px 13px;border:1px solid rgba(115,157,188,.2);border-radius:9px;background:#0a1423;color:#8999ad;font:11px "DM Sans",sans-serif}.nd-admin-composer button{padding:0 15px;border:1px solid rgba(115,157,188,.16);border-radius:9px;background:#17283a;color:#71849a;font-size:10px;font-weight:700;cursor:not-allowed;opacity:.7}
 @media(max-width:760px){.nd-admin-chat{min-height:410px}.nd-admin-chat-body{padding:20px 14px}.nd-admin-message-content p{font-size:11px}.nd-admin-composer{padding:11px}.nd-admin-preview{font-size:7px}}
+
+/* NEILTzy Documentary — principle-led content additions. */
+.nd-story-strip,.nd-principle-note,.nd-reference-preview{margin:18px 0;padding:20px;border:1px solid rgba(103,225,239,.22);border-radius:16px;background:linear-gradient(120deg,rgba(20,49,67,.82),rgba(18,24,48,.82));}
+.nd-story-strip{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.nd-story-strip small,.nd-reference-heading small{color:#8ceaf2;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.nd-story-strip h2,.nd-reference-heading h2{margin:7px 0;font:600 clamp(18px,2.2vw,25px)/1.2 'Space Grotesk';color:#f3fbff}
+.nd-story-strip p,.nd-principle-note p,.nd-reference-preview p{margin:0;color:#aebed2;font-size:11px;line-height:1.75}
+.nd-story-strip .nd-cta{white-space:nowrap;text-decoration:none}
+.nd-principle-note{background:linear-gradient(120deg,rgba(22,48,55,.62),rgba(21,27,49,.8))}
+.nd-principle-note>strong{display:block;color:#8ceaf2;font-size:9px;letter-spacing:1.4px;margin-bottom:7px}
+.nd-principle-note a,.nd-reference-heading a{display:inline-block;margin-top:10px;color:#8ceaf2;font-size:10px;font-weight:700;text-decoration:none}
+.nd-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.nd-reference-heading a{margin:0;white-space:nowrap}
+.nd-reference-preview>small{display:block;margin-top:10px;color:#788ba5;font-size:9px}
+@media(max-width:650px){.nd-story-strip{align-items:flex-start;flex-direction:column}.nd-story-strip .nd-cta{white-space:normal}.nd-reference-heading{align-items:flex-start;flex-direction:column}}
