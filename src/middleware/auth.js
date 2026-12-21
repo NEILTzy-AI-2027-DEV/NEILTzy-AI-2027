@@ -17,6 +17,9 @@ export async function verifySessionToken(env, rawToken) {
   if (!rawToken || typeof rawToken !== "string") {
     return { valid: false, error: "MISSING_TOKEN" };
   }
+  if (!/^[a-f0-9]{64}$/i.test(rawToken.trim())) {
+    return { valid: false, error: "INVALID_TOKEN" };
+  }
   if (!env?.DB) {
     return { valid: false, error: "DB_NOT_BOUND" };
   }
@@ -40,7 +43,9 @@ export async function verifySessionToken(env, rawToken) {
     return { valid: false, error: "SESSION_NOT_FOUND" };
   }
 
-  if (session.account_status && session.account_status !== "active") {
+  // A session is valid only when its owning user exists and is explicitly active.
+  // NULL/missing status must fail closed rather than silently granting access.
+  if (session.account_status !== "active") {
     return { valid: false, error: "ACCOUNT_SUSPENDED" };
   }
 
@@ -85,7 +90,12 @@ export async function authenticateRequest(request, env) {
       response: new Response(
         JSON.stringify({
           success: false,
-          error: result.error || "UNAUTHORIZED",
+          ...(result.error === "ACCOUNT_SUSPENDED"
+            ? { blocked: true, code: "ACCOUNT_SUSPENDED" }
+            : { code: result.error || "UNAUTHORIZED" }),
+          error: result.error === "ACCOUNT_SUSPENDED"
+            ? "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
+            : result.error || "UNAUTHORIZED",
         }),
         {
           status,
