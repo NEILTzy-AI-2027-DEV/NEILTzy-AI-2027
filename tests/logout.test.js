@@ -36,8 +36,8 @@ test("logout revokes the matching server-side session and confirms success", asy
   let deletedHash = null;
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "logout", token })
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=" + token },
+    body: JSON.stringify({ action: "logout" })
   }), authEnv(async hash => { deletedHash = hash; }));
 
   const payload = await response.json();
