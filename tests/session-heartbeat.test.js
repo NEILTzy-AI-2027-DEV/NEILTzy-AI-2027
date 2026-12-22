@@ -16,14 +16,14 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        if (sql.includes("FROM sessions s JOIN users u")) {
+        if (/FROM sessions s\s+JOIN users u/.test(sql)) {
           return {
             bind(hash) {
               return {
                 async first() {
                   assert.equal(hash, expectedHash);
                   return {
-                    id: "user-1",
+                    user_id: "user-1",
                     name: "Test User",
                     email: "test@example.com",
                     account_status: "active",
@@ -64,6 +64,13 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
   assert.equal(payload.online, true);
   assert.equal(payload.user.id, "user-1");
   assert.equal(typeof payload.lastSeenAt, "string");
+  assert.equal(payload.token, undefined);
+  const sessionCookie = response.headers.get("Set-Cookie") || "";
+  assert.match(sessionCookie, /^neiltzy_session=/);
+  assert.match(sessionCookie, /HttpOnly/i);
+  assert.match(sessionCookie, /Secure/i);
+  assert.match(sessionCookie, /SameSite=Lax/i);
+  assert.match(sessionCookie, /Max-Age=604800/i);
   assert.deepEqual(activityWrite.sessionId, "session-1");
   assert.equal(activityWrite.lastSeenAt, payload.lastSeenAt);
 });
@@ -91,11 +98,11 @@ test("session heartbeat blocks a suspended account", async () => {
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        if (sql.includes("FROM sessions s JOIN users u")) {
+        if (/FROM sessions s\s+JOIN users u/.test(sql)) {
           return { bind(hash) { return { async first() {
             assert.equal(hash, expectedHash);
             return {
-              id: "user-2", name: "Suspended User", email: "suspended@example.com",
+              user_id: "user-2", name: "Suspended User", email: "suspended@example.com",
               account_status: "suspended", session_id: "session-2"
             };
           } }; } };

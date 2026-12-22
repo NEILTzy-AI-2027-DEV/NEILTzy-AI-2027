@@ -1070,9 +1070,7 @@ if (promptInput && chatForm) {
   const providerStatus=document.getElementById("ntOAuthNotice");
   const oauthParams=new URLSearchParams(window.location.hash.slice(1));
   const githubError=oauthParams.get("github_error");
-  const githubToken=oauthParams.get("github_token");
   const googleError=oauthParams.get("google_error");
-  const googleToken=oauthParams.get("google_token");
   let githubSessionError=githubError||"";
   let googleSessionError=googleError||"";
   if((githubError||googleError)&&providerStatus){
@@ -1090,11 +1088,9 @@ if (promptInput && chatForm) {
       event.stopPropagation();
       const label=googleButton.querySelector("span:nth-child(2)");
       googleButton.disabled=true;
-      // Explicit Google sign-in means the user is switching identity.
-      // Do not allow an older NEILTzy token to be restored after OAuth returns.
-      localStorage.removeItem("neiltzy_token");
-      localStorage.removeItem("auth_token");
-      window.__NEILTZY_USER__=null;
+      // Keep the current session until Google OAuth succeeds. If the callback
+      // fails, initialize() can still verify and restore the existing account.
+      window.__NEILTZY_USER__=window.__NEILTZY_USER__||null;
       if(label)label.textContent="Menghubungkan ke Google…";
       // Use the Cloudflare Worker Google OAuth route.
       window.location.assign("/api/auth/google");
@@ -1174,11 +1170,9 @@ if (promptInput && chatForm) {
   let heartbeatPromise=null;
   async function heartbeatAppSession(){
     if(heartbeatPromise)return heartbeatPromise;
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return false;
     heartbeatPromise=(async()=>{
       try{
-        const result=await postAuth({action:"heartbeat",token});
+        const result=await postAuth({action:"heartbeat"});
         authState.lastSeenAt=result.lastSeenAt||new Date().toISOString();
         setAppSessionState("active");
         if(presence){presence.dataset.state="online";presence.setAttribute("aria-label","Status akun: Online");}
@@ -1220,8 +1214,6 @@ if (promptInput && chatForm) {
   }
   function startSessionHeartbeat(){
     if(heartbeatTimer)clearInterval(heartbeatTimer);
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(!token)return;
     heartbeatAppSession();
     heartbeatTimer=setInterval(()=>{
       if(document.visibilityState==="visible")heartbeatAppSession();
@@ -1244,14 +1236,8 @@ if (promptInput && chatForm) {
       sessionRetryButton.disabled=true;
       sessionRetryButton.textContent="Menyinkronkan…";
       try{
-        const existingToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-        if(existingToken){
-          if(await heartbeatAppSession())return;
-          if(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")){
-            throw new Error("Sesi internal belum dapat dijangkau. Coba lagi setelah koneksi pulih.");
-          }
-        }
-        throw new Error("Sesi aplikasi tidak tersedia. Silakan masuk kembali melalui halaman login.");
+        if(await heartbeatAppSession())return;
+        throw new Error("Sesi aplikasi belum dapat diverifikasi. Periksa koneksi lalu coba lagi.");
       }catch(error){
         setAppSessionState("pending",error.message||"Sesi aplikasi belum dapat disinkronkan.");
       }finally{
@@ -1356,28 +1342,24 @@ if (promptInput && chatForm) {
     submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
     updatePasswordRules();
     updateSubmitAvailability();
-    // Only show the Sign In link beneath the signup form.
-    // The Create Account entry stays on the initial login chooser.
-    switchText.hidden=mode!=="signup";
+    switchText.hidden=false;
     switchText.replaceChildren();
-    if(mode==="signup"){
-      const switchLabel=document.createTextNode("Already have an account? ");
-      const switchButton=document.createElement("button");
-      switchButton.type="button";
-      switchButton.className="nt-auth-switch-link";
-      switchButton.textContent="Sign in";
-      switchButton.addEventListener("click",()=>showEmail("signin"));
-      switchText.append(switchLabel,switchButton);
-    }
+    const switchLabel=document.createTextNode(mode==="signup"?"Already have an account? ":"Belum punya akun? ");
+    const switchButton=document.createElement("button");
+    switchButton.type="button";
+    switchButton.className="nt-auth-switch-link";
+    switchButton.textContent=mode==="signup"?"Sign in":"Create account";
+    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+    switchText.append(switchLabel,switchButton);
     captchaContainer.hidden=mode!=="signup";
     showStatus("");
     updateSubmitAvailability();
   }
   function finishLogin(data){
     // Never expose the application as authenticated until the Worker has
-    // issued a token and the app session has been verified.
-    if(!data||!data.token||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
-    localStorage.setItem("neiltzy_token",data.token);
+    // issued and verified the HttpOnly-backed application session.
+    if(!data||!data.user)throw new Error("Sesi aplikasi belum berhasil diverifikasi.");
+    localStorage.removeItem("neiltzy_token");
     localStorage.removeItem("auth_token");
     authState.user={...data.user,role:data.role||data.user.role||"user"};
     window.__NEILTZY_USER__=authState.user;
@@ -1399,7 +1381,13 @@ if (promptInput && chatForm) {
     window.location.replace("/dashboard.html");
   }
   async function postAuth(payload){
-    const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)},12000);
+    const response=await fetchWithTimeout("/api/auth",{
+      method:"POST",
+      credentials:"same-origin",
+      cache:"no-store",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    },12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
     if(!response.ok||!data.success){
       const error=new Error(data.error||"Autentikasi gagal.");
@@ -1408,6 +1396,29 @@ if (promptInput && chatForm) {
       throw error;
     }
     return data;
+  }
+  function waitForSessionRetry(delayMs){
+    return new Promise(resolve=>setTimeout(resolve,delayMs));
+  }
+  async function verifySessionWithRetry(legacyToken){
+    const delays=[0,500,1200];
+    let lastError=null;
+    for(let attempt=0;attempt<delays.length;attempt++){
+      if(delays[attempt])await waitForSessionRetry(delays[attempt]);
+      try{
+        return await postAuth({action:"session",...(legacyToken?{token:legacyToken}:{})});
+      }catch(error){
+        lastError=error;
+        // Missing/expired credentials are definitive. Retry only transport,
+        // rate-limit, and server failures that may be temporary during OAuth return.
+        const transient=!error.status||error.status===408||error.status===425||error.status===429||error.status>=500;
+        if(!transient||attempt===delays.length-1)throw error;
+        console.warn("Session verification temporarily unavailable; retrying.",{
+          attempt:attempt+1,status:error.status||0,code:error.code||"NETWORK_ERROR"
+        });
+      }
+    }
+    throw lastError||new Error("Sesi belum dapat diverifikasi.");
   }
   async function loadInternalCaptcha(email, options={}){
     if(captchaLoading||captchaVerifying||captchaChallenge||captchaPassToken)return;
@@ -1478,32 +1489,29 @@ if (promptInput && chatForm) {
       console.warn("Authentication configuration unavailable:",error);
       authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
     }
-    const callbackToken=googleToken||githubToken;
-    if(callbackToken){
-      window.history.replaceState(null,"",window.location.pathname+window.location.search);
-      try{
-        const data=await postAuth({action:"session",token:callbackToken});
-        finishLogin({...data,token:callbackToken});
-        return;
-      }catch(error){
+    const legacyToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
+    try{
+      // One-time compatibility exchange for sessions issued before the HttpOnly
+      // cookie rollout. All subsequent requests use the server-managed cookie.
+      const data=await verifySessionWithRetry(legacyToken);
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      finishLogin(data);
+      return;
+    }catch(error){
+      if(legacyToken&&(error.status===401||error.status===403)){
         localStorage.removeItem("neiltzy_token");
         localStorage.removeItem("auth_token");
-        const message=error.message||"Verifikasi sesi penyedia identitas gagal.";
-        if(googleToken)googleSessionError=message; else githubSessionError=message;
-        if(providerStatus)providerStatus.textContent=(googleToken?"Login Google":"Login GitHub")+" belum selesai: "+message;
       }
-    }
-    const existing=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(existing){
-      try{
-        const data=await postAuth({action:"session",token:existing});
-        localStorage.setItem("neiltzy_token",existing);
-        localStorage.removeItem("auth_token");
-        finishLogin({...data,token:existing});
-        return;
-      }catch(_){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
+      if(error.status>=500||error.status===429||!error.status){
+        console.warn("Session remains unverified after retry; preserving credentials for the next page load.",{
+          status:error.status||0,code:error.code||"NETWORK_ERROR"
+        });
+      }
+      if(googleError)googleSessionError=googleError;
+      if(githubError)githubSessionError=githubError;
+      if(!googleSessionError&&!githubSessionError&&(error.status>=500||error.status===429||!error.status)){
+        googleSessionError="Koneksi pemeriksaan sesi sedang terganggu. Muat ulang halaman untuk mencoba kembali.";
       }
     }
     publishAuthState("guest",null,googleSessionError||githubSessionError||null);
@@ -1514,12 +1522,12 @@ if (promptInput && chatForm) {
     if(googleButton){
       const directConfigured=Boolean(authConfig.providers&&authConfig.providers.googleDirect);
       const configured=directConfigured;
-      googleButton.disabled=false;
+      googleButton.disabled=!configured;
       googleButton.dataset.configured=configured?"true":"false";
       googleButton.dataset.fallbackConfigured="false";
       let badge=googleButton.querySelector(".nt-auth-soon");
       if(!badge){badge=document.createElement("span");badge.className="nt-auth-soon";googleButton.appendChild(badge);}
-      badge.textContent=directConfigured?"Cloudflare Worker":"Not configured";
+      badge.textContent=directConfigured?"Ready":"Belum tersedia";
       googleButton.setAttribute("aria-label",configured?"Sign in with Google":"Google sign-in belum dikonfigurasi");
     }
     if(githubButton){
@@ -1546,10 +1554,7 @@ if (promptInput && chatForm) {
     }
   }
   if(logoutButton)logoutButton.addEventListener("click",()=>{
-    const token=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-    if(token){
-      fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})}).catch(()=>{});
-    }
+    fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{});
     localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
     if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
     authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
@@ -1586,7 +1591,7 @@ if (promptInput && chatForm) {
       }
     });
   }
-  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signup"));
+  document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signin"));
   document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
     // Create Account on the initial chooser is for users who need a Google account.
     // NEILTzy email/password registration remains available only through Sign in with Email.

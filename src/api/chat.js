@@ -22,12 +22,10 @@ export async function handleChat(request, env, ctx) {
       return Response.json({ success: false, error: "Pesan tidak valid." }, { status: 400 });
     }
 
-    const authorization = request.headers.get("Authorization") || "";
+    const cookieHeader = request.headers.get("Cookie") || "";
+    const hasSessionCookie = cookieHeader.split(";").some(part => part.trim().startsWith("neiltzy_session="));
     let userId = null;
-    if (authorization) {
-      if (!authorization.startsWith("Bearer ")) {
-        return Response.json({ success: false, error: "Format token autentikasi tidak valid." }, { status: 401 });
-      }
+    if (hasSessionCookie) {
       const authentication = await authenticateRequest(request, env);
       if (!authentication.authenticated) return authentication.response;
       userId = authentication.userId;

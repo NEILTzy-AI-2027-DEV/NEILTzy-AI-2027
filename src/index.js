@@ -82,7 +82,28 @@ const app = {
       const path = url.pathname;
       let response;
 
-      if (path === "/api/health" && request.method === "GET") {
+      // The dashboard HTML is private: verify the server-side session before
+      // allowing Cloudflare Static Assets to return the document.
+      if (path === "/dashboard" || path === "/dashboard.html" || path === "/dashboard/") {
+        const auth = await requireUser(request, env);
+        if (!auth.authorized) {
+          if (auth.response.status === 401 || auth.response.status === 403) {
+            response = Response.redirect(new URL("/", request.url), 302);
+          } else {
+            response = auth.response;
+          }
+        } else if (!env.ASSETS) {
+          response = Response.json({ success: false, error: "Static assets belum tersedia." }, { status: 503 });
+        } else if (path === "/dashboard/") {
+          response = Response.redirect(new URL("/dashboard", request.url), 302);
+        } else {
+          const asset = await env.ASSETS.fetch(request);
+          const headers = new Headers(asset.headers);
+          headers.set("Cache-Control", "private, no-store");
+          response = new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+        }
+
+      } else if (path === "/api/health" && request.method === "GET") {
         response = Response.json({
           success: true,
           platform: "NEILTzy AI 2027",

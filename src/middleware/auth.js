@@ -80,8 +80,51 @@ export async function verifySessionToken(env, rawToken) {
   };
 }
 
+function extractSessionCookieToken(request, cookieName = SESSION_COOKIE_NAME) {
+  const cookieHeader = request?.headers?.get("Cookie") || "";
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const trimmed = part.trim();
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    if (key === cookieName) {
+      const val = trimmed.slice(eqIdx + 1).trim();
+      if (!val) return null;
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return null;
+}
+
+export const SESSION_COOKIE_NAME = "neiltzy_session";
+
+export function readSessionCookie(request, cookieName = SESSION_COOKIE_NAME) {
+  return extractSessionCookieToken(request, cookieName);
+}
+
+export async function hashSessionToken(rawToken) {
+  return sha256Hex(rawToken);
+}
+
 export async function authenticateRequest(request, env) {
-  const token = extractBearerToken(request);
+  const cookieToken = readSessionCookie(request);
+  const token = cookieToken && /^[a-f0-9]{64}$/i.test(cookieToken.trim())
+    ? cookieToken.trim()
+    : null;
+  if (!token) {
+    return {
+      authenticated: false,
+      response: new Response(
+        JSON.stringify({ success: false, code: "UNAUTHORIZED", error: "UNAUTHORIZED" }),
+        { status: 401, headers: { "Content-Type": "application/json; charset=utf-8" } }
+      ),
+    };
+  }
   const result = await verifySessionToken(env, token);
   if (!result.valid) {
     const status = result.error === "ACCOUNT_SUSPENDED" ? 403 : 401;

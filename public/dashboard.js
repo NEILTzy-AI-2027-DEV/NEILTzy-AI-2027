@@ -26,7 +26,7 @@ async function requestVerifiedSession(){
   for(let attempt=0;attempt<3;attempt++){
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),9000);
     try{
-      const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session",token}),signal:controller.signal});
+      const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session",...(legacyToken?{token:legacyToken}:{})}),signal:controller.signal});
       const data=await response.json().catch(()=>null);
       if(response.ok&&data?.success&&data.user)return data;
       const error=new Error(data?.error||"Server belum dapat memverifikasi session.");
@@ -71,11 +71,9 @@ boot();
 let securityCheckRunning=false;
 setInterval(async()=>{
   if(securityCheckRunning||document.visibilityState!=="visible")return;
-  const currentToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
-  if(!currentToken){location.replace("/");return;}
   securityCheckRunning=true;
   try{
-    const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"heartbeat",token:currentToken})});
+    const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"heartbeat"})});
     const data=await response.json().catch(()=>({}));
     if(response.status===401||response.status===403||data.blocked){
       localStorage.removeItem("neiltzy_token");
