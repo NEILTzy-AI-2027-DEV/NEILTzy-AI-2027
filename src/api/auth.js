@@ -656,23 +656,27 @@ export async function handleAuth(request, env) {
     return json({ success: false, error: "Method not allowed" }, 405);
   }
 
-  const requestGuard = await enforceRateLimit(
-    env,
-    "ACCOUNT_API_RATE_LIMITER",
-    "auth:request:" + rateLimitIp
-  );
-  if (requestGuard) return requestGuard;
-
   try {
     const body = await request.json();
     const action = String(body.action || "unknown");
 
-    const rateLimitResponse = await enforceRateLimit(
-      env,
-      "AUTH_RATE_LIMITER",
-      "auth:" + action + ":" + rateLimitIp
-    );
-    if (rateLimitResponse) return rateLimitResponse;
+    // Logout must remain available even when rate-limit services are unavailable
+    // or the caller has exhausted an unrelated authentication request budget.
+    if (action !== "logout") {
+      const requestGuard = await enforceRateLimit(
+        env,
+        "ACCOUNT_API_RATE_LIMITER",
+        "auth:request:" + rateLimitIp
+      );
+      if (requestGuard) return requestGuard;
+
+      const rateLimitResponse = await enforceRateLimit(
+        env,
+        "AUTH_RATE_LIMITER",
+        "auth:" + action + ":" + rateLimitIp
+      );
+      if (rateLimitResponse) return rateLimitResponse;
+    }
 
     if (action === "config") {
       return json({
@@ -728,6 +732,30 @@ export async function handleAuth(request, env) {
       });
     }
 
+    if (action === "logout") {
+      const token = String(readSessionCookie(request) || "");
+
+      // A missing or malformed cookie is already unauthenticated. Clear any
+      // stale browser cookie and make logout safely repeatable.
+      if (!TOKEN_HEX_REGEX.test(token)) {
+        const response = json({ success: true, message: "Sesi lokal telah diakhiri." });
+        response.headers.append("Set-Cookie", clearSessionCookie());
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+      }
+
+      if (!env.DB) {
+        return json({ success: false, error: "Database belum tersedia untuk mencabut sesi." }, 503);
+      }
+
+      const tokenHash = await hashToken(token);
+      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+      const response = json({ success: true, message: "Sesi berhasil diakhiri." });
+      response.headers.append("Set-Cookie", clearSessionCookie());
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+
     if (!env.DB) {
       return json({ success: false, error: "Database belum tersedia." }, 503);
     }
@@ -752,20 +780,6 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
-    }
-
-    if (action === "logout") {
-      const cookieToken = readSessionCookie(request);
-      const token = String(cookieToken || "");
-      if (!TOKEN_HEX_REGEX.test(token)) {
-        return json({ success: false, error: "Token sesi tidak valid." }, 401);
-      }
-      const tokenHash = await hashToken(token);
-      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
-      const response = json({ success: true, message: "Sesi berhasil diakhiri." });
-      response.headers.append("Set-Cookie", clearSessionCookie());
-      response.headers.set("Cache-Control", "no-store");
-      return response;
     }
 
     if (action === "admin_set_account_status") {
