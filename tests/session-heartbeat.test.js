@@ -133,7 +133,7 @@ test("session verification prefers the canonical cookie over a stale client toke
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        if (/FROM sessions s\\s+JOIN users u/.test(sql)) {
+        if (/FROM sessions s\s+JOIN users u/.test(sql)) {
           return { bind(hash) { return { async first() {
             assert.equal(hash, expectedHash);
             return {
