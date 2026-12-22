@@ -1348,7 +1348,7 @@ if (promptInput && chatForm) {
     const switchButton=document.createElement("button");
     switchButton.type="button";
     switchButton.className="nt-auth-switch-link";
-    switchButton.textContent=mode==="signup"?"Sign in":"Create account";
+    switchButton.textContent=mode==="signup"?"Masuk":"Buat akun";
     switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
     switchText.append(switchLabel,switchButton);
     captchaContainer.hidden=mode!=="signup";

@@ -368,3 +368,26 @@ body.auth-locked::after{
 .nt-captcha-verify{min-width:104px;padding:0 12px;border:1px solid #0868c9;border-radius:9px;background:linear-gradient(135deg,#0879dc,#0753b5);color:#fff;font:750 12px Inter,system-ui,sans-serif;cursor:pointer}
 .nt-captcha-verify:disabled{opacity:.55;cursor:not-allowed}
 .nt-captcha-feedback{min-height:16px;margin:0;text-align:center;color:#a34444;font-size:10px;line-height:1.45}
+
+
+/* Make the email sign-up path clear and comfortably tappable on mobile. */
+#neiltzyAuthModal .nt-auth-switch{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;
+  margin:20px 0 2px;padding:16px 8px 4px;border-top:1px solid #dce7f4;
+  color:#405572;font-size:14px;line-height:1.5;font-weight:600;
+}
+#neiltzyAuthModal .nt-auth-switch button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  padding:0 15px;border:1px solid #9cc9ee;border-radius:999px;
+  background:#edf7ff;color:#075fae;font:800 14px/1 Inter,system-ui,sans-serif;
+  text-decoration:none;cursor:pointer;touch-action:manipulation;
+}
+#neiltzyAuthModal .nt-auth-switch button:hover,
+#neiltzyAuthModal .nt-auth-switch button:focus-visible{
+  border-color:#0878d8;background:#e0f1ff;color:#034f91;
+  outline:2px solid rgba(8,120,216,.18);outline-offset:2px;
+}
+@media(max-width:600px){
+  #neiltzyAuthModal .nt-auth-switch{margin-top:18px;padding-top:14px;font-size:14px;}
+  #neiltzyAuthModal .nt-auth-switch button{min-height:42px;font-size:14px;}
+}
