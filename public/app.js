@@ -1553,24 +1553,39 @@ if (promptInput && chatForm) {
                 :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
     }
   }
-  if(logoutButton)logoutButton.addEventListener("click",()=>{
-    fetch("/api/auth",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})}).catch(()=>{});
-    localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
-    if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
-    authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
-    setAppSessionState("none");
-    delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
-    if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
-    if(presenceText)presenceText.textContent="Offline";
-    window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
-    if(accountWrap)accountWrap.hidden=true;
-    if(accountPanel)accountPanel.hidden=true;
-    if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
-    if(accountName)accountName.textContent="Pengguna";
-    if(accountEmail)accountEmail.textContent="";
-    if(accountRole)accountRole.textContent="Akun terverifikasi";
-    document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
-    logoutButton.textContent="Masuk / Daftar";showChooser();
+  if(logoutButton)logoutButton.addEventListener("click",async()=>{
+    if(logoutButton.disabled)return;
+    const token=(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")||"").trim();
+    logoutButton.disabled=true;
+    const previousLabel=logoutButton.textContent;
+    logoutButton.textContent="Mengakhiri sesi…";
+    try{
+      if(token){
+        const response=await fetchWithTimeout("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout",token})},8000);
+        const data=await response.json().catch(()=>null);
+        if(!response.ok||!data?.success)throw new Error(data?.error||"Server belum mengonfirmasi pencabutan sesi.");
+      }
+      localStorage.removeItem("neiltzy_token");localStorage.removeItem("auth_token");
+      if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+      authState.appSession="none";authState.lastSeenAt=null;publishAuthState("guest",null,null);
+      setAppSessionState("none");
+      delete window.__NEILTZY_USER__;delete document.body.dataset.authenticated;
+      if(presence){presence.dataset.state="offline";presence.setAttribute("aria-label","Status akun: Offline");}
+      if(presenceText)presenceText.textContent="Offline";
+      window.dispatchEvent(new CustomEvent("neiltzy:loggedout"));
+      if(accountWrap)accountWrap.hidden=true;
+      if(accountPanel)accountPanel.hidden=true;
+      if(accountToggle)accountToggle.setAttribute("aria-expanded","false");
+      if(accountName)accountName.textContent="Pengguna";
+      if(accountEmail)accountEmail.textContent="";
+      if(accountRole)accountRole.textContent="Akun terverifikasi";
+      document.body.classList.add("auth-locked");root.hidden=false;root.setAttribute("aria-hidden","false");
+      logoutButton.disabled=false;logoutButton.textContent="Masuk / Daftar";showChooser();
+    }catch(error){
+      console.warn("NEILTzy server logout could not be confirmed:",error);
+      logoutButton.disabled=false;logoutButton.textContent=previousLabel;
+      alert("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Token tetap disimpan. Periksa koneksi lalu coba lagi.");
+    }
   });
   if(accountToggle&&accountPanel){
     accountToggle.addEventListener("click",()=>{

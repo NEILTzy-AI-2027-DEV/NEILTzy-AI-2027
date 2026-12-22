@@ -746,8 +746,16 @@ export async function handleAuth(request, env) {
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
+      const tokenHash = await hashToken(token);
+
+      if (env?.DB && typeof env.DB.prepare === "function") {
+
+      	await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+
+      }
+
       const response = json({ success: true, message: "Sesi berhasil diakhiri." });
-      response.headers.append("Set-Cookie", clearSessionCookie());
+      response.headers.append("Set-Cookie", `neiltzy_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
