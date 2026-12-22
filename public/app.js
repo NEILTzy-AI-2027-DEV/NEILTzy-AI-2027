@@ -797,7 +797,6 @@ if (promptInput && chatForm) {
   function isLoggedIn() {
     return Boolean(
       window.__NEILTZY_USER__ ||
-      readStoredAuthToken() ||
       document.body.dataset.authenticated === "true"
     );
   }
