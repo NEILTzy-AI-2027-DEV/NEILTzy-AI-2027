@@ -740,7 +740,7 @@ export async function handleAuth(request, env) {
           error: "Identitas Google cadangan tidak valid atau email belum terverifikasi."
         }, 401);
       }
-      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "google", providerSubject: identity.id });
+      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "supabase-google", providerSubject: identity.id });
       if (account.blocked) return blockedAccountResponse();
 
       const session = await createSession(env, account.user);
