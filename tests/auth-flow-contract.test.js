@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { handleAuth } from "../src/api/auth.js";
 
 const [auth, app] = await Promise.all([
   readFile(new URL("../src/api/auth.js", import.meta.url), "utf8"),
@@ -50,4 +51,50 @@ test("account administration does not accept a client-supplied legacy token", as
     DB: { prepare() { throw new Error("Unauthenticated admin requests must not query D1"); } }
   });
   assert.equal(response.status, 401);
+});
+
+test("developer account-status action succeeds with the authenticated cookie session", async () => {
+  const token = "f".repeat(64);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const writes = [];
+  const env = {
+    DEVELOPER_EMAILS: "developer@example.com",
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: {
+      prepare(sql) {
+        if (sql.includes("FROM sessions s") && sql.includes("LEFT JOIN users u")) {
+          return { bind(value) { return { async first() {
+            assert.equal(value, hash);
+            return {
+              id: "session-1", user_id: "developer-1", expires_at: "2099-01-01T00:00:00.000Z",
+              email: "developer@example.com", name: "Developer", account_status: "active"
+            };
+          } }; } };
+        }
+        if (sql.includes("SELECT id FROM users WHERE email")) {
+          return { bind(email) { assert.equal(email, "target@example.com"); return { async first() { return { id: "target-1" }; } }; } };
+        }
+        return { bind(...values) { return { async run() { writes.push({ sql, values }); return { success: true }; } }; } };
+      }
+    }
+  };
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=" + token },
+    body: JSON.stringify({ action: "admin_set_account_status", email: "target@example.com", status: "suspended", reason: "security review" })
+  }), env);
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.success, true);
+  assert.equal(writes.some(write => write.sql.includes("UPDATE users SET account_status")), true);
+  assert.equal(writes.some(write => write.sql.includes("DELETE FROM sessions WHERE user_id")), true);
+  assert.equal(writes.some(write => write.sql.includes("INSERT INTO account_security_events")), true);
+});
+
+test("Google, GitHub, and Supabase fallback callbacks use separate stable provider namespaces", () => {
+  assert.match(auth, /provider: "google", providerSubject: identity\.id/);
+  assert.match(auth, /provider: "github", providerSubject: String\(profile\.id\)/);
+  assert.match(auth, /provider: "supabase-google", providerSubject: identity\.id/);
 });
