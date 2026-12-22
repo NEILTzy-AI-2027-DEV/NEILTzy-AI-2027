@@ -1521,7 +1521,6 @@ if (promptInput && chatForm) {
   }
   if(logoutButton)logoutButton.addEventListener("click",async()=>{
     if(logoutButton.disabled)return;
-    const legacyToken=(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")||"").trim();
     logoutButton.disabled=true;
     const previousLabel=logoutButton.textContent;
     logoutButton.textContent="Mengakhiri sesi…";
@@ -1531,7 +1530,7 @@ if (promptInput && chatForm) {
         credentials:"same-origin",
         cache:"no-store",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"logout",...(legacyToken?{token:legacyToken}:{})})
+        body:JSON.stringify({action:"logout"})
       },8000);
       const data=await response.json().catch(()=>null);
       if(!response.ok||!data?.success)throw new Error(data?.error||"Server belum mengonfirmasi pencabutan sesi.");
