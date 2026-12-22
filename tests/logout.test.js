@@ -66,20 +66,22 @@ test("logout prefers the active HttpOnly cookie over a stale legacy body token",
   assert.equal(deletedHash, expectedHash);
 });
 
-test("logout rejects malformed tokens without touching D1", async () => {
+test("logout clears a missing or malformed cookie without touching D1 or trusting a body token", async () => {
   const env = {
-    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
-    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
-    DB: { prepare() { throw new Error("D1 must not be queried for malformed tokens"); } }
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: false }; } },
+    AUTH_RATE_LIMITER: { async limit() { return { success: false }; } },
+    DB: { prepare() { throw new Error("D1 must not be queried without a valid cookie token"); } }
   };
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=malformed" },
     body: JSON.stringify({ action: "logout", token: "d".repeat(64) })
   }), env);
-  assert.equal(response.status, 401);
+  assert.equal(response.status, 200);
   const payload = await response.json();
-  assert.equal(payload.success, false);
+  assert.equal(payload.success, true);
+  assert.match(response.headers.get("set-cookie") || "", /neiltzy_session=;.*Max-Age=0/i);
+  assert.equal(response.headers.get("cache-control"), "no-store");
 });
 
 test("landing and dashboard preserve local tokens when server logout is not confirmed", async () => {
