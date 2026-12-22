@@ -19,12 +19,6 @@
       "binding": "DB",
       "database_name": "neiltzy-ai-2027-db",
       "database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1"
-    },
-    {
-      "binding": "neiltzy_ai_2027_db",
-      "database_name": "neiltzy-ai-2027-db",
-      "database_id": "6f2b6c4d-202a-42c3-bf8f-50fb8989c7b1",
-      "remote": true
     }
   ],
   "assets": {
