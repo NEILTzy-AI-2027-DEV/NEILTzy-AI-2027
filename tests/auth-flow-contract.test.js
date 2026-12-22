@@ -37,3 +37,16 @@ test("landing and dashboard authenticate only through the HttpOnly session cooki
   assert.doesNotMatch(dashboard, /legacyToken|storedToken|neiltzy_token|auth_token/);
   assert.match(dashboard, /credentials:"same-origin",body:JSON.stringify\\(\\{action:"session"\\}\\)/);
 });
+
+test("account administration does not accept a client-supplied legacy token", async () => {
+  const response = await (await import("../src/api/auth.js")).handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "admin_set_account_status", token: "e".repeat(64), email: "target@example.com", status: "suspended" })
+  }), {
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: { prepare() { throw new Error("Unauthenticated admin requests must not query D1"); } }
+  });
+  assert.equal(response.status, 401);
+});
