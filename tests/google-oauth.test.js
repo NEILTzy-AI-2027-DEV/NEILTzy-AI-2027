@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleAuth, verifyGoogleIdToken } from "../src/api/auth.js";
+import { findOrCreateOAuthUser, handleAuth, verifyGoogleIdToken } from "../src/api/auth.js";
 const encoder = new TextEncoder();
 function b64url(bytes) {
   let binary = "";
@@ -39,4 +39,50 @@ test("Google ID token verification checks RS256 signature, audience, nonce and v
   assert.deepEqual(await verifyGoogleIdToken({GOOGLE_CLIENT_ID:"test-client-id"},token,"expected-nonce"),{id:"google-user-123",email:"verified@example.com",name:"Verified User"});
   assert.equal(await verifyGoogleIdToken({GOOGLE_CLIENT_ID:"wrong-client"},token,"expected-nonce"),null);
   assert.equal(await verifyGoogleIdToken({GOOGLE_CLIENT_ID:"test-client-id"},token,"wrong-nonce"),null);
+});
+
+test("OAuth callback helper binds verified provider subject to the email account", async () => {
+  const identityRows = new Map();
+  const existingUser = { id: "user-verified", name: "Existing User", email: "verified@example.com", account_status: "active" };
+  const env = { DB: { prepare(sql) {
+    return { bind(...values) {
+      return {
+        async first() {
+          if (sql.includes("FROM user_identities i")) {
+            const row = identityRows.get(values[0] + ":" + values[1]);
+            return row ? existingUser : null;
+          }
+          if (sql.includes("FROM users WHERE email")) return existingUser;
+          if (sql.includes("SELECT user_id FROM user_identities")) {
+            return identityRows.get(values[0] + ":" + values[1]) || null;
+          }
+          return null;
+        },
+        async run() {
+          if (sql.includes("INSERT OR IGNORE INTO user_identities")) {
+            const key = values[0] + ":" + values[1];
+            if (!identityRows.has(key)) identityRows.set(key, { user_id: values[2] });
+          }
+          return { success: true };
+        }
+      };
+    }};
+  }}};
+  const first = await findOrCreateOAuthUser(env, {
+    email: "VERIFIED@example.com", name: "Provider Name", provider: "google", providerSubject: "google-subject-1"
+  });
+  assert.equal(first.user.id, "user-verified");
+  assert.equal(identityRows.get("google:google-subject-1").user_id, "user-verified");
+  const second = await findOrCreateOAuthUser(env, {
+    email: "verified@example.com", name: "Provider Name", provider: "google", providerSubject: "google-subject-1"
+  });
+  assert.equal(second.user.id, "user-verified");
+  assert.equal(identityRows.size, 1);
+});
+
+test("OAuth identity helper rejects unsupported or missing provider subjects", async () => {
+  await assert.rejects(
+    findOrCreateOAuthUser({ DB: {} }, { email: "verified@example.com", name: "User", provider: "google", providerSubject: "" }),
+    /identity is incomplete/
+  );
 });
