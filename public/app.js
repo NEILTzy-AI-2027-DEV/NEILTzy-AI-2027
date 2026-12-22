@@ -19,30 +19,6 @@ const modeLabels = {
   debug: "Percakapan Aktif • Uji & Debug"
 };
 
-function readStoredAuthToken() {
-  try {
-    return (
-      localStorage.getItem("neiltzy_token") ||
-      localStorage.getItem("auth_token") ||
-      ""
-    ).trim();
-  } catch (_) {
-    return "";
-  }
-}
-
-function writeStoredAuthToken(token) {
-  try {
-    if (token) {
-      localStorage.setItem("neiltzy_token", token);
-      localStorage.setItem("auth_token", token);
-    } else {
-      localStorage.removeItem("neiltzy_token");
-      localStorage.removeItem("auth_token");
-    }
-  } catch (_) {}
-}
-
 function setStatus(text, state = "") {
   if (!statusBadge) return;
   statusBadge.textContent = text;
@@ -247,13 +223,10 @@ if (promptInput && chatForm) {
     const pending = addMsg("ai", "Sedang menyusun balasan...", `NEILTzy AI • ${providerName}`);
 
     try {
-      const authToken = readStoredAuthToken();
-      const chatHeaders = { "Content-Type": "application/json" };
-      if (authToken) chatHeaders.Authorization = "Bearer " + authToken;
-
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: chatHeaders,
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
           mode,
@@ -1400,13 +1373,13 @@ if (promptInput && chatForm) {
   function waitForSessionRetry(delayMs){
     return new Promise(resolve=>setTimeout(resolve,delayMs));
   }
-  async function verifySessionWithRetry(legacyToken){
+  async function verifySessionWithRetry(){
     const delays=[0,500,1200];
     let lastError=null;
     for(let attempt=0;attempt<delays.length;attempt++){
       if(delays[attempt])await waitForSessionRetry(delays[attempt]);
       try{
-        return await postAuth({action:"session",...(legacyToken?{token:legacyToken}:{})});
+        return await postAuth({action:"session"});
       }catch(error){
         lastError=error;
         // Missing/expired credentials are definitive. Retry only transport,
@@ -1489,20 +1462,13 @@ if (promptInput && chatForm) {
       console.warn("Authentication configuration unavailable:",error);
       authConfig={providers:{google:false,googleDirect:false,googleFallback:false,github:false}};
     }
-    const legacyToken=localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token");
     try{
-      // One-time compatibility exchange for sessions issued before the HttpOnly
-      // cookie rollout. All subsequent requests use the server-managed cookie.
-      const data=await verifySessionWithRetry(legacyToken);
+      const data=await verifySessionWithRetry();
       localStorage.removeItem("neiltzy_token");
       localStorage.removeItem("auth_token");
       finishLogin(data);
       return;
     }catch(error){
-      if(legacyToken&&(error.status===401||error.status===403)){
-        localStorage.removeItem("neiltzy_token");
-        localStorage.removeItem("auth_token");
-      }
       if(error.status>=500||error.status===429||!error.status){
         console.warn("Session remains unverified after retry; preserving credentials for the next page load.",{
           status:error.status||0,code:error.code||"NETWORK_ERROR"
