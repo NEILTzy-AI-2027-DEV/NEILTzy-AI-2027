@@ -46,6 +46,26 @@ test("logout revokes the matching server-side session and confirms success", asy
   assert.equal(deletedHash, expectedHash);
 });
 
+test("logout prefers the active HttpOnly cookie over a stale legacy body token", async () => {
+  const cookieToken = "b".repeat(64);
+  const staleToken = "c".repeat(64);
+  const expectedHash = await tokenHash(cookieToken);
+  let deletedHash = null;
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Cookie": "neiltzy_session=" + cookieToken
+    },
+    body: JSON.stringify({ action: "logout", token: staleToken })
+  }), authEnv(async hash => { deletedHash = hash; }));
+
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.success, true);
+  assert.equal(deletedHash, expectedHash);
+});
+
 test("logout rejects malformed tokens without touching D1", async () => {
   const env = {
     ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
