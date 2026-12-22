@@ -93,11 +93,11 @@ test("landing and dashboard preserve local tokens when server logout is not conf
 
   assert.match(appLogout, /await fetchWithTimeout\(["']\/api\/auth["']/);
   assert.match(appLogout, /if\(!response\.ok\|\|!data\?\.success\)throw/);
-  assert.match(appLogout, /catch\(error\)[\s\S]*?Token tetap disimpan/);
+  assert.match(appLogout, /catch\(error\)[\s\S]*?Sesi tetap dipertahankan/);
   assert.ok(appLogout.indexOf("if(!response.ok||!data?.success)") < appLogout.indexOf('localStorage.removeItem("neiltzy_token")'));
 
   assert.match(dashboardLogout, /await fetch\(["']\/api\/auth["']/);
   assert.match(dashboardLogout, /if\(!response\.ok\|\|!result\?\.success\)throw/);
-  assert.match(dashboardLogout, /catch\(error\)[\s\S]*?Token tetap disimpan/);
+  assert.match(dashboardLogout, /catch\(error\)[\s\S]*?Sesi tetap dipertahankan/);
   assert.ok(dashboardLogout.indexOf("if(!response.ok||!result?.success)") < dashboardLogout.indexOf('localStorage.removeItem("neiltzy_token")'));
 });
