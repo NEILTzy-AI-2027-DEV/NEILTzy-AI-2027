@@ -26,7 +26,7 @@ body.auth-locked> :not(#neiltzyAuthModal){display:none!important}
 .nt-auth-email,.nt-auth-submit{border-color:#0868c9;background:linear-gradient(135deg,#0879dc,#0753b5);color:#fff;box-shadow:0 8px 18px rgba(6,91,190,.22),inset 0 1px 0 rgba(255,255,255,.25)}
 .nt-auth-email:hover:not(:disabled),.nt-auth-submit:hover:not(:disabled){border-color:#0755ac;background:linear-gradient(135deg,#1688e9,#064b9f);box-shadow:0 11px 22px rgba(6,91,190,.25)}
 .nt-auth-icon{width:25px;font-size:21px;text-align:center}.nt-auth-arrow{margin-left:auto;font-size:25px;font-weight:400;line-height:1}
-.nt-auth-provider-google,.nt-auth-provider-github{width:25px;font-weight:850;text-align:center;font-size:19px}.nt-auth-provider-google{color:#4285f4}.nt-auth-provider-github{color:#18283b}
+.nt-auth-provider-google{display:block;flex:0 0 24px;width:24px;height:24px;object-fit:contain}.nt-auth-provider-github{width:25px;font-weight:850;text-align:center;font-size:19px;color:#18283b}
 .nt-auth-soon{margin-left:auto;color:#8998aa;font-size:10px;font-weight:600}
 .nt-auth-note{margin:15px 0 0;padding:11px 13px;border:1px solid #e1eaf5;border-radius:12px;background:linear-gradient(145deg,#f4f8ff,#edf4ff);color:#526780;font-size:11px;line-height:1.6;text-align:center}
 .nt-auth-legal{margin:18px 4px 0;color:#526780;font-size:11px;line-height:1.65;text-align:center}
