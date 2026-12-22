@@ -1,8 +1,11 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
+
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TOKEN_HEX_REGEX = /^[a-f0-9]{64}$/i;
 
 // Static baseline plus an optional Worker variable for maintained domain additions.
 // Existing accounts are never rejected by this registration-only disposable check.
@@ -15,41 +18,71 @@ const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "burnermail.io", "tempr.email", "discard.email", "mailnesia.com"
 ]);
 
-export function isDisposableEmail(email, env = {}) {
-  const domain = normalizeEmail(email).split("@")[1] || "";
-  if (!domain) return false;
-  const configured = String(env.DISPOSABLE_EMAIL_DOMAINS || "")
-    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
-  return DISPOSABLE_EMAIL_DOMAINS.has(domain) || configured.includes(domain);
+/* ============================================================================
+ * Helpers: Response, Encoding, Crypto & Session
+ * ========================================================================== */
+
+function json(data, status = 200) {
+  return Response.json(data, { status });
 }
 
-function blockedAccountResponse() {
-  return json({
-    success: false,
-    blocked: true,
-    code: "ACCOUNT_SUSPENDED",
-    error: "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
-  }, 403);
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function parseDeveloperEmails(env) {
+  return String(env.DEVELOPER_EMAILS || "")
+    .split(",")
+    .map(normalizeEmail)
+    .filter(Boolean);
+}
+
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - (normalized.length % 4)) % 4));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+
+function randomBase64Url(size = 32) {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(size)));
+}
+
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
+    return false;
+  }
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) {
+    difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return difference === 0;
 }
 
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
-  const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
-  if (!item) return "";
-  try { return decodeURIComponent(item.slice(name.length + 1)); } catch (_) { return ""; }
+  const item = cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(name + "="));
+  return item ? decodeURIComponent(item.slice(name.length + 1)) : "";
 }
-function sessionCookie(token) {
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
-}
-function clearSessionCookie() {
-  return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
-}
-function requestWithSessionCookie(request, token) {
-  return new Request(request.url, {
-    method: "GET",
-    headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}` }
-  });
-}
+
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
   if (key && value) url.hash = new URLSearchParams({ [key]: value }).toString();
@@ -66,86 +99,264 @@ function oauthRedirect(origin, key, value) {
   });
 }
 
+function blockedAccountResponse() {
+  return json({
+    success: false,
+    blocked: true,
+    code: "ACCOUNT_SUSPENDED",
+    error: "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
+  }, 403);
+}
 
-function base64UrlEncode(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+export function isDisposableEmail(email, env = {}) {
+  const domain = normalizeEmail(email).split("@")[1] || "";
+  if (!domain) return false;
+  const configured = String(env.DISPOSABLE_EMAIL_DOMAINS || "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return DISPOSABLE_EMAIL_DOMAINS.has(domain) || configured.includes(domain);
 }
-function base64UrlDecode(value) {
-  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+
+async function hashPassword(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" },
+    key,
+    256
+  );
+  return toHex(new Uint8Array(bits));
 }
-function randomBase64Url(size = 32) {
-  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(size)));
+
+async function hashToken(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return toHex(new Uint8Array(digest));
 }
-function decodeJwtPart(value) {
-  return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
+
+async function createSession(env, user) {
+  const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = await hashToken(token);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86400000).toISOString();
+
+  await env.DB.prepare(`
+    INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, now.toISOString()).run();
+
+  return {
+    token,
+    expiresAt,
+    user: { id: user.id, name: user.name || "", email: user.email }
+  };
 }
+
+async function findOrCreateOAuthUser(env, { email, name }) {
+  const normalized = normalizeEmail(email);
+  let user = await env.DB
+    .prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1")
+    .bind(normalized)
+    .first();
+
+  if (user && user.account_status !== "active") {
+    return { blocked: true, user: null };
+  }
+
+  if (!user) {
+    const id = crypto.randomUUID();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
+    const passwordHash = await hashPassword(randomPassword, salt);
+    const displayName = String(name || normalized.split("@")[0] || "User").trim().slice(0, 80);
+
+    await env.DB.prepare(`
+      INSERT INTO users (id, name, email, password_hash, password_salt, created_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).bind(id, displayName, normalized, passwordHash, toHex(salt), new Date().toISOString()).run();
+
+    user = { id, name: displayName, email: normalized, account_status: "active" };
+  }
+
+  return { blocked: false, user };
+}
+
+/* ============================================================================
+ * Identity Token Verification (Google OIDC & Supabase Fallback)
+ * ========================================================================== */
+
 export async function verifySupabaseAccessToken(env, accessToken) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY ||
-      typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 8192) return null;
+  if (
+    !env.SUPABASE_URL ||
+    !env.SUPABASE_PUBLISHABLE_KEY ||
+    typeof accessToken !== "string" ||
+    accessToken.length < 20 ||
+    accessToken.length > 8192
+  ) {
+    return null;
+  }
+
   const baseUrl = String(env.SUPABASE_URL).replace(/\/+$/, "");
   let response;
   try {
     response = await fetch(baseUrl + "/auth/v1/user", {
       method: "GET",
-      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken, Accept: "application/json" }
+      headers: {
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + accessToken,
+        Accept: "application/json"
+      }
     });
-  } catch (error) { console.error("Supabase identity request failed:", error); return null; }
+  } catch (error) {
+    console.error("Supabase identity request failed:", error);
+    return null;
+  }
+
   if (!response.ok) return null;
   const identity = await response.json().catch(() => null);
   const email = normalizeEmail(identity && identity.email);
-  if (!identity || !identity.id || !(identity.email_confirmed_at || identity.confirmed_at) ||
-      !email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  if (
+    !identity ||
+    !identity.id ||
+    !(identity.email_confirmed_at || identity.confirmed_at) ||
+    !email ||
+    email.length > 254 ||
+    !EMAIL_REGEX.test(email)
+  ) {
+    return null;
+  }
+
   const identities = Array.isArray(identity.identities) ? identity.identities : [];
-  if (!(identity.app_metadata?.provider === "google" || identities.some(item => item && item.provider === "google"))) return null;
+  const isGoogleProvider =
+    identity.app_metadata?.provider === "google" ||
+    identities.some((item) => item && item.provider === "google");
+  if (!isGoogleProvider) return null;
+
   const metadata = identity.user_metadata || {};
-  const name = String(metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0]).trim().slice(0, 80);
+  const name = String(
+    metadata.full_name || metadata.name || metadata.display_name || email.split("@")[0]
+  )
+    .trim()
+    .slice(0, 80);
+
   return { id: String(identity.id), email, name };
 }
 
 export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
   try {
-    if (!env.GOOGLE_CLIENT_ID || typeof idToken !== "string" || idToken.length > 8192) return null;
+    if (!env.GOOGLE_CLIENT_ID || typeof idToken !== "string" || idToken.length > 8192) {
+      return null;
+    }
+
     const parts = idToken.split(".");
     if (parts.length !== 3) return null;
+
     const header = decodeJwtPart(parts[0]);
     const claims = decodeJwtPart(parts[1]);
+
     if (header.alg !== "RS256" || !header.kid) return null;
     if (!["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)) return null;
-    if (claims.aud !== env.GOOGLE_CLIENT_ID || (claims.azp && claims.azp !== env.GOOGLE_CLIENT_ID)) return null;
+    if (claims.aud !== env.GOOGLE_CLIENT_ID || (claims.azp && claims.azp !== env.GOOGLE_CLIENT_ID)) {
+      return null;
+    }
+
     const now = Math.floor(Date.now() / 1000);
-    if (!Number.isFinite(claims.exp) || claims.exp <= now || !Number.isFinite(claims.iat) || claims.iat > now + 60) return null;
-    if (typeof claims.nonce !== "string" || !safeEqual(claims.nonce, expectedNonce) || claims.email_verified !== true) return null;
+    if (
+      !Number.isFinite(claims.exp) ||
+      claims.exp <= now ||
+      !Number.isFinite(claims.iat) ||
+      claims.iat > now + 60
+    ) {
+      return null;
+    }
+
+    if (
+      typeof claims.nonce !== "string" ||
+      !safeEqual(claims.nonce, expectedNonce) ||
+      claims.email_verified !== true
+    ) {
+      return null;
+    }
+
     const email = normalizeEmail(claims.email);
-    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+    if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) return null;
     if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 255) return null;
-    const keyResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs", { headers: { Accept: "application/json" } });
+
+    const keyResponse = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
+      headers: { Accept: "application/json" }
+    });
     if (!keyResponse.ok) return null;
+
     const keySet = await keyResponse.json();
-    const jwk = Array.isArray(keySet.keys) ? keySet.keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig") : null;
+    const jwk = Array.isArray(keySet.keys)
+      ? keySet.keys.find((key) => key.kid === header.kid && key.kty === "RSA" && key.use === "sig")
+      : null;
     if (!jwk) return null;
-    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, base64UrlDecode(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+
+    const publicKey = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const signingInput = new TextEncoder().encode(parts[0] + "." + parts[1]);
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      publicKey,
+      base64UrlDecode(parts[2]),
+      signingInput
+    );
     if (!valid) return null;
-    return { id: claims.sub, email, name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80) };
+
+    return {
+      id: claims.sub,
+      email,
+      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80)
+    };
   } catch (error) {
     console.error("Google ID token verification failed:", error);
     return null;
   }
 }
+
+/* ============================================================================
+ * OAuth Providers (Google & GitHub)
+ * ========================================================================== */
+
 async function handleGoogleOAuth(request, env) {
   const url = new URL(request.url);
   const callbackUrl = url.origin + "/api/auth/google/callback";
-  const missing = [!env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_ID" : null, !env.GOOGLE_CLIENT_SECRET ? "GOOGLE_CLIENT_SECRET" : null].filter(Boolean);
-  if (missing.length) return json({ success: false, error: "Konfigurasi Google OAuth belum tersedia: " + missing.join(", ") + ".", missing }, 503);
+  const missing = [
+    !env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_ID" : null,
+    !env.GOOGLE_CLIENT_SECRET ? "GOOGLE_CLIENT_SECRET" : null
+  ].filter(Boolean);
+
+  if (missing.length) {
+    return json({
+      success: false,
+      error: "Konfigurasi Google OAuth belum tersedia: " + missing.join(", ") + ".",
+      missing
+    }, 503);
+  }
+
   if (url.pathname === "/api/auth/google" && request.method === "GET") {
-    const state = randomBase64Url(), nonce = randomBase64Url(), verifier = randomBase64Url(48);
+    const state = randomBase64Url();
+    const nonce = randomBase64Url();
+    const verifier = randomBase64Url(48);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
     const challenge = base64UrlEncode(new Uint8Array(digest));
-    const cookieData = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ state, nonce, verifier })));
+    const cookieData = base64UrlEncode(
+      new TextEncoder().encode(JSON.stringify({ state, nonce, verifier }))
+    );
+
     const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     authorize.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
     authorize.searchParams.set("redirect_uri", callbackUrl);
@@ -156,94 +367,115 @@ async function handleGoogleOAuth(request, env) {
     authorize.searchParams.set("code_challenge", challenge);
     authorize.searchParams.set("code_challenge_method", "S256");
     authorize.searchParams.set("prompt", "select_account");
-    return new Response(null, { status: 302, headers: {
-      Location: authorize.toString(),
-      "Set-Cookie": "nt_google_oauth=" + cookieData + "; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600",
-      "Cache-Control": "no-store"
-    }});
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: authorize.toString(),
+        "Set-Cookie":
+          "nt_google_oauth=" +
+          cookieData +
+          "; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=600",
+        "Cache-Control": "no-store"
+      }
+    });
   }
+
   if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
-    const clearCookie = "nt_google_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0";
-    const diagnosticId = crypto.randomUUID();
-    const finishError = (stage, message, code = "OAUTH_FLOW_FAILED") => {
-      console.error("Google OAuth diagnostic", JSON.stringify({
-        diagnosticId, stage, code, origin: url.origin,
-        hasStateCookie: Boolean(cookieValue(request, "nt_google_oauth")),
-        hasCode: Boolean(url.searchParams.get("code")),
-        googleError: url.searchParams.get("error") || null
-      }));
-      const detail = "Tahap: " + stage + ". " + message +
-        " (Kode: " + code + "; ID: " + diagnosticId.slice(0, 8) + ")";
-      const response = oauthRedirect(url.origin, "google_error", detail);
+    const clearCookie =
+      "nt_google_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=0";
+    const finishError = (message) => {
+      const response = oauthRedirect(url.origin, "google_error", message);
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
     };
+
     let saved = null;
     try {
       const raw = cookieValue(request, "nt_google_oauth");
       saved = raw ? JSON.parse(new TextDecoder().decode(base64UrlDecode(raw))) : null;
     } catch (_) {}
+
     const returnedState = url.searchParams.get("state") || "";
-    if (!saved || !saved.state || !saved.nonce || !saved.verifier || !returnedState || !safeEqual(returnedState, saved.state))
-      return finishError("callback-state-cookie", "Cookie keamanan tidak ditemukan atau state tidak cocok.", "STATE_COOKIE_INVALID");
-    if (url.searchParams.get("error")) return finishError("google-consent", "Google membatalkan proses masuk.", "GOOGLE_AUTH_DENIED");
+    if (
+      !saved ||
+      !saved.state ||
+      !saved.nonce ||
+      !saved.verifier ||
+      !returnedState ||
+      !safeEqual(returnedState, saved.state)
+    ) {
+      return finishError("Verifikasi keamanan Google tidak cocok. Silakan mulai login kembali.");
+    }
+
+    if (url.searchParams.get("error")) {
+      return finishError("Google membatalkan proses masuk. Silakan coba lagi.");
+    }
+
     const code = url.searchParams.get("code");
-    if (!code || code.length > 2048) return finishError("callback-authorization-code", "Google tidak mengirim kode otorisasi.", "AUTHORIZATION_CODE_MISSING");
-    let failureStage = "token-exchange";
+    if (!code || code.length > 2048) {
+      return finishError("Kode otorisasi Google tidak tersedia.");
+    }
+
+    let failureStage = "authorization-code-exchange";
     try {
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: callbackUrl, grant_type: "authorization_code", code_verifier: saved.verifier })
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json"
+        },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: callbackUrl,
+          grant_type: "authorization_code",
+          code_verifier: saved.verifier
+        })
       });
       const tokenData = await tokenResponse.json().catch(() => null);
-      if (!tokenResponse.ok || !tokenData || !tokenData.id_token) return finishError("token-exchange", "Google menolak pertukaran kode (HTTP " + tokenResponse.status + "; " + String(tokenData?.error || "token_response_invalid").slice(0, 80) + ").", "TOKEN_EXCHANGE_REJECTED");
+      if (!tokenResponse.ok || !tokenData || !tokenData.id_token) {
+        return finishError("Google tidak memberikan token identitas yang valid.");
+      }
+
       failureStage = "identity-verification";
       const identity = await verifyGoogleIdToken(env, tokenData.id_token, saved.nonce);
-      if (!identity) return finishError("identity-verification", "Token tidak lolos validasi signature, audience, nonce, waktu, atau email terverifikasi.", "GOOGLE_IDENTITY_INVALID");
-      if (!env.DB) return finishError("database-binding", "Binding database D1 tidak tersedia pada Worker ini.", "D1_BINDING_MISSING");
-      // Resolve the stable Google subject first, then safely reuse an existing
-      // NEILTzy account with the same Google-verified email.
-      failureStage = "database-identity-lookup";
-      let linked = await env.DB.prepare(
-        "SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = 'google' AND i.provider_subject = ? LIMIT 1"
-      ).bind(identity.id).first();
-      let user = linked || await env.DB.prepare(
-        "SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1"
-      ).bind(identity.email).first();
-      if (user && user.account_status !== "active") return finishError("account-status", "Akun ditemukan tetapi statusnya tidak aktif.", "ACCOUNT_NOT_ACTIVE");
-      if (!user) {
-        failureStage = "database-user-creation";
-        const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
-        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
-        const passwordHash = await hashPassword(randomPassword, salt);
-        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-          .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
-        user = { id, name: identity.name, email: identity.email, account_status: "active" };
+      if (!identity) {
+        return finishError("Identitas Google tidak lolos pemeriksaan keamanan.");
       }
-      if (!linked) {
-        failureStage = "database-identity-link";
-        await env.DB.prepare(
-          "INSERT INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES ('google', ?, ?, ?, ?) ON CONFLICT(provider, provider_subject) DO NOTHING"
-        ).bind(identity.id, user.id, identity.email, new Date().toISOString()).run();
-        const confirmed = await env.DB.prepare(
-          "SELECT user_id FROM user_identities WHERE provider = 'google' AND provider_subject = ? LIMIT 1"
-        ).bind(identity.id).first();
-        if (!confirmed || confirmed.user_id !== user.id) return finishError("database-identity-link", "Pemeriksaan ulang tautan identitas tidak cocok dengan pengguna.", "IDENTITY_LINK_CONFLICT");
+
+      if (!env.DB) {
+        return finishError("Database akun NEILTzy AI belum tersedia.");
       }
+
+      failureStage = "database-user-lookup-or-creation";
+      const account = await findOrCreateOAuthUser(env, identity);
+      if (account.blocked) {
+        return finishError(
+          "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
+        );
+      }
+
       failureStage = "session-creation";
-      const session = await createSession(env, user);
-      const response = oauthRedirect(url.origin);
-      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      const session = await createSession(env, account.user);
+
+      failureStage = "success-redirect";
+      const response = oauthRedirect(url.origin, "google_token", session.token);
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
     } catch (error) {
-      console.error("Google OAuth callback failed at " + failureStage + ":", error);
-      return finishError(failureStage, "Worker mengalami exception saat memproses tahap ini. Periksa log dengan ID diagnostik.", "WORKER_EXCEPTION");
+      console.error("Google OAuth callback failed:", {
+        stage: failureStage,
+        errorName: error && error.name ? String(error.name).slice(0, 80) : "UnknownError",
+        errorMessage: error && error.message ? String(error.message).slice(0, 240) : "No error message"
+      });
+      return finishError("Login Google gagal diproses. Silakan coba lagi.");
     }
   }
+
   return json({ success: false, error: "Endpoint Google OAuth tidak ditemukan." }, 404);
 }
 
@@ -254,19 +486,24 @@ async function handleGithubOAuth(request, env) {
     !env.GITHUB_CLIENT_ID ? "GITHUB_CLIENT_ID" : null,
     !env.GITHUB_CLIENT_SECRET ? "GITHUB_CLIENT_SECRET" : null
   ].filter(Boolean);
+
   if (missingGithubConfig.length) {
-    return new Response(JSON.stringify({
-      success: false,
-      error: `Konfigurasi OAuth belum terbaca oleh Worker Production: ${missingGithubConfig.join(", ")}.`,
-      missing: missingGithubConfig
-    }), {
-      status: 503,
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store"
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: `Konfigurasi OAuth belum terbaca oleh Worker Production: ${missingGithubConfig.join(", ")}.`,
+        missing: missingGithubConfig
+      }),
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store"
+        }
       }
-    });
+    );
   }
+
   if (url.pathname === "/api/auth/github" && request.method === "GET") {
     const state = toHex(crypto.getRandomValues(new Uint8Array(32)));
     const authorize = new URL("https://github.com/login/oauth/authorize");
@@ -274,59 +511,95 @@ async function handleGithubOAuth(request, env) {
     authorize.searchParams.set("redirect_uri", callbackUrl);
     authorize.searchParams.set("scope", "read:user user:email");
     authorize.searchParams.set("state", state);
-    return new Response(null, { status: 302, headers: {
-      Location: authorize.toString(),
-      "Set-Cookie": `nt_github_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=600`,
-      "Cache-Control": "no-store"
-    }});
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: authorize.toString(),
+        "Set-Cookie": `nt_github_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=600`,
+        "Cache-Control": "no-store"
+      }
+    });
   }
+
   if (url.pathname === "/api/auth/github/callback" && request.method === "GET") {
     const state = url.searchParams.get("state") || "";
     const savedState = cookieValue(request, "nt_github_state");
-    const clearCookie = "nt_github_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=0";
+    const clearCookie =
+      "nt_github_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/github; Max-Age=0";
     const finishError = (message) => {
       const response = oauthRedirect(url.origin, "github_error", message);
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
     };
-    if (!state || !savedState || !safeEqual(state, savedState)) return finishError("Verifikasi GitHub tidak valid. Coba masuk lagi.");
+
+    if (!state || !savedState || !safeEqual(state, savedState)) {
+      return finishError("Verifikasi GitHub tidak valid. Coba masuk lagi.");
+    }
+
     const code = url.searchParams.get("code");
-    if (!code) return finishError("GitHub membatalkan proses masuk.");
+    if (!code) {
+      return finishError("GitHub membatalkan proses masuk.");
+    }
+
     try {
       const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ client_id: env.GITHUB_CLIENT_ID, client_secret: env.GITHUB_CLIENT_SECRET, code, redirect_uri: callbackUrl })
+        body: JSON.stringify({
+          client_id: env.GITHUB_CLIENT_ID,
+          client_secret: env.GITHUB_CLIENT_SECRET,
+          code,
+          redirect_uri: callbackUrl
+        })
       });
       const tokenData = await tokenResponse.json();
-      if (!tokenResponse.ok || !tokenData.access_token) return finishError("GitHub tidak memberikan akses. Periksa konfigurasi OAuth.");
-      const headers = { Authorization: `Bearer ${tokenData.access_token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
-      const profileResponse = await fetch("https://api.github.com/user", { headers });
-      if (!profileResponse.ok) return finishError("Profil GitHub tidak dapat dibaca.");
-      const profile = await profileResponse.json();
-      const emailResponse = await fetch("https://api.github.com/user/emails", { headers });
-      if (!emailResponse.ok) return finishError("Email GitHub tidak dapat diverifikasi.");
-      const emails = await emailResponse.json();
-      const verifiedEmail = Array.isArray(emails) ? (emails.find(item => item.primary && item.verified)?.email || emails.find(item => item.verified)?.email) : null;
-      const email = normalizeEmail(verifiedEmail);
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return finishError("Akun GitHub harus memiliki email terverifikasi.");
-      if (!env.DB) return finishError("Database autentikasi belum tersedia.");
-      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ?").bind(email).first();
-      if (user && user.account_status !== "active") return finishError("Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan.");
-      if (!user) {
-        const id = crypto.randomUUID();
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
-        const passwordHash = await hashPassword(randomPassword, salt);
-        const name = String(profile.name || profile.login || "GitHub User").trim().slice(0, 80);
-        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-          .bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
-        user = { id, name, email };
+      if (!tokenResponse.ok || !tokenData.access_token) {
+        return finishError("GitHub tidak memberikan akses. Periksa konfigurasi OAuth.");
       }
-      const session = await createSession(env, user);
-      const response = oauthRedirect(url.origin);
-      response.headers.append("Set-Cookie", sessionCookie(session.token));
+
+      const headers = {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+      const profileResponse = await fetch("https://api.github.com/user", { headers });
+      if (!profileResponse.ok) {
+        return finishError("Profil GitHub tidak dapat dibaca.");
+      }
+      const profile = await profileResponse.json();
+
+      const emailResponse = await fetch("https://api.github.com/user/emails", { headers });
+      if (!emailResponse.ok) {
+        return finishError("Email GitHub tidak dapat diverifikasi.");
+      }
+      const emails = await emailResponse.json();
+      const verifiedEmail = Array.isArray(emails)
+        ? (emails.find((item) => item.primary && item.verified)?.email ||
+            emails.find((item) => item.verified)?.email)
+        : null;
+      const email = normalizeEmail(verifiedEmail);
+      if (!email || !EMAIL_REGEX.test(email)) {
+        return finishError("Akun GitHub harus memiliki email terverifikasi.");
+      }
+
+      if (!env.DB) {
+        return finishError("Database autentikasi belum tersedia.");
+      }
+
+      const fallbackName = String(profile.name || profile.login || "GitHub User")
+        .trim()
+        .slice(0, 80);
+      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName });
+      if (account.blocked) {
+        return finishError(
+          "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
+        );
+      }
+
+      const session = await createSession(env, account.user);
+      const response = oauthRedirect(url.origin, "github_token", session.token);
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -335,70 +608,58 @@ async function handleGithubOAuth(request, env) {
       return finishError("Login GitHub gagal. Silakan coba lagi.");
     }
   }
+
   return json({ success: false, error: "Endpoint GitHub OAuth tidak ditemukan." }, 404);
 }
 
-function json(data, status = 200) {
-  return Response.json(data, { status });
-}
-function normalizeEmail(email) {
-  return String(email || "").trim().toLowerCase();
-}
-function toHex(bytes) {
-  return Array.from(bytes).map(byte => byte.toString(16).padStart(2, "0")).join("");
-}
-async function hashPassword(password, salt) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
-  return toHex(new Uint8Array(bits));
-}
-function safeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return difference === 0;
-}
-async function createSession(env, user) {
-  const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
-  const tokenHash = await hashSessionToken(token);
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + SESSION_DAYS * 86400000).toISOString();
-  await env.DB.prepare(`
-    INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, now.toISOString()).run();
-  return { token, expiresAt, user: { id: user.id, name: user.name || "", email: user.email } };
-}
+/* ============================================================================
+ * Main Auth Action Dispatcher
+ * ========================================================================== */
+
 export async function handleAuth(request, env) {
   const requestUrl = new URL(request.url);
   const rateLimitIp = request.headers.get("CF-Connecting-IP") || "unknown";
-  if (requestUrl.pathname === "/api/auth/google" || requestUrl.pathname === "/api/auth/google/callback") {
+
+  if (
+    requestUrl.pathname === "/api/auth/google" ||
+    requestUrl.pathname === "/api/auth/google/callback"
+  ) {
     const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:google:" + rateLimitIp);
     if (limited) return limited;
     return handleGoogleOAuth(request, env);
   }
-  if (requestUrl.pathname === "/api/auth/github" || requestUrl.pathname === "/api/auth/github/callback") {
+
+  if (
+    requestUrl.pathname === "/api/auth/github" ||
+    requestUrl.pathname === "/api/auth/github/callback"
+  ) {
     const limited = await enforceRateLimit(env, "AUTH_RATE_LIMITER", "oauth:github:" + rateLimitIp);
     if (limited) return limited;
     return handleGithubOAuth(request, env);
   }
-  if (request.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
+
+  if (request.method !== "POST") {
+    return json({ success: false, error: "Method not allowed" }, 405);
+  }
+
   const requestGuard = await enforceRateLimit(
     env,
     "ACCOUNT_API_RATE_LIMITER",
     "auth:request:" + rateLimitIp
   );
   if (requestGuard) return requestGuard;
+
   try {
     const body = await request.json();
     const action = String(body.action || "unknown");
+
     const rateLimitResponse = await enforceRateLimit(
       env,
       "AUTH_RATE_LIMITER",
       "auth:" + action + ":" + rateLimitIp
     );
     if (rateLimitResponse) return rateLimitResponse;
+
     if (action === "config") {
       return json({
         success: true,
@@ -417,50 +678,73 @@ export async function handleAuth(request, env) {
 
     if (action === "captcha_challenge") {
       const challenge = await createCaptchaChallenge(env, body.email);
-      if (!challenge) return json({ success: false, code: "CAPTCHA_UNAVAILABLE", error: "CAPTCHA internal belum tersedia. Coba lagi nanti." }, 503);
+      if (!challenge) {
+        return json({
+          success: false,
+          code: "CAPTCHA_UNAVAILABLE",
+          error: "CAPTCHA internal belum tersedia. Coba lagi nanti."
+        }, 503);
+      }
       return json({ success: true, ...challenge });
     }
 
     if (action === "captcha_verify") {
       const result = await verifyCaptchaChallenge(env, body.challengeId, body.answer, body.email);
-      if (!result) return json({ success: false, code: "CAPTCHA_FAILED", error: "Jawaban CAPTCHA salah, kedaluwarsa, atau sudah digunakan. Buat tantangan baru." }, 400);
+      if (!result) {
+        return json({
+          success: false,
+          code: "CAPTCHA_FAILED",
+          error: "Jawaban CAPTCHA salah, kedaluwarsa, atau sudah digunakan. Buat tantangan baru."
+        }, 400);
+      }
       return json({ success: true, captchaPassToken: result.passToken });
     }
+
     if (action === "supabase_verify") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
-      if (!identity) return json({ success: false, error: "Identitas Google cadangan tidak valid atau email belum terverifikasi." }, 401);
-      return json({ success: true, identity: { id: identity.id, email: identity.email, name: identity.name } });
+      if (!identity) {
+        return json({
+          success: false,
+          error: "Identitas Google cadangan tidak valid atau email belum terverifikasi."
+        }, 401);
+      }
+      return json({
+        success: true,
+        identity: { id: identity.id, email: identity.email, name: identity.name }
+      });
     }
 
-    if (!env.DB) return json({ success: false, error: "Database belum tersedia." }, 503);
+    if (!env.DB) {
+      return json({ success: false, error: "Database belum tersedia." }, 503);
+    }
 
     if (action === "supabase_exchange") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
-      if (!identity) return json({ success: false, error: "Identitas Google cadangan tidak valid atau email belum terverifikasi." }, 401);
-      let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(identity.email).first();
-      if (user && user.account_status !== "active") return blockedAccountResponse();
-      if (!user) {
-        const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
-        const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
-        const passwordHash = await hashPassword(randomPassword, salt);
-        await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-          .bind(id, identity.name, identity.email, passwordHash, toHex(salt), new Date().toISOString()).run();
-        user = { id, name: identity.name, email: identity.email, account_status: "active" };
+      if (!identity) {
+        return json({
+          success: false,
+          error: "Identitas Google cadangan tidak valid atau email belum terverifikasi."
+        }, 401);
       }
-      const session = await createSession(env, user);
-      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      const response = json({ success: true, user: session.user, isDeveloper, role: isDeveloper ? "developer" : "user" });
-      response.headers.append("Set-Cookie", sessionCookie(session.token));
-      response.headers.set("Cache-Control", "no-store");
-      return response;
+      const account = await findOrCreateOAuthUser(env, identity);
+      if (account.blocked) return blockedAccountResponse();
+
+      const session = await createSession(env, account.user);
+      const developerEmails = parseDeveloperEmails(env);
+      const isDeveloper = developerEmails.includes(normalizeEmail(account.user.email));
+      return json({
+        success: true,
+        ...session,
+        isDeveloper,
+        role: isDeveloper ? "developer" : "user"
+      });
     }
 
     if (action === "logout") {
-      const token = readSessionCookie(request) || String(body.token || "");
-      if (/^[a-f0-9]{64}$/i.test(token)) {
-        const tokenHash = await hashSessionToken(token);
-        await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+      const cookieToken = readSessionCookie(request);
+      const token = String(body.token || cookieToken || "");
+      if (!TOKEN_HEX_REGEX.test(token)) {
+        return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
       const response = json({ success: true, message: "Sesi berhasil diakhiri." });
       response.headers.append("Set-Cookie", clearSessionCookie());
@@ -475,58 +759,107 @@ export async function handleAuth(request, env) {
       const authentication = await authenticateRequest(actorRequest, env);
       if (!authentication.authenticated) return authentication.response;
       const actor = { id: authentication.userId, email: authentication.user.email };
+      const now = new Date().toISOString();
       const targetEmail = normalizeEmail(body.email);
       const nextStatus = String(body.status || "");
       const reason = String(body.reason || "").trim().slice(0, 200);
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(targetEmail) ||
-          !["active", "suspended"].includes(nextStatus)) {
+
+      if (
+        !TOKEN_HEX_REGEX.test(token) ||
+        !EMAIL_REGEX.test(targetEmail) ||
+        !["active", "suspended"].includes(nextStatus)
+      ) {
         return json({ success: false, error: "Permintaan pengelolaan akun tidak valid." }, 400);
       }
-      const now = new Date().toISOString();
-      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      if (!developerEmails.includes(normalizeEmail(actor.email))) {
+
+      const developerEmails = parseDeveloperEmails(env);
+      if (!actor || !developerEmails.includes(normalizeEmail(actor.email))) {
         return json({ success: false, error: "Akses developer diperlukan." }, 403);
       }
-      const target = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(targetEmail).first();
-      if (!target) return json({ success: false, error: "Akun tujuan tidak ditemukan." }, 404);
+
+      const target = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+        .bind(targetEmail)
+        .first();
+      if (!target) {
+        return json({ success: false, error: "Akun tujuan tidak ditemukan." }, 404);
+      }
+
       await env.DB.prepare("UPDATE users SET account_status = ?, status_reason = ? WHERE id = ?")
-        .bind(nextStatus, nextStatus === "suspended" ? (reason || "Dibatasi oleh developer.") : null, target.id).run();
+        .bind(
+          nextStatus,
+          nextStatus === "suspended" ? reason || "Dibatasi oleh developer." : null,
+          target.id
+        )
+        .run();
+
       if (nextStatus === "suspended") {
         await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id).run();
       }
+
       await env.DB.prepare(`
         INSERT INTO account_security_events (id, actor_user_id, target_user_id, event_type, details, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
-      `).bind(crypto.randomUUID(), actor.id, target.id, nextStatus === "suspended" ? "account_suspended" : "account_reactivated", reason || null, now).run();
-      return json({ success: true, message: nextStatus === "suspended" ? "Akun ditangguhkan dan seluruh sesi dicabut." : "Akun diaktifkan kembali." });
+      `).bind(
+        crypto.randomUUID(),
+        actor.id,
+        target.id,
+        nextStatus === "suspended" ? "account_suspended" : "account_reactivated",
+        reason || null,
+        now
+      ).run();
+
+      return json({
+        success: true,
+        message:
+          nextStatus === "suspended"
+            ? "Akun ditangguhkan dan seluruh sesi dicabut."
+            : "Akun diaktifkan kembali."
+      });
     }
 
     if (action === "session" || action === "heartbeat") {
       const cookieToken = readSessionCookie(request);
-      const legacyToken = !cookieToken ? String(body.token || "") : "";
-      const verificationRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
-      const authentication = await authenticateRequest(verificationRequest, env);
-      if (!authentication.authenticated) return authentication.response;
-      const now = new Date().toISOString();
-      const publicUser = authentication.user;
-      // Activity telemetry must never invalidate an otherwise valid login.
-      // The session_activity table is observability-only; a missing or temporarily
-      // unavailable table must not turn a valid session check into an auth failure.
-      try {
-        await env.DB.prepare(`
-          INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
-          VALUES (?, ?)
-        `).bind(authentication.sessionId, now).run();
-      } catch (activityError) {
-        console.warn("Session activity write skipped:", activityError);
+      const token = String(body.token || cookieToken || "");
+      if (!TOKEN_HEX_REGEX.test(token)) {
+        return json({ success: false, error: "Sesi tidak valid." }, 401);
       }
-      const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-      const isDeveloper = developerEmails.includes(normalizeEmail(publicUser.email));
-      const response = json({
-        success: true, status: "authenticated", online: true, lastSeenAt: now,
-        user: publicUser, isDeveloper, role: isDeveloper ? "developer" : "user"
+
+      const tokenHash = await hashToken(token);
+      const now = new Date().toISOString();
+      const user = await env.DB.prepare(`
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
+        FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
+      `).bind(tokenHash, now).first();
+
+      if (!user) {
+        return json({ success: false, error: "Sesi tidak valid atau sudah kedaluwarsa." }, 401);
+      }
+      if (user.account_status !== "active") {
+        return blockedAccountResponse();
+      }
+
+      const sessionId = user.session_id || user.sessionId;
+      const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
+
+      await env.DB.prepare(`
+        INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
+        VALUES (?, ?)
+      `).bind(sessionId, now).run();
+
+      const developerEmails = parseDeveloperEmails(env);
+      const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
+      return json({
+        success: true,
+        status: "authenticated",
+        online: true,
+        lastSeenAt: now,
+        user: publicUser,
+        isDeveloper,
+        role: isDeveloper ? "developer" : "user"
       });
-      if (legacyToken) response.headers.append("Set-Cookie", sessionCookie(legacyToken));
+      const cookieVal = legacyToken || (typeof token === "string" && TOKEN_HEX_REGEX.test(token) ? token : "");
+      if (cookieVal) response.headers.append("Set-Cookie", sessionCookie(cookieVal));
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
@@ -535,24 +868,66 @@ export async function handleAuth(request, env) {
       const name = String(body.name || "").trim();
       const email = normalizeEmail(body.email);
       const password = body.password;
+
       if (!name || name.length > 80) {
-        return json({ success: false, code: "INVALID_NAME", error: "Nama wajib diisi dan maksimal 80 karakter." }, 400);
+        return json({
+          success: false,
+          code: "INVALID_NAME",
+          error: "Nama wajib diisi dan maksimal 80 karakter."
+        }, 400);
       }
-      if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return json({ success: false, code: "INVALID_EMAIL", error: "Format email tidak valid. Periksa kembali alamat email yang kamu masukkan." }, 400);
+      if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+        return json({
+          success: false,
+          code: "INVALID_EMAIL",
+          error: "Format email tidak valid. Periksa kembali alamat email yang kamu masukkan."
+        }, 400);
       }
-      if (typeof password !== "string" || password.length < 8 || password.length > 128 ||
-          !/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
-          !/[0-9]/.test(password) || !/[^A-Za-z0-9\s]/.test(password) || /\s/.test(password)) {
-        return json({ success: false, code: "INVALID_PASSWORD", error: "Password belum memenuhi seluruh persyaratan keamanan." }, 400);
+      if (
+        typeof password !== "string" ||
+        password.length < 8 ||
+        password.length > 128 ||
+        !/[a-z]/.test(password) ||
+        !/[A-Z]/.test(password) ||
+        !/[0-9]/.test(password) ||
+        !/[^A-Za-z0-9\s]/.test(password) ||
+        /\s/.test(password)
+      ) {
+        return json({
+          success: false,
+          code: "INVALID_PASSWORD",
+          error: "Password belum memenuhi seluruh persyaratan keamanan."
+        }, 400);
       }
       if (isDisposableEmail(email, env)) {
-        return json({ success: false, blocked: true, code: "DISPOSABLE_EMAIL", error: "Alamat email sementara atau disposable tidak diizinkan. Gunakan email pribadi yang dapat kamu akses." }, 400);
+        return json({
+          success: false,
+          blocked: true,
+          code: "DISPOSABLE_EMAIL",
+          error: "Alamat email sementara atau disposable tidak diizinkan. Gunakan email pribadi yang dapat kamu akses."
+        }, 400);
       }
-      const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
-      if (existing) return json({ success: false, code: "EMAIL_ALREADY_REGISTERED", error: "Email ini sudah terdaftar. Silakan masuk melalui menu Sign In." }, 409);
+
+      const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+        .bind(email)
+        .first();
+      if (existing) {
+        return json({
+          success: false,
+          code: "EMAIL_ALREADY_REGISTERED",
+          error: "Email ini sudah terdaftar. Silakan masuk melalui menu Sign In."
+        }, 409);
+      }
+
       const captchaValid = await consumeCaptchaPass(env, body.captchaPassToken, email);
-      if (!captchaValid) return json({ success: false, code: "CAPTCHA_FAILED", error: "Selesaikan CAPTCHA NEILTzy AI terlebih dahulu. Verifikasi hanya dapat digunakan satu kali." }, 400);
+      if (!captchaValid) {
+        return json({
+          success: false,
+          code: "CAPTCHA_FAILED",
+          error: "Selesaikan CAPTCHA NEILTzy AI terlebih dahulu. Verifikasi hanya dapat digunakan satu kali."
+        }, 400);
+      }
+
       const id = crypto.randomUUID();
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const passwordHash = await hashPassword(password, salt);
@@ -560,6 +935,7 @@ export async function handleAuth(request, env) {
         INSERT INTO users (id, name, email, password_hash, password_salt, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
+
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
       response.headers.append("Set-Cookie", sessionCookie(session.token));
@@ -573,14 +949,23 @@ export async function handleAuth(request, env) {
       if (!email || typeof password !== "string" || password.length > 128) {
         return json({ success: false, error: "Email atau kata sandi salah." }, 401);
       }
+
       const user = await env.DB.prepare(`
         SELECT id, name, email, password_hash, password_salt, account_status FROM users WHERE email = ?
       `).bind(email).first();
-      if (!user) return json({ success: false, error: "Email atau kata sandi salah." }, 401);
-      const salt = new Uint8Array(user.password_salt.match(/.{2}/g).map(x => parseInt(x, 16)));
+      if (!user) {
+        return json({ success: false, error: "Email atau kata sandi salah." }, 401);
+      }
+
+      const salt = new Uint8Array(user.password_salt.match(/.{2}/g).map((x) => parseInt(x, 16)));
       const calculated = await hashPassword(password, salt);
-      if (!safeEqual(calculated, user.password_hash)) return json({ success: false, error: "Email atau kata sandi salah." }, 401);
-      if (user.account_status !== "active") return blockedAccountResponse();
+      if (!safeEqual(calculated, user.password_hash)) {
+        return json({ success: false, error: "Email atau kata sandi salah." }, 401);
+      }
+      if (user.account_status !== "active") {
+        return blockedAccountResponse();
+      }
+
       const session = await createSession(env, user);
       const response = json({ success: true, user: session.user });
       response.headers.append("Set-Cookie", sessionCookie(session.token));

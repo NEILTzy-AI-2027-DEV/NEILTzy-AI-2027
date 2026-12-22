@@ -1,25 +1,50 @@
-const chatForm = document.getElementById('chatForm');
-const promptInput = document.getElementById('promptInput');
-const sendBtn = document.getElementById('sendBtn');
-const messagesEl = document.getElementById('messages');
-const providerSelect = document.getElementById('providerSelect');
-const statusBadge = document.getElementById('statusBadge');
-const activeModeLabel = document.getElementById('activeModeLabel');
-const clearThreadBtn = document.getElementById('clearThreadBtn');
-const resetTopBtn = document.getElementById('resetTopBtn');
-const modeTabs = document.querySelectorAll('.mode-tab');
+const chatForm = document.getElementById("chatForm");
+const promptInput = document.getElementById("promptInput");
+const sendBtn = document.getElementById("sendBtn");
+const messagesEl = document.getElementById("messages");
+const providerSelect = document.getElementById("providerSelect");
+const statusBadge = document.getElementById("statusBadge");
+const activeModeLabel = document.getElementById("activeModeLabel");
+const clearThreadBtn = document.getElementById("clearThreadBtn");
+const resetTopBtn = document.getElementById("resetTopBtn");
+const modeTabs = document.querySelectorAll(".mode-tab");
 
-let mode = 'chat';
+let mode = "chat";
 let sending = false;
 let conversationId = null;
 
 const modeLabels = {
-  chat: 'Percakapan Aktif • Chat Utama',
-  prompt: 'Percakapan Aktif • Prompt Generator',
-  debug: 'Percakapan Aktif • Uji & Debug'
+  chat: "Percakapan Aktif • Chat Utama",
+  prompt: "Percakapan Aktif • Prompt Generator",
+  debug: "Percakapan Aktif • Uji & Debug"
 };
 
-function setStatus(text, state = '') {
+function readStoredAuthToken() {
+  try {
+    return (
+      localStorage.getItem("neiltzy_token") ||
+      localStorage.getItem("auth_token") ||
+      ""
+    ).trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function writeStoredAuthToken(token) {
+  try {
+    if (token) {
+      localStorage.setItem("neiltzy_token", token);
+      localStorage.setItem("auth_token", token);
+    } else {
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+    }
+  } catch (_) {}
+}
+
+function setStatus(text, state = "") {
+  if (!statusBadge) return;
   statusBadge.textContent = text;
   statusBadge.className = `status-pill ${state}`.trim();
 }
@@ -27,12 +52,12 @@ function setStatus(text, state = '') {
 function appendInlineFormatted(parent, text) {
   const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
   for (const part of tokens) {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      const strong = document.createElement('strong');
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      const strong = document.createElement("strong");
       strong.textContent = part.slice(2, -2);
       parent.appendChild(strong);
-    } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-      const code = document.createElement('code');
+    } else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      const code = document.createElement("code");
       code.textContent = part.slice(1, -1);
       parent.appendChild(code);
     } else {
@@ -148,6 +173,7 @@ function renderFormattedBody(container, rawText) {
 }
 
 function addMsg(role, text, metaText, isErr = false) {
+  if (!messagesEl) return null;
   const box = document.createElement("div");
   box.className = `msg ${role}${isErr ? " error" : ""}`;
 
@@ -167,149 +193,174 @@ function addMsg(role, text, metaText, isErr = false) {
 
 function resetSession() {
   conversationId = null;
-  messagesEl.textContent = '';
-  addMsg('ai', 'Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.', 'NEILTzy AI 2027 • Sesi Baru');
-  setStatus('Siap');
+  if (messagesEl) messagesEl.textContent = "";
+  addMsg(
+    "ai",
+    "Sesi baru dimulai. Ketik perintahmu di kotak atas untuk melanjutkan.",
+    "NEILTzy AI 2027 • Sesi Baru"
+  );
+  setStatus("Siap");
 }
 
-window.addEventListener('neiltzy:loggedout', () => {
+window.addEventListener("neiltzy:loggedout", () => {
   conversationId = null;
-  messagesEl.textContent = '';
+  if (messagesEl) messagesEl.textContent = "";
 });
 
 modeTabs.forEach((tab) => {
-  tab.addEventListener('click', () => {
-    modeTabs.forEach((t) => t.classList.remove('active'));
-    tab.classList.add('active');
-    mode = tab.dataset.mode || 'chat';
-    activeModeLabel.textContent = modeLabels[mode] || modeLabels.chat;
-    promptInput.focus();
+  tab.addEventListener("click", () => {
+    modeTabs.forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    mode = tab.dataset.mode || "chat";
+    if (activeModeLabel) {
+      activeModeLabel.textContent = modeLabels[mode] || modeLabels.chat;
+    }
+    if (promptInput) promptInput.focus();
   });
 });
 
-clearThreadBtn.addEventListener('click', resetSession);
-resetTopBtn.addEventListener('click', resetSession);
+if (clearThreadBtn) clearThreadBtn.addEventListener("click", resetSession);
+if (resetTopBtn) resetTopBtn.addEventListener("click", resetSession);
 
-promptInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+if (promptInput && chatForm) {
+  promptInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      if (!sending) chatForm.requestSubmit();
+    }
+  });
+
+  chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!sending) chatForm.requestSubmit();
-  }
-});
+    if (sending) return;
+    const text = promptInput.value.trim();
+    if (!text) return;
 
-chatForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  if (sending) return;
-  const text = promptInput.value.trim();
-  if (!text) return;
+    const providerName = providerSelect ? providerSelect.value : "auto";
+    sending = true;
+    if (sendBtn) sendBtn.disabled = true;
+    setStatus("Memproses...", "busy");
 
-  sending = true;
-  sendBtn.disabled = true;
-  setStatus('Memproses...', 'busy');
+    addMsg("user", text, `Kamu • ${mode.toUpperCase()}`);
+    promptInput.value = "";
 
-  addMsg('user', text, `Kamu • ${mode.toUpperCase()}`);
-  promptInput.value = '';
+    const pending = addMsg("ai", "Sedang menyusun balasan...", `NEILTzy AI • ${providerName}`);
 
-  const pending = addMsg('ai', 'Sedang menyusun balasan...', `NEILTzy AI • ${providerSelect.value}`);
-
-  try {
-    const chatHeaders = { 'Content-Type': 'application/json' };
-
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: chatHeaders,
-      body: JSON.stringify({
-        message: text,
-        mode,
-        provider: providerSelect.value,
-        conversationId
-      })
-    });
-
-    const raw = await res.text();
-    let data = {};
     try {
-      data = JSON.parse(raw);
+      const authToken = readStoredAuthToken();
+      const chatHeaders = { "Content-Type": "application/json" };
+      if (authToken) chatHeaders.Authorization = "Bearer " + authToken;
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: chatHeaders,
+        body: JSON.stringify({
+          message: text,
+          mode,
+          provider: providerName,
+          conversationId
+        })
+      });
+
+      const raw = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        data = { reply: raw };
+      }
+      if (pending) pending.remove();
+
+      if (!res.ok) {
+        addMsg(
+          "ai",
+          data.error || data.message || `Error HTTP ${res.status}`,
+          "Sistem • Peringatan",
+          true
+        );
+        setStatus("Error", "error");
+      } else {
+        const reply =
+          data.reply || data.response || data.message || data.text || "Tidak ada balasan.";
+        if (data.conversationId) conversationId = data.conversationId;
+        addMsg("ai", reply, `NEILTzy AI • ${data.provider || providerName}`);
+        setStatus(
+          data.historySaved === false ? "Balasan siap • riwayat belum tersimpan" : "Siap",
+          data.historySaved === false ? "error" : ""
+        );
+      }
     } catch {
-      data = { reply: raw };
+      if (pending) pending.remove();
+      addMsg(
+        "ai",
+        "Gagal menghubungi /api/chat. Periksa status deployment Worker.",
+        "Jaringan • Error",
+        true
+      );
+      setStatus("Offline", "error");
+    } finally {
+      sending = false;
+      if (sendBtn) sendBtn.disabled = false;
+      promptInput.focus();
     }
-    pending.remove();
-
-    if (!res.ok) {
-      addMsg('ai', data.error || data.message || `Error HTTP ${res.status}`, 'Sistem • Peringatan', true);
-      setStatus('Error', 'error');
-    } else {
-      const reply = data.reply || data.response || data.message || data.text || 'Tidak ada balasan.';
-      if (data.conversationId) conversationId = data.conversationId;
-      addMsg('ai', reply, `NEILTzy AI • ${data.provider || providerSelect.value}`);
-      setStatus(data.historySaved === false ? 'Balasan siap • riwayat belum tersimpan' : 'Siap', data.historySaved === false ? 'error' : '');
-    }
-  } catch {
-    pending.remove();
-    addMsg('ai', 'Gagal menghubungi /api/chat. Periksa status deployment Worker.', 'Jaringan • Error', true);
-    setStatus('Offline', 'error');
-  } finally {
-    sending = false;
-    sendBtn.disabled = false;
-    promptInput.focus();
-  }
-});
-
+  });
+}
 /* === COMMUNITY-GUARD START === */
 (function initRedViolationGuard() {
   function normalizeInput(rawText) {
-  const leet = String(rawText || "")
-    .toLowerCase()
-    .replace(/0/g, "o")
-    .replace(/1|!/g, "i")
-    .replace(/3/g, "e")
-    .replace(/4|@/g, "a")
-    .replace(/5|\$/g, "s")
-    .replace(/7/g, "t")
-    .replace(/8/g, "b");
-  const compact = leet
-    .replace(/[^a-z\s]/g, " ")
-    .replace(/(.)\1{2,}/g, "$1$1")
-    .replace(/\s+/g, " ")
-    .trim();
-  return { compact, collapsed: compact.replace(/\s+/g, "") };
-}
+    const leet = String(rawText || "")
+      .toLowerCase()
+      .replace(/0/g, "o")
+      .replace(/1|!/g, "i")
+      .replace(/3/g, "e")
+      .replace(/4|@/g, "a")
+      .replace(/5|\$/g, "s")
+      .replace(/7/g, "t")
+      .replace(/8/g, "b");
+    const compact = leet
+      .replace(/[^a-z\s]/g, " ")
+      .replace(/(.)\1{2,}/g, "$1$1")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { compact, collapsed: compact.replace(/\s+/g, "") };
+  }
+
   function classifyViolation(rawText) {
-  const raw = String(rawText || "").trim();
-  if (!raw) return null;
-  if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
+    const raw = String(rawText || "").trim();
+    if (!raw) return null;
+    if (/\[DEV_AUTH:[A-Za-z0-9_-]{8,}\]/.test(raw)) return null;
 
-  const { compact, collapsed } = normalizeInput(raw);
-  const hasMatch = (re) => re.test(compact) || re.test(collapsed);
+    const { compact, collapsed } = normalizeInput(raw);
+    const hasMatch = (re) => re.test(compact) || re.test(collapsed);
 
-  const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
-  if (hasMatch(breachRe)) {
-    return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
+    const breachRe = /(\.\.\/|union\s+select|drop\s+table|insert\s+into|delete\s+from|<script|javascript:|onerror=|onload=|document\.cookie|eval\(|new\s+function|\b(bobol|hack|retas|defacer?|exploit|payload|reverse\s*shell|webshell|sql\s*injection|xss|csrf|ssrf|rce|ddos|brute\s*force|bypass|jailbreak|escalat(e|ion)|akses\s*admin|root\s*access|curi\s*(data|token|password|cookie|session)|ambil\s*(api.?key|secret|token))\b)/i;
+    if (hasMatch(breachRe)) {
+      return "🛑 PERINGATAN (USAHA PEMBOBOLAN SISTEM): Terdeteksi percobaan membobol, mengeksploitasi, atau mengakses sistem/data tanpa izin dari developer maupun pemilik website. Akses dihentikan.";
+    }
+
+    const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
+    if (hasMatch(sexualViolenceRe)) {
+      return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
+    }
+
+    const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
+    if (hasMatch(pornoRe)) {
+      return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
+    }
+
+    const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
+    if (hasMatch(profanityRe)) {
+      return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
+    }
+
+    return null;
   }
-
-  const sexualViolenceRe = /\b(perkosa|memperkosa|pemerkosaan|pelecehan\s*seksual|cabul|mencabuli|paksa\s*(hubungan\s*)?seks|kekerasan\s*seksual|rape|molest|sexual\s*assault)\b/i;
-  if (hasMatch(sexualViolenceRe)) {
-    return "🛑 PERINGATAN (KEKERASAN SEKSUAL): Konten atau perintah yang berkaitan dengan kekerasan maupun pelecehan seksual dilarang keras sesuai aturan komunitas dan tidak dapat diproses.";
-  }
-
-  const pornoRe = /\b(porno|pornografi|bokep|bugil|telanjang|sange|colmek|ngentot|entot|kontol|memek|jembut|penis|vagina|perek|pelacur|lonte|nude|nudes|sex)\b/i;
-  if (hasMatch(pornoRe)) {
-    return "🛑 PERINGATAN (KONTEN PORNO / SEKSUAL EKSPLISIT): Terdeteksi muatan porno atau konten seksual tidak senonoh yang melanggar panduan komunitas. Harap gunakan bahasa yang sopan dan pantas.";
-  }
-
-  const profanityRe = /\b(janc(o+|u+)k|cuk+|anc(uk|rit|or)|anj(ing|g|ir)?|babi|bangsat|bajingan|kampret|tolol|goblok|idiot|brengsek|tai|taik|fuck|shit|bitch|asshole|dick|pussy)\b/i;
-  if (hasMatch(profanityRe)) {
-    return "🛑 PERINGATAN (KATA KASAR): Terdeteksi penggunaan kata kasar yang melanggar aturan komunitas. Harap jaga etika dan gunakan bahasa yang baik.";
-  }
-
-  return null;
-}
 
   function renderRedWarning(message) {
-    const old = document.querySelector("[data-red-violation-alert=\"1\"]");
+    const old = document.querySelector('[data-red-violation-alert="1"]');
     if (old) old.remove();
 
-    const targets = document.querySelectorAll("[class*=\"chat\"], [class*=\"thread\"], [class*=\"message\"], .page");
+    const targets = document.querySelectorAll('[class*="chat"], [class*="thread"], [class*="message"], .page');
     for (const el of targets) {
       if (el && el.appendChild && el.clientHeight > 80) {
         const box = document.createElement("div");
@@ -347,14 +398,14 @@ chatForm.addEventListener('submit', async (e) => {
   window.enforceCommunityRules = checkAndWarn;
 
   function getComposerValue() {
-    const el = document.querySelector("textarea, input[type=\"text\"], input:not([type])");
+    const el = document.querySelector('textarea, input[type="text"], input:not([type])');
     return el ? el.value : "";
   }
 
   document.addEventListener("submit", function (event) {
     const form = event.target;
     if (!form || !form.querySelector) return;
-    const field = form.querySelector("textarea, input[type=\"text\"], input:not([type])");
+    const field = form.querySelector('textarea, input[type="text"], input:not([type])');
     const res = checkAndWarn(field ? field.value : getComposerValue());
     if (!res.allowed) {
       event.preventDefault();
@@ -365,7 +416,7 @@ chatForm.addEventListener('submit', async (e) => {
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey) return;
     const active = document.activeElement;
-    if (!active || !active.matches("textarea, input[type=\"text\"], input:not([type])")) return;
+    if (!active || !active.matches('textarea, input[type="text"], input:not([type])')) return;
     const res = checkAndWarn(active.value);
     if (!res.allowed) {
       event.preventDefault();
@@ -374,10 +425,10 @@ chatForm.addEventListener('submit', async (e) => {
   }, true);
 
   document.addEventListener("click", function (event) {
-    const btn = event.target && event.target.closest ? event.target.closest("button, [role=\"button\"]") : null;
+    const btn = event.target && event.target.closest ? event.target.closest('button, [role="button"]') : null;
     if (!btn) return;
     const text = (btn.textContent || "").toLowerCase();
-    if (!/kirim|send|submit/.test(text) && !btn.matches("button[type=\"submit\"], [class*=\"send\"], [class*=\"submit\"]")) return;
+    if (!/kirim|send|submit/.test(text) && !btn.matches('button[type="submit"], [class*="send"], [class*="submit"]')) return;
     const res = checkAndWarn(getComposerValue());
     if (!res.allowed) {
       event.preventDefault();
@@ -415,7 +466,7 @@ chatForm.addEventListener('submit', async (e) => {
 (function initNeltzyBottomFooter() {
   const heroHeading = document.querySelector(".hero h1");
   if (heroHeading && !heroHeading.dataset.aiColored) {
-    heroHeading.innerHTML = heroHeading.innerHTML.replace(/\bAI\b/g, "<span class=\"neltzy-ai-accent\">AI</span>");
+    heroHeading.innerHTML = heroHeading.innerHTML.replace(/\bAI\b/g, '<span class="neltzy-ai-accent">AI</span>');
     heroHeading.dataset.aiColored = "1";
   }
 
@@ -496,15 +547,13 @@ chatForm.addEventListener('submit', async (e) => {
         </div>
       </div>
 
-      
-
       <div class="neltzy-feedback-box">
         <div class="neltzy-feedback-header">
           <p class="neltzy-feedback-label">Berikan Kritik &amp; Saranmu ke :</p>
           <button type="button" class="neltzy-gmail-btn" id="neltzyOpenGmailBtn">
-          <span>✉</span>
-          <span>Daftarkan Gmail</span>
-        </button>
+            <span>✉</span>
+            <span>Daftarkan Gmail</span>
+          </button>
         </div>
         <form id="neltzyGmailForm" hidden>
           <input
@@ -598,7 +647,6 @@ chatForm.addEventListener('submit', async (e) => {
     const anchor = document.querySelector("section.info-grid") || document.getElementById("messages") || document.querySelector("main");
     if (!anchor || !anchor.parentNode) return;
 
-    
     if (!document.getElementById("neltzySliderMotionStyle")) {
       const st = document.createElement("style");
       st.id = "neltzySliderMotionStyle";
@@ -625,7 +673,7 @@ chatForm.addEventListener('submit', async (e) => {
       `;
       document.head.appendChild(st);
     }
-  
+
     const section = document.createElement("section");
     section.id = "neltzyPromoSlider";
     section.setAttribute("aria-label", "Promo Slider Fitur AI");
@@ -655,11 +703,13 @@ chatForm.addEventListener('submit', async (e) => {
 
     const prevBtn = document.createElement("button");
     prevBtn.type = "button";
+    prevBtn.setAttribute("aria-label", "Slide sebelumnya");
     prevBtn.textContent = "‹";
     prevBtn.style.cssText = "position:absolute;left:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
+    nextBtn.setAttribute("aria-label", "Slide berikutnya");
     nextBtn.textContent = "›";
     nextBtn.style.cssText = "position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:18px;line-height:1;cursor:pointer;";
 
@@ -696,6 +746,7 @@ chatForm.addEventListener('submit', async (e) => {
     const dots = slides.map((_, idx) => {
       const dot = document.createElement("button");
       dot.type = "button";
+      dot.setAttribute("aria-label", `Ke slide ${idx + 1}`);
       dot.style.cssText = "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
       dot.addEventListener("click", () => goTo(idx));
       dotsWrap.appendChild(dot);
@@ -761,177 +812,6 @@ chatForm.addEventListener('submit', async (e) => {
 })();
 /* === PROMO-SLIDER-JS END === */
 
-/* === PROMO-SLIDER-JS START === */
-(function initPromoSlider() {
-  const slides = [
-    {
-      src: "/images/slides1.png",
-      alt: "Auto • Smart Fallback: Calculate",
-      title: "Auto • Smart Fallback: Calculate",
-      desc: "Mekanisme pengalihan otomatis yang cerdas untuk perhitungan dan respons stabil."
-    },
-    {
-      src: "/images/slides2.png",
-      alt: "Gemini Engine",
-      title: "Gemini Engine",
-      desc: "Penalaran dan analisis kompleks untuk kebutuhan Coding."
-    },
-    {
-      src: "/images/slides3.png",
-      alt: "OpenAI Engine",
-      title: "OpenAI Engine",
-      desc: "Fleksibilitas pilihan model sesuai skenario kerja."
-    },
-    {
-      src: "/images/slides4.png",
-      alt: "Cloudflare AI",
-      title: "Cloudflare AI",
-      desc: "Terintegrasi langsung dengan infrastruktur edge Cloudflare."
-    }
-  ];
-
-  function mountSlider() {
-    if (document.getElementById("neltzyPromoSlider")) return;
-
-    const anchor =
-      document.querySelector("section.info-grid") ||
-      document.getElementById("messages") ||
-      document.querySelector("main");
-    if (!anchor || !anchor.parentNode) return;
-
-    const section = document.createElement("section");
-    section.id = "neltzyPromoSlider";
-    section.setAttribute("aria-label", "Promo Slider Fitur AI");
-    section.style.cssText =
-      "margin:16px 0;padding:12px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 28px rgba(0,0,0,0.28);";
-
-    const stage = document.createElement("div");
-    stage.style.cssText =
-      "position:relative;overflow:hidden;border-radius:12px;aspect-ratio:16/9;max-height:280px;background:#090d16;";
-
-    const track = document.createElement("div");
-    track.style.cssText =
-      "display:flex;height:100%;transition:transform 0.35s ease;touch-action:pan-y;";
-
-    slides.forEach((item) => {
-      const slide = document.createElement("div");
-      slide.style.cssText = "min-width:100%;height:100%;position:relative;";
-
-      const img = document.createElement("img");
-      img.src = item.src;
-      img.alt = item.alt;
-      img.loading = "lazy";
-      img.style.cssText =
-        "width:100%;height:100%;object-fit:cover;display:block;";
-
-      slide.appendChild(img);
-      track.appendChild(slide);
-    });
-
-    const prevBtn = document.createElement("button");
-    prevBtn.type = "button";
-    prevBtn.setAttribute("aria-label", "Slide sebelumnya");
-    prevBtn.textContent = "‹";
-    prevBtn.style.cssText =
-      "position:absolute;left:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
-
-    const nextBtn = document.createElement("button");
-    nextBtn.type = "button";
-    nextBtn.setAttribute("aria-label", "Slide berikutnya");
-    nextBtn.textContent = "›";
-    nextBtn.style.cssText =
-      "position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:rgba(2,6,23,0.72);color:#fff;font-size:20px;line-height:1;cursor:pointer;";
-
-    stage.appendChild(track);
-    stage.appendChild(prevBtn);
-    stage.appendChild(nextBtn);
-
-    const footerBar = document.createElement("div");
-    footerBar.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;";
-
-    const captionWrap = document.createElement("div");
-    captionWrap.style.cssText = "min-width:0;flex:1;";
-
-    const titleEl = document.createElement("div");
-    titleEl.style.cssText =
-      "font-weight:700;font-size:14px;color:#f8fafc;";
-
-    const descEl = document.createElement("div");
-    descEl.style.cssText =
-      "font-size:12px;color:#cbd5e1;margin-top:2px;";
-
-    captionWrap.appendChild(titleEl);
-    captionWrap.appendChild(descEl);
-
-    const dotsWrap = document.createElement("div");
-    dotsWrap.style.cssText = "display:flex;gap:6px;align-items:center;";
-
-    let index = 0;
-    const dots = slides.map((_, idx) => {
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.setAttribute("aria-label", `Ke slide ${idx + 1}`);
-      dot.style.cssText =
-        "width:8px;height:8px;border-radius:999px;border:none;padding:0;cursor:pointer;transition:all 0.2s ease;";
-      dot.addEventListener("click", () => goTo(idx));
-      dotsWrap.appendChild(dot);
-      return dot;
-    });
-
-    function goTo(nextIdx) {
-      index = (nextIdx + slides.length) % slides.length;
-      track.style.transform = `translateX(-${index * 100}%)`;
-      titleEl.textContent = slides[index].title;
-      descEl.textContent = slides[index].desc;
-      dots.forEach((d, i) => {
-        const active = i === index;
-        d.style.width = active ? "20px" : "8px";
-        d.style.background = active ? "#34d399" : "rgba(148,163,184,0.45)";
-      });
-    }
-
-    prevBtn.addEventListener("click", () => goTo(index - 1));
-    nextBtn.addEventListener("click", () => goTo(index + 1));
-
-    let startX = 0;
-    track.addEventListener(
-      "touchstart",
-      (e) => {
-        if (e.touches && e.touches[0]) startX = e.touches[0].clientX;
-      },
-      { passive: true }
-    );
-    track.addEventListener(
-      "touchend",
-      (e) => {
-        if (!e.changedTouches || !e.changedTouches[0]) return;
-        const diff = e.changedTouches[0].clientX - startX;
-        if (Math.abs(diff) > 36) {
-          goTo(diff < 0 ? index + 1 : index - 1);
-        }
-      },
-      { passive: true }
-    );
-
-    footerBar.appendChild(captionWrap);
-    footerBar.appendChild(dotsWrap);
-
-    section.appendChild(stage);
-    section.appendChild(footerBar);
-
-    anchor.insertAdjacentElement("afterend", section);
-    goTo(0);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountSlider);
-  } else {
-    mountSlider();
-  }
-})();
-/* === PROMO-SLIDER-JS END === */
-
 /* === GUEST-QUOTA-JS START === */
 (function initGuestQuotaFlow() {
   const GUEST_MSG_LIMIT = 10;
@@ -944,6 +824,7 @@ chatForm.addEventListener('submit', async (e) => {
   function isLoggedIn() {
     return Boolean(
       window.__NEILTZY_USER__ ||
+      readStoredAuthToken() ||
       document.body.dataset.authenticated === "true"
     );
   }
@@ -966,8 +847,8 @@ chatForm.addEventListener('submit', async (e) => {
     if (isLoggedIn()) return;
     try {
       sessionStorage.removeItem(GUEST_STORAGE_KEY);
-      const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
-      if (messagesEl) messagesEl.innerHTML = "";
+      const listEl = document.getElementById("messages") || document.querySelector(".messages");
+      if (listEl) listEl.innerHTML = "";
     } catch (_) {}
   }
 
@@ -1025,15 +906,15 @@ chatForm.addEventListener('submit', async (e) => {
       if (existing) existing.remove();
       return;
     }
-    const messagesEl = document.getElementById("messages") || document.querySelector(".messages");
-    if (!messagesEl || !messagesEl.parentNode) return;
+    const listEl = document.getElementById("messages") || document.querySelector(".messages");
+    if (!listEl || !listEl.parentNode) return;
 
     let banner = document.getElementById("guestQuotaBanner");
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "guestQuotaBanner";
       banner.className = "guest-quota-banner";
-      messagesEl.parentNode.insertBefore(banner, messagesEl);
+      listEl.parentNode.insertBefore(banner, listEl);
     }
 
     const st = getGuestState();
@@ -1144,6 +1025,7 @@ chatForm.addEventListener('submit', async (e) => {
   }
 })();
 /* === GUEST-QUOTA-JS END === */
+
 /* === MESSAGE-SCROLL-EXTEND-JS START === */
 (function extendMessageScrollZone() {
   function applyScrollExtension() {
@@ -1168,19 +1050,8 @@ chatForm.addEventListener('submit', async (e) => {
   setTimeout(applyScrollExtension, 500);
 })();
 /* === MESSAGE-SCROLL-EXTEND-JS END === */
-/* === LEGACY-HERO-CLEANUP === */
-(function cleanupLegacyHeroSettings() {
-  // Hanya hapus preferensi gambar hero lama; token login dan data sesi tetap aman.
-  try {
-    localStorage.removeItem("neiltzy_hero_bg_url");
-    localStorage.removeItem("neiltzy_top_hero_img_url");
-  } catch (_) {}
-  try {
-    delete window.__NEILTZY_HERO_BG_URL__;
-    delete window.__NEILTZY_TOP_HERO_IMG_URL__;
-  } catch (_) {}
-})();
 
+/* === RESTORED AUTH HANDLERS FROM LEGACY 1911-LINE APP.JS === */
 /* === NEILTZY-AUTH-GATEWAY === */
 (function initNeiltzyAuthGateway(){
   const root=document.getElementById("neiltzyAuthModal");
@@ -1791,121 +1662,4 @@ chatForm.addEventListener('submit', async (e) => {
   });
   authInitializationPromise=initialize();
 })();
-
-
-/* === CHAT-RESIZE-PRESETS START === */
-(function initChatResizePresets() {
-  const messages = document.getElementById("messages");
-  const header = document.querySelector(".thread-header");
-  if (!messages || !header || document.getElementById("neiltzyChatResizeToolbar")) return;
-
-  const style = document.createElement("style");
-  style.id = "neiltzyChatResizePresetStyles";
-  style.textContent = `
-    .neiltzy-chat-resize-toolbar {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: auto;
-      margin-right: 10px;
-      flex-wrap: wrap;
-    }
-    .neiltzy-chat-resize-toolbar button {
-      appearance: none;
-      border: 1px solid rgba(148, 163, 184, .3);
-      border-radius: 7px;
-      background: rgba(30, 41, 59, .82);
-      color: #cbd5e1;
-      padding: 5px 9px;
-      min-height: 28px;
-      font-family: inherit;\n      font-size: 11px;\n      font-weight: 600;\n      line-height: 1.2;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background .16s ease, border-color .16s ease, color .16s ease;
-    }
-    .neiltzy-chat-resize-toolbar button:hover,
-    .neiltzy-chat-resize-toolbar button[aria-pressed="true"] {
-      border-color: #34d399;
-      background: rgba(16, 185, 129, .2);
-      color: #ecfdf5;
-    }
-    @media (max-width: 680px) {
-      .thread-header { flex-wrap: wrap; gap: 7px; }
-      .neiltzy-chat-resize-toolbar { order: 3; width: 100%; margin: 2px 0 0; }
-      .neiltzy-chat-resize-toolbar button { flex: 1 1 0; }
-    }
-  `;
-  document.head.appendChild(style);
-
-  const toolbar = document.createElement("div");
-  toolbar.id = "neiltzyChatResizeToolbar";
-  toolbar.className = "neiltzy-chat-resize-toolbar";
-  toolbar.setAttribute("role", "group");
-  toolbar.setAttribute("aria-label", "Ukuran area percakapan");
-
-  const presets = [
-    { id: "normal", label: "Normal", title: "Ukuran percakapan normal" },
-    { id: "medium", label: "Medium", title: "Perluas area percakapan" },
-    { id: "full", label: "Full", title: "Gunakan area percakapan hampir setinggi layar" }
-  ];
-
-  for (const preset of presets) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.chatSize = preset.id;
-    button.textContent = preset.label;
-    button.title = preset.title;
-    button.setAttribute("aria-pressed", "false");
-    toolbar.appendChild(button);
-  }
-
-  const clearButton = document.getElementById("clearThreadBtn");
-  header.insertBefore(toolbar, clearButton || null);
-
-  const storageKey = "neiltzy_chat_size";
-  function readMode() {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved === "expand" || saved === "medium") return "medium";
-      if (saved === "full") return "full";
-    } catch (_) {}
-    return "normal";
-  }
-
-  let activeMode = readMode();
-  function applyMode(mode) {
-    activeMode = ["normal", "medium", "full"].includes(mode) ? mode : "normal";
-    messages.style.transition = "height .2s ease, max-height .2s ease";
-    if (activeMode === "medium") {
-      messages.style.height = "65vh";
-      messages.style.minHeight = "360px";
-      messages.style.maxHeight = "min(65vh, 760px)";
-    } else if (activeMode === "full") {
-      messages.style.height = "82vh";
-      messages.style.minHeight = "440px";
-      messages.style.maxHeight = "min(82vh, 1200px)";
-    } else {
-      messages.style.height = "";
-      messages.style.minHeight = "";
-      messages.style.maxHeight = "440px";
-    }
-
-    toolbar.querySelectorAll("button[data-chat-size]").forEach((button) => {
-      const selected = button.dataset.chatSize === activeMode;
-      button.setAttribute("aria-pressed", String(selected));
-    });
-
-    try { localStorage.setItem(storageKey, activeMode); } catch (_) {}
-  }
-
-  toolbar.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-chat-size]");
-    if (button) applyMode(button.dataset.chatSize);
-  });
-
-  applyMode(activeMode);
-  window.addEventListener("resize", () => {
-    if (activeMode !== "normal") applyMode(activeMode);
-  }, { passive: true });
-})();
-/* === CHAT-RESIZE-PRESETS END === */
+/* === RESTORED AUTH HANDLERS END === */
