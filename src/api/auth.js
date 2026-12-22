@@ -742,10 +742,12 @@ export async function handleAuth(request, env) {
 
     if (action === "logout") {
       const cookieToken = readSessionCookie(request);
-      const token = String(body.token || cookieToken || "");
+      const token = String(cookieToken || body.token || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
+      const tokenHash = await hashToken(token);
+      await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
       const response = json({ success: true, message: "Sesi berhasil diakhiri." });
       response.headers.append("Set-Cookie", clearSessionCookie());
       response.headers.set("Cache-Control", "no-store");
