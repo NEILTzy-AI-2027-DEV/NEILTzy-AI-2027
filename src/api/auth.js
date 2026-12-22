@@ -976,7 +976,7 @@ export async function handleAuth(request, env) {
 
       const session = await createSession(env, user);
       const response = json({ success: true, user: session.user });
-      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(session.token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
