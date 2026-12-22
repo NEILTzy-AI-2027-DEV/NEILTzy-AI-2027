@@ -849,7 +849,7 @@ export async function handleAuth(request, env) {
 
       const developerEmails = parseDeveloperEmails(env);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      return json({
+      const response = json({
         success: true,
         status: "authenticated",
         online: true,
@@ -858,8 +858,9 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
-      const hbToken = typeof body?.token === "string" ? body.token.trim() : "";
-      const cookieVal = legacyToken || (TOKEN_HEX_REGEX.test(hbToken) ? hbToken : (typeof cookieToken === "string" && TOKEN_HEX_REGEX.test(cookieToken) ? cookieToken : ""));
+      const cookieVal = TOKEN_HEX_REGEX.test(token)
+        ? token
+        : (typeof cookieToken === "string" && TOKEN_HEX_REGEX.test(cookieToken) ? cookieToken : "");
       if (cookieVal) response.headers.append("Set-Cookie", sessionCookie(cookieVal));
       response.headers.set("Cache-Control", "no-store");
       return response;
