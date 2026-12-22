@@ -769,7 +769,6 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "admin_set_account_status") {
-      const cookieToken = readSessionCookie(request);
       const authentication = await authenticateRequest(request, env);
       if (!authentication.authenticated) return authentication.response;
       const actor = { id: authentication.userId, email: authentication.user.email };
