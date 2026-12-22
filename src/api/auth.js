@@ -742,7 +742,7 @@ export async function handleAuth(request, env) {
 
     if (action === "logout") {
       const cookieToken = readSessionCookie(request);
-      const token = String(body.token || cookieToken || "");
+      const token = String(cookieToken || body.token || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
