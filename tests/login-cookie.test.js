@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleAuth } from "../src/api/auth.js";
+
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
+  return Array.from(new Uint8Array(bits), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function rateLimiters() {
+  return {
+    ACCOUNT_API_RATE_LIMITER: { async limit() { return { success: true }; } },
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } }
+  };
+}
+
+function sessionCookie(response) {
+  const cookie = response.headers.get("Set-Cookie") || "";
+  assert.match(cookie, /^neiltzy_session=[a-f0-9]{64}; HttpOnly; Secure; SameSite=Lax; Path=\//i);
+  assert.match(cookie, /Max-Age=604800/i);
+  return cookie.match(/^neiltzy_session=([a-f0-9]{64})/i)[1];
+}
+
+test("email login sets the HttpOnly cookie from the newly created session token", async () => {
+  const password = "ValidPassword123!";
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const saltHex = Array.from(salt, value => value.toString(16).padStart(2, "0")).join("");
+  const hash = await passwordHash(password, salt);
+  let insertedSession = null;
+  const env = {
+    ...rateLimiters(),
+    DB: {
+      prepare(sql) {
+        if (/SELECT id, name, email, password_hash, password_salt, account_status FROM users/.test(sql)) {
+          return { bind(email) { assert.equal(email, "test@example.com"); return { async first() {
+            return { id: "user-1", name: "Test User", email, password_hash: hash, password_salt: saltHex, account_status: "active" };
+          } }; } };
+        }
+        if (/INSERT INTO sessions/.test(sql)) {
+          return { bind(id, userId, tokenHash, expiresAt, createdAt) { insertedSession = { id, userId, tokenHash, expiresAt, createdAt }; return { async run() { return { success: true }; } }; } };
+        }
+        throw new Error("Unexpected SQL: " + sql);
+      }
+    }
+  };
+
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "login", email: "test@example.com", password })
+  }), env);
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.success, true);
+  assert.equal(payload.user.email, "test@example.com");
+  const token = sessionCookie(response);
+  assert.ok(insertedSession);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const expectedHash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  assert.equal(insertedSession.tokenHash, expectedHash);
+});
+
+test("email registration sets the HttpOnly cookie from the newly created session token", async () => {
+  const password = "ValidPassword123!";
+  let insertedSession = null;
+  const env = {
+    ...rateLimiters(),
+    DB: {
+      prepare(sql) {
+        if (/SELECT id FROM users WHERE email/.test(sql)) {
+          return { bind() { return { async first() { return null; } }; } };
+        }
+        if (/UPDATE captcha_challenges SET consumed_at/.test(sql)) {
+          return { bind() { return { async run() { return { meta: { changes: 1 } }; } }; } };
+        }
+        if (/INSERT INTO users/.test(sql)) {
+          return { bind() { return { async run() { return { success: true }; } }; } };
+        }
+        if (/INSERT INTO sessions/.test(sql)) {
+          return { bind(id, userId, tokenHash, expiresAt, createdAt) { insertedSession = { id, userId, tokenHash, expiresAt, createdAt }; return { async run() { return { success: true }; } }; } };
+        }
+        throw new Error("Unexpected SQL: " + sql);
+      }
+    }
+  };
+
+  const response = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "register",
+      name: "Test User",
+      email: "new@example.com",
+      password,
+      captchaPassToken: "a".repeat(64)
+    })
+  }), env);
+  const payload = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.success, true);
+  assert.equal(payload.user.email, "new@example.com");
+  const token = sessionCookie(response);
+  assert.ok(insertedSession);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const expectedHash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  assert.equal(insertedSession.tokenHash, expectedHash);
+});
