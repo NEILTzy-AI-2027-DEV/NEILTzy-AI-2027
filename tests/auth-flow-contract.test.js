@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const [auth, app] = await Promise.all([
+  readFile(new URL("../src/api/auth.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/app.js", import.meta.url), "utf8")
+]);
+
+test("Google OAuth callback establishes the shared HttpOnly application session cookie", () => {
+  const callback = auth.slice(auth.indexOf('if (url.pathname === "/api/auth/google/callback"'), auth.indexOf('async function handleGithubOAuth'));
+  assert.match(callback, /createSession\(env, account\.user\)/);
+  assert.match(callback, /oauthRedirect\(url\.origin\)/);
+  assert.match(callback, /Set-Cookie", setSessionCookie\(session\.token\)/);
+  assert.doesNotMatch(callback, /google_token/);
+});
+
+test("GitHub OAuth callback establishes the same shared HttpOnly application session cookie", () => {
+  const callback = auth.slice(auth.indexOf('if (url.pathname === "/api/auth/github/callback"'), auth.indexOf("/* ============================================================================\n * Main Auth Action Dispatcher"));
+  assert.match(callback, /createSession\(env, account\.user\)/);
+  assert.match(callback, /oauthRedirect\(url\.origin\)/);
+  assert.match(callback, /Set-Cookie", setSessionCookie\(session\.token\)/);
+  assert.doesNotMatch(callback, /github_token/);
+});
+
+test("the initial Create Account action opens NEILTzy email registration", () => {
+  const start = app.indexOf('document.getElementById("ntCreateAccountOutside")');
+  const handler = app.slice(start, start + 350);
+  assert.match(handler, /showEmail\("signup"\)/);
+  assert.doesNotMatch(handler, /accounts\.google\.com\/signup/);
+});
