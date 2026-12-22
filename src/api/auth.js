@@ -861,7 +861,7 @@ export async function handleAuth(request, env) {
       const cookieVal = TOKEN_HEX_REGEX.test(token)
         ? token
         : (typeof cookieToken === "string" && TOKEN_HEX_REGEX.test(cookieToken) ? cookieToken : "");
-      if (cookieVal) response.headers.append("Set-Cookie", sessionCookie(cookieVal));
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
@@ -940,7 +940,7 @@ export async function handleAuth(request, env) {
 
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
-      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
@@ -970,7 +970,7 @@ export async function handleAuth(request, env) {
 
       const session = await createSession(env, user);
       const response = json({ success: true, user: session.user });
-      response.headers.append("Set-Cookie", sessionCookie(session.token));
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
       response.headers.set("Cache-Control", "no-store");
       return response;
     }
