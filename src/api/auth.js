@@ -858,7 +858,8 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
-      const cookieVal = legacyToken || (typeof token === "string" && TOKEN_HEX_REGEX.test(token) ? token : "");
+      const hbToken = typeof body?.token === "string" ? body.token.trim() : "";
+      const cookieVal = legacyToken || (TOKEN_HEX_REGEX.test(hbToken) ? hbToken : (typeof cookieToken === "string" && TOKEN_HEX_REGEX.test(cookieToken) ? cookieToken : ""));
       if (cookieVal) response.headers.append("Set-Cookie", sessionCookie(cookieVal));
       response.headers.set("Cache-Control", "no-store");
       return response;
