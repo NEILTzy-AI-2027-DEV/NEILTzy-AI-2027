@@ -30,6 +30,10 @@ function clearSessionCookie() {
   return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
+function setSessionCookie(token) {
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`;
+}
+
 function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
@@ -466,7 +470,8 @@ async function handleGoogleOAuth(request, env) {
       const session = await createSession(env, account.user);
 
       failureStage = "success-redirect";
-      const response = oauthRedirect(url.origin, "google_token", session.token);
+      const response = oauthRedirect(url.origin);
+      response.headers.append("Set-Cookie", setSessionCookie(session.token));
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
@@ -603,7 +608,8 @@ async function handleGithubOAuth(request, env) {
       }
 
       const session = await createSession(env, account.user);
-      const response = oauthRedirect(url.origin, "github_token", session.token);
+      const response = oauthRedirect(url.origin);
+      response.headers.append("Set-Cookie", setSessionCookie(session.token));
       response.headers.append("Set-Cookie", clearCookie);
       response.headers.set("Cache-Control", "no-store");
       return response;
