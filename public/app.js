@@ -1612,9 +1612,8 @@ if (promptInput && chatForm) {
   }
   document.getElementById("ntChooseEmail").addEventListener("click",()=>showEmail("signin"));
   document.getElementById("ntCreateAccountOutside").addEventListener("click",()=>{
-    // Create Account on the initial chooser is for users who need a Google account.
-    // NEILTzy email/password registration remains available only through Sign in with Email.
-    window.location.assign("https://accounts.google.com/signup");
+    // Register NEILTzy users through the existing email registration flow.
+    showEmail("signup");
   });
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
   if(passwordToggle){
