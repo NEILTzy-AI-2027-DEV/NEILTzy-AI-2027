@@ -1,6 +1,5 @@
-(()=>{const $=id=>document.getElementById(id);const legacyToken=(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")||"").trim();const names={overview:"Overview",chat:"AI Chat",coding:"AI Coding",creative:"Creative Studio",prompts:"Prompt Generator",research:"AI Research",projects:"Projects & Files",developer:"Developer Center",history:"History",account:"Account & Profile",settings:"Settings",admin:"Admin Mode"};function show(view){if(!names[view])view="overview";document.querySelectorAll(".nd-page").forEach(p=>p.classList.toggle("active",p.id==="page-"+view));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("crumb").textContent=names[view];$("side").classList.remove("open");history.replaceState(null,"","#"+view);}document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.open)));$("menu").addEventListener("click",()=>$("side").classList.toggle("open"));$("profileButton").addEventListener("click",()=>show("account"));$("logout").addEventListener("click",async()=>{
+(()=>{const $=id=>document.getElementById(id);const names={overview:"Overview",chat:"AI Chat",coding:"AI Coding",creative:"Creative Studio",prompts:"Prompt Generator",research:"AI Research",projects:"Projects & Files",developer:"Developer Center",history:"History",account:"Account & Profile",settings:"Settings",admin:"Admin Mode"};function show(view){if(!names[view])view="overview";document.querySelectorAll(".nd-page").forEach(p=>p.classList.toggle("active",p.id==="page-"+view));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("crumb").textContent=names[view];$("side").classList.remove("open");history.replaceState(null,"","#"+view);}document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.open)));$("menu").addEventListener("click",()=>$("side").classList.toggle("open"));$("profileButton").addEventListener("click",()=>show("account"));$("logout").addEventListener("click",async()=>{
   const button=$("logout");if(button.disabled)return;
-  const storedToken=(localStorage.getItem("neiltzy_token")||localStorage.getItem("auth_token")||"").trim();
   button.disabled=true;
   const previousLabel=button.textContent;
   button.textContent="Mengakhiri sesi…";
@@ -10,7 +9,7 @@
       credentials:"same-origin",
       cache:"no-store",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"logout",...(storedToken?{token:storedToken}:{})})
+      body:JSON.stringify({action:"logout"})
     });
     const result=await response.json().catch(()=>null);
     if(!response.ok||!result?.success)throw new Error(result?.error||"Server belum mengonfirmasi pencabutan sesi.");
@@ -49,7 +48,7 @@ async function requestVerifiedSession(){
   for(let attempt=0;attempt<3;attempt++){
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),9000);
     try{
-      const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"session",...(legacyToken?{token:legacyToken}:{})}),signal:controller.signal});
+      const response=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({action:"session"}),signal:controller.signal});
       const data=await response.json().catch(()=>null);
       if(response.ok&&data?.success&&data.user)return data;
       const error=new Error(data?.error||"Server belum dapat memverifikasi session.");

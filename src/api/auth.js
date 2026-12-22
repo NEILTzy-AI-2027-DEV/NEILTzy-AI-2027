@@ -166,32 +166,35 @@ async function createSession(env, user) {
   };
 }
 
-async function findOrCreateOAuthUser(env, { email, name }) {
+export async function findOrCreateOAuthUser(env, { email, name, provider, providerSubject }) {
   const normalized = normalizeEmail(email);
-  let user = await env.DB
-    .prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1")
-    .bind(normalized)
-    .first();
-
-  if (user && user.account_status !== "active") {
-    return { blocked: true, user: null };
+  const identityProvider = String(provider || "");
+  const subject = String(providerSubject || "");
+  if (!normalized || normalized.length > 254 || !EMAIL_REGEX.test(normalized) || !["google", "github", "supabase-google"].includes(identityProvider) || !subject || subject.length > 255) throw new Error("Verified provider identity is incomplete.");
+  const linked = await env.DB.prepare("SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
+  if (linked) {
+    if (linked.account_status !== "active") return { blocked: true, user: null };
+    await env.DB.prepare("UPDATE user_identities SET provider_email = ? WHERE provider = ? AND provider_subject = ?").bind(normalized, identityProvider, subject).run();
+    return { blocked: false, user: linked };
   }
-
+  let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
+  if (user && user.account_status !== "active") return { blocked: true, user: null };
   if (!user) {
-    const id = crypto.randomUUID();
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const randomPassword = toHex(crypto.getRandomValues(new Uint8Array(32)));
-    const passwordHash = await hashPassword(randomPassword, salt);
+    const id = crypto.randomUUID(), salt = crypto.getRandomValues(new Uint8Array(16));
+    const passwordHash = await hashPassword(toHex(crypto.getRandomValues(new Uint8Array(32))), salt);
     const displayName = String(name || normalized.split("@")[0] || "User").trim().slice(0, 80);
-
-    await env.DB.prepare(`
-      INSERT INTO users (id, name, email, password_hash, password_salt, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(id, displayName, normalized, passwordHash, toHex(salt), new Date().toISOString()).run();
-
-    user = { id, name: displayName, email: normalized, account_status: "active" };
+    try {
+      await env.DB.prepare("INSERT INTO users (id, name, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, displayName, normalized, passwordHash, toHex(salt), new Date().toISOString()).run();
+      user = { id, name: displayName, email: normalized, account_status: "active" };
+    } catch (error) {
+      user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
+      if (!user) throw error;
+      if (user.account_status !== "active") return { blocked: true, user: null };
+    }
   }
-
+  await env.DB.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES (?, ?, ?, ?, ?)").bind(identityProvider, subject, user.id, normalized, new Date().toISOString()).run();
+  const confirmed = await env.DB.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
+  if (!confirmed || confirmed.user_id !== user.id) throw new Error("Provider identity is already linked to a different account.");
   return { blocked: false, user };
 }
 
@@ -459,7 +462,7 @@ async function handleGoogleOAuth(request, env) {
       }
 
       failureStage = "database-user-lookup-or-creation";
-      const account = await findOrCreateOAuthUser(env, identity);
+      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "google", providerSubject: identity.id });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -600,7 +603,8 @@ async function handleGithubOAuth(request, env) {
       const fallbackName = String(profile.name || profile.login || "GitHub User")
         .trim()
         .slice(0, 80);
-      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName });
+      if (!Number.isSafeInteger(profile.id) || profile.id <= 0) return finishError("ID akun GitHub tidak valid.");
+      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName, provider: "github", providerSubject: String(profile.id) });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -736,7 +740,7 @@ export async function handleAuth(request, env) {
           error: "Identitas Google cadangan tidak valid atau email belum terverifikasi."
         }, 401);
       }
-      const account = await findOrCreateOAuthUser(env, identity);
+      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "supabase-google", providerSubject: identity.id });
       if (account.blocked) return blockedAccountResponse();
 
       const session = await createSession(env, account.user);
@@ -752,7 +756,7 @@ export async function handleAuth(request, env) {
 
     if (action === "logout") {
       const cookieToken = readSessionCookie(request);
-      const token = String(cookieToken || body.token || "");
+      const token = String(cookieToken || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
@@ -765,10 +769,7 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "admin_set_account_status") {
-      const cookieToken = readSessionCookie(request);
-      const legacyToken = !cookieToken ? String(body.token || "") : "";
-      const actorRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
-      const authentication = await authenticateRequest(actorRequest, env);
+      const authentication = await authenticateRequest(request, env);
       if (!authentication.authenticated) return authentication.response;
       const actor = { id: authentication.userId, email: authentication.user.email };
       const now = new Date().toISOString();
@@ -777,7 +778,6 @@ export async function handleAuth(request, env) {
       const reason = String(body.reason || "").trim().slice(0, 200);
 
       if (
-        !TOKEN_HEX_REGEX.test(token) ||
         !EMAIL_REGEX.test(targetEmail) ||
         !["active", "suspended"].includes(nextStatus)
       ) {
@@ -831,7 +831,7 @@ export async function handleAuth(request, env) {
 
     if (action === "session" || action === "heartbeat") {
       const cookieToken = readSessionCookie(request);
-      const token = String(cookieToken || body.token || "");
+      const token = String(cookieToken || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Sesi tidak valid." }, 401);
       }

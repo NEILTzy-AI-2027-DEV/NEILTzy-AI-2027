@@ -30,14 +30,14 @@ function authEnv(onDelete) {
   };
 }
 
-test("logout revokes the matching server-side session and confirms success", async () => {
+test("logout revokes the session identified by the canonical HttpOnly cookie", async () => {
   const token = "a".repeat(64);
   const expectedHash = await tokenHash(token);
   let deletedHash = null;
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "logout", token })
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=" + token },
+    body: JSON.stringify({ action: "logout" })
   }), authEnv(async hash => { deletedHash = hash; }));
 
   const payload = await response.json();
@@ -75,7 +75,7 @@ test("logout rejects malformed tokens without touching D1", async () => {
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "logout", token: "invalid" })
+    body: JSON.stringify({ action: "logout", token: "d".repeat(64) })
   }), env);
   assert.equal(response.status, 401);
   const payload = await response.json();

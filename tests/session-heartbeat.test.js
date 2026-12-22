@@ -53,8 +53,8 @@ test("session heartbeat touches a valid D1 session and reports online", async ()
 
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "heartbeat", token })
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=" + token },
+    body: JSON.stringify({ action: "heartbeat" })
   }), env);
   const payload = await response.json();
 
@@ -84,7 +84,7 @@ test("session heartbeat rejects an invalid token before querying D1", async () =
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "heartbeat", token: "bad" })
+    body: JSON.stringify({ action: "heartbeat", token: "a".repeat(64) })
   }), env);
   assert.equal(response.status, 401);
 });
@@ -113,8 +113,8 @@ test("session heartbeat blocks a suspended account", async () => {
   };
   const response = await handleAuth(new Request("https://unit.test/api/auth", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "heartbeat", token })
+    headers: { "Content-Type": "application/json", Cookie: "neiltzy_session=" + token },
+    body: JSON.stringify({ action: "heartbeat" })
   }), env);
   const payload = await response.json();
   assert.equal(response.status, 403);
