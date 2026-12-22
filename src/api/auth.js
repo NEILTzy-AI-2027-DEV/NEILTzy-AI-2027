@@ -509,10 +509,17 @@ export async function handleAuth(request, env) {
       if (!authentication.authenticated) return authentication.response;
       const now = new Date().toISOString();
       const publicUser = authentication.user;
-      await env.DB.prepare(`
-        INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
-        VALUES (?, ?)
-      `).bind(authentication.sessionId, now).run();
+      // Activity telemetry must never invalidate an otherwise valid login.
+      // The session_activity table is observability-only; a missing or temporarily
+      // unavailable table must not turn a valid session check into an auth failure.
+      try {
+        await env.DB.prepare(`
+          INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
+          VALUES (?, ?)
+        `).bind(authentication.sessionId, now).run();
+      } catch (activityError) {
+        console.warn("Session activity write skipped:", activityError);
+      }
       const developerEmails = String(env.DEVELOPER_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
       const isDeveloper = developerEmails.includes(normalizeEmail(publicUser.email));
       const response = json({
