@@ -1,4 +1,5 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
+import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
 
 const SESSION_DAYS = 7;
@@ -84,7 +85,7 @@ function cookieValue(request, name) {
 
 function oauthRedirect(origin, key, value) {
   const url = new URL("/", origin);
-  url.hash = new URLSearchParams({ [key]: value }).toString();
+  if (key && value) url.hash = new URLSearchParams({ [key]: value }).toString();
 
   // Response.redirect() menghasilkan headers yang immutable di Workers.
   // Gunakan Response biasa agar callback dapat menambahkan Set-Cookie
@@ -740,17 +741,27 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "logout") {
-      const token = String(body.token || "");
+      const cookieToken = readSessionCookie(request);
+      const token = String(body.token || cookieToken || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Token sesi tidak valid." }, 401);
       }
       const tokenHash = await hashToken(token);
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
-      return json({ success: true, message: "Sesi berhasil diakhiri." });
+      const response = json({ success: true, message: "Sesi berhasil diakhiri." });
+      response.headers.append("Set-Cookie", clearSessionCookie());
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "admin_set_account_status") {
-      const token = String(body.token || "");
+      const cookieToken = readSessionCookie(request);
+      const legacyToken = !cookieToken ? String(body.token || "") : "";
+      const actorRequest = cookieToken ? request : requestWithSessionCookie(request, legacyToken);
+      const authentication = await authenticateRequest(actorRequest, env);
+      if (!authentication.authenticated) return authentication.response;
+      const actor = { id: authentication.userId, email: authentication.user.email };
+      const now = new Date().toISOString();
       const targetEmail = normalizeEmail(body.email);
       const nextStatus = String(body.status || "");
       const reason = String(body.reason || "").trim().slice(0, 200);
@@ -762,15 +773,6 @@ export async function handleAuth(request, env) {
       ) {
         return json({ success: false, error: "Permintaan pengelolaan akun tidak valid." }, 400);
       }
-
-      const tokenHash = await hashToken(token);
-      const now = new Date().toISOString();
-      const actor = await env.DB.prepare(`
-        SELECT u.id, u.email
-        FROM sessions s JOIN users u ON u.id = s.user_id
-        WHERE s.token_hash = ? AND s.expires_at > ? AND u.account_status = 'active'
-        LIMIT 1
-      `).bind(tokenHash, now).first();
 
       const developerEmails = parseDeveloperEmails(env);
       if (!actor || !developerEmails.includes(normalizeEmail(actor.email))) {
@@ -818,7 +820,8 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "session" || action === "heartbeat") {
-      const token = String(body.token || "");
+      const cookieToken = readSessionCookie(request);
+      const token = String(body.token || cookieToken || "");
       if (!TOKEN_HEX_REGEX.test(token)) {
         return json({ success: false, error: "Sesi tidak valid." }, 401);
       }
@@ -838,8 +841,8 @@ export async function handleAuth(request, env) {
         return blockedAccountResponse();
       }
 
-      const sessionId = user.session_id;
-      const publicUser = { id: user.id, name: user.name, email: user.email };
+      const sessionId = user.session_id || user.sessionId;
+      const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
 
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
@@ -848,7 +851,7 @@ export async function handleAuth(request, env) {
 
       const developerEmails = parseDeveloperEmails(env);
       const isDeveloper = developerEmails.includes(normalizeEmail(user.email));
-      return json({
+      const response = json({
         success: true,
         status: "authenticated",
         online: true,
@@ -857,6 +860,12 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
+      const cookieVal = TOKEN_HEX_REGEX.test(token)
+        ? token
+        : (typeof cookieToken === "string" && TOKEN_HEX_REGEX.test(cookieToken) ? cookieToken : "");
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "register") {
@@ -932,7 +941,10 @@ export async function handleAuth(request, env) {
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
 
       const session = await createSession(env, { id, name, email });
-      return json({ success: true, message: "Registrasi berhasil.", ...session }, 201);
+      const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     if (action === "login") {
@@ -959,7 +971,10 @@ export async function handleAuth(request, env) {
       }
 
       const session = await createSession(env, user);
-      return json({ success: true, ...session });
+      const response = json({ success: true, user: session.user });
+      response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(cookieVal)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
+      response.headers.set("Cache-Control", "no-store");
+      return response;
     }
 
     return json({ success: false, error: "Aksi autentikasi tidak dikenal." }, 400);
