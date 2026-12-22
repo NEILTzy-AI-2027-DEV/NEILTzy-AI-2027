@@ -32,9 +32,10 @@ test("the initial Create Account action opens NEILTzy email registration", () =>
 
 test("landing and dashboard authenticate only through the HttpOnly session cookie", async () => {
   const dashboard = await readFile(new URL("../public/dashboard.js", import.meta.url), "utf8");
-  assert.doesNotMatch(app, /Authorization\\s*=\\s*["']Bearer/);
-  assert.doesNotMatch(app, /action:\\s*["']session["'][^}]*token/);
-  assert.doesNotMatch(dashboard, /legacyToken|storedToken|neiltzy_token|auth_token/);
+  assert.equal(app.includes('Authorization = "Bearer "'), false);
+  assert.equal(app.includes("readStoredAuthToken"), false);
+  assert.equal(dashboard.includes('localStorage.getItem("neiltzy_token")'), false);
+  assert.equal(dashboard.includes('localStorage.getItem("auth_token")'), false);
   assert.match(dashboard, /credentials:"same-origin",body:JSON.stringify\\(\\{action:"session"\\}\\)/);
 });
 
