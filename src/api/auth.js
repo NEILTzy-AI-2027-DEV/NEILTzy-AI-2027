@@ -26,6 +26,10 @@ function json(data, status = 200) {
   return Response.json(data, { status });
 }
 
+function clearSessionCookie() {
+  return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
 function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
