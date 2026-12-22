@@ -36,7 +36,7 @@ test("landing and dashboard authenticate only through the HttpOnly session cooki
   assert.equal(app.includes("readStoredAuthToken"), false);
   assert.equal(dashboard.includes('localStorage.getItem("neiltzy_token")'), false);
   assert.equal(dashboard.includes('localStorage.getItem("auth_token")'), false);
-  assert.match(dashboard, /credentials:"same-origin",body:JSON.stringify\\(\\{action:"session"\\}\\)/);
+  assert.equal(dashboard.includes('credentials:"same-origin",body:JSON.stringify({action:"session"})'), true);
 });
 
 test("account administration does not accept a client-supplied legacy token", async () => {
