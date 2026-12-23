@@ -1,4 +1,5 @@
-(()=>{const $=id=>document.getElementById(id);const names={overview:"Overview",chat:"AI Chat",coding:"AI Coding",creative:"Creative Studio",prompts:"Prompt Generator",research:"AI Research",projects:"Projects & Files",developer:"Developer Center",history:"History",account:"Account & Profile",settings:"Settings",admin:"Admin Mode"};function show(view){if(!names[view])view="overview";document.querySelectorAll(".nd-page").forEach(p=>p.classList.toggle("active",p.id==="page-"+view));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("crumb").textContent=names[view];$("side").classList.remove("open");history.replaceState(null,"","#"+view);}document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.open)));$("menu").addEventListener("click",()=>$("side").classList.toggle("open"));$("profileButton").addEventListener("click",()=>show("account"));$("logout").addEventListener("click",async()=>{
+(()=>{const $=id=>document.getElementById(id);const names={overview:"Overview",chat:"AI Chat",coding:"AI Coding",creative:"Creative Studio",prompts:"Prompt Generator",research:"AI Research",projects:"Projects & Files",developer:"Developer Center",history:"History",account:"Account & Profile",settings:"Settings",admin:"Admin Mode"};function show(view){if(!names[view])view="overview";document.querySelectorAll(".nd-page").forEach(p=>p.classList.toggle("active",p.id==="page-"+view));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("crumb").textContent=names[view];$("side").classList.remove("open");history.replaceState(null,"","#"+view);}document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.open)));$("menu").addEventListener("click",()=>$("side").classList.toggle("open"));$("profileButton").addEventListener("click",()=>show("account"));})();
+$("logout").addEventListener("click",async()=>{
   const button=$("logout");if(button.disabled)return;
   button.disabled=true;
   const previousLabel=button.textContent;
@@ -108,5 +109,3 @@ setInterval(async()=>{
   }finally{securityCheckRunning=false;}
 },120000);
   }});
-}
-);
