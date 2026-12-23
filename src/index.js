@@ -63,6 +63,9 @@ import { handleChat } from "./api/chat.js";
 import { handleMemory } from "./api/memory.js";
 import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
+import { handleResearch } from "./api/research.js";
+import { handleSandbox } from "./api/sandbox.js";
+import { enforceRateLimit } from "./middleware/rate-limit.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
@@ -124,6 +127,24 @@ const app = {
           response = __guardWarn
             ? Response.json({ success: false, blocked: true, reply: __guardWarn, message: __guardWarn, warning: __guardWarn }, { status: 200 })
             : await handleChat(request, env, ctx);
+
+      } else if (path === "/api/research" || path.startsWith("/api/research/")) {
+        const auth = await requireUser(request, env);
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(env, "ACCOUNT_API_RATE_LIMITER", "user:" + auth.userId);
+          response = limited || await handleResearch(request, env);
+        }
+
+      } else if (path === "/api/sandbox" || path.startsWith("/api/sandbox/")) {
+        const auth = await requireUser(request, env);
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(env, "ACCOUNT_API_RATE_LIMITER", "user:" + auth.userId);
+          response = limited || await handleSandbox(request, env);
+        }
 
       } else if (
         path === "/api/memory" ||
