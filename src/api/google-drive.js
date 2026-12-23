@@ -201,6 +201,8 @@ export async function handleGoogleDrive(request, env) {
   }
 
   if (url.pathname.endsWith("/disconnect") && request.method === "POST") {
+    const origin = request.headers.get("Origin");
+    if (origin && origin !== url.origin) return json({ success: false, error: "Origin tidak diizinkan." }, 403);
     const connection = await getConnection(env, session.userId);
     if (!connection) return json({ success: true, connected: false });
     try {
