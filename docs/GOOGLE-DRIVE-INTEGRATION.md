@@ -24,7 +24,7 @@ Enable Google Drive API in the Google Cloud project and configure the OAuth cons
 Apply `database/migrations/0007_external_connections.sql` to the production D1 database after review.
 
 ## Limits
-The initial `drive.file` scope does not provide full-drive search or unrestricted access. The file listing endpoint returns only files Google makes available under this scope. Broader scopes require a separate product/security decision and possibly Google verification.
+The initial `drive.file` scope does not provide full-drive search or unrestricted access. The file listing endpoint returns only files Google makes available under this scope. The current dashboard does not yet include Google Picker or an upload/create flow, so users cannot yet select arbitrary existing Drive files from the dashboard; the first file-list result may therefore be empty. Add Picker or app-created-file workflows in a later reviewed change. Broader scopes require a separate product/security decision and possibly Google verification.
 
 ## Lifecycle
 - Published after PR review and production migration/deployment.
