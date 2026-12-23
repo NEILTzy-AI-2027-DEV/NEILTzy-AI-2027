@@ -12,7 +12,8 @@
     "db:migrate:user-name": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0002_add_user_name.sql",
     "test": "node --test",
     "images:index": "node scripts/build-image-library.js",
-    "db:migrate:google-identities": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0006_google_user_identities.sql",\n    "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql"
+    "db:migrate:google-identities": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0006_google_user_identities.sql",
+    "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0",
