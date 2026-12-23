@@ -65,7 +65,6 @@ import { handleConversations } from "./api/conversations.js";
 import { handleMessages } from "./api/messages.js";
 import { handleResearch } from "./api/research.js";
 import { handleSandbox } from "./api/sandbox.js";
-import { enforceRateLimit } from "./middleware/rate-limit.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
