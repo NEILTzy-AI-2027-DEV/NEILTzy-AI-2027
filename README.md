@@ -63,3 +63,9 @@ This project is under active development. Features and integrations must be test
 ## Project Principle
 
 NEILTzy Core retains final decision authority. External AI providers assist with execution, while NEILTzy validates and coordinates their results.
+
+## NEILTzy Autonomous Intelligence Directive
+
+The governing roadmap for autonomous planning, internal execution, research, memory and knowledge, evaluation and adaptive learning, and gradual provider-dependency reduction is documented in [NEILTzy Autonomous Intelligence Directive](docs/NEILTzy-Autonomous-Intelligence-Directive.md).
+
+All capabilities must be implemented incrementally, measured against explicit acceptance criteria, tested, and reviewed before production deployment.
