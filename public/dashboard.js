@@ -64,12 +64,58 @@ async function requestVerifiedSession(){
   }
   throw lastError||new Error("Session belum dapat diverifikasi.");
 }
+
+async function initGoogleDriveIntegration(){
+  const statusEl=document.getElementById("gdriveStatus"),connectBtn=document.getElementById("gdriveConnect"),filesBtn=document.getElementById("gdriveFiles"),disconnectBtn=document.getElementById("gdriveDisconnect"),listEl=document.getElementById("gdriveFilesList");
+  if(!statusEl||!connectBtn)return;
+  async function refresh(){
+    statusEl.textContent="Memeriksa status koneksi…";
+    try{
+      const response=await fetch("/api/integrations/google-drive/status",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Status tidak tersedia");
+      statusEl.textContent=data.connected?"Terhubung sebagai "+(data.accountEmail||"akun Google"):"Belum terhubung";
+      connectBtn.textContent=data.connected?"Hubungkan ulang":"Hubungkan Google Drive";
+      filesBtn.hidden=!data.connected;disconnectBtn.hidden=!data.connected;
+    }catch(error){statusEl.textContent="Status belum dapat diperiksa. "+error.message;}
+  }
+  connectBtn.addEventListener("click",()=>{location.assign("/api/integrations/google-drive/connect");});
+  filesBtn.addEventListener("click",async()=>{
+    filesBtn.disabled=true;listEl.textContent="Memuat file yang diizinkan…";
+    try{
+      const response=await fetch("/api/integrations/google-drive/files",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"Gagal memuat file");
+      listEl.replaceChildren();
+      if(!data.files.length){listEl.textContent="Belum ada file yang dibagikan atau dibuat melalui NEILTzy.";return;}
+      const ul=document.createElement("ul");
+      for(const file of data.files){
+        const li=document.createElement("li"),name=document.createElement("span");
+        name.textContent=file.name||"Tanpa nama";li.appendChild(name);
+        if(typeof file.webViewLink==="string"){
+          try{const link=new URL(file.webViewLink);if(link.protocol==="https:"&&link.hostname==="drive.google.com"){const a=document.createElement("a");a.href=link.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=" Buka";li.appendChild(a);}}catch(_){}
+        }
+        ul.appendChild(li);
+      }
+      listEl.appendChild(ul);
+    }catch(error){listEl.textContent=error.message;}
+    finally{filesBtn.disabled=false;}
+  });
+  disconnectBtn.addEventListener("click",async()=>{
+    if(!confirm("Putuskan koneksi Google Drive untuk akun NEILTzy ini?"))return;
+    disconnectBtn.disabled=true;
+    try{const response=await fetch("/api/integrations/google-drive/disconnect",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||"Gagal memutuskan koneksi");listEl.replaceChildren();await refresh();}
+    catch(error){alert(error.message);}
+    finally{disconnectBtn.disabled=false;}
+  });
+  await refresh();
+}
 async function boot(){
   if(bootRunning)return;bootRunning=true;
   try{
     const d=await requestVerifiedSession();
     const recovery=document.getElementById("nd-session-recovery");if(recovery)recovery.remove();
     const u=d.user;
+    initGoogleDriveIntegration();
     const userStoragePrefix="nd_user_"+String(u.id||"").replace(/[^a-zA-Z0-9_-]/g,"")+"_";
     if(!u.id)throw new Error("Identitas akun tidak tersedia; penyimpanan profil lokal dinonaktifkan.");
     if(d.isDeveloper===true){document.body.classList.add("nd-developer");initDeveloperPhotoEditor(userStoragePrefix);}
