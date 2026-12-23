@@ -7,11 +7,11 @@ Registry basis: GitHub pull-request state snapshot taken 2026-12-23.
 ## Naming rules
 
 - `PR-001`, `PR-002`, ...: numeric registry IDs for PRs that were merged.
-- `PR-A`, `PR-B`, ...: alphabetical evaluation IDs for PRs that were not merged.
+- `PR-A`, `PR-B`, ...: temporary evaluation IDs for PRs that were not merged; retire a label when its reusable work has been assessed and a replacement PR is opened.
 - GitHub PR numbers and original titles are immutable source references. This registry does not rename or rewrite GitHub PR records.
 - Application source files, tests, workflows, migrations, secrets, and deployment settings are not renamed or modified by this registry.
 - A merged PR is not automatically proof of a live production test. Keep the CI/test evidence and any stated limitations attached to its record; do not claim a production/browser test unless evidence exists.
-- If an evaluation item is later repaired and passes the required checks, map its accepted replacement to the intended numeric registry slot and retain the alphabetic source as historical traceability. Do not create duplicate success IDs.
+- Retired evaluation labels are removed from the active queue after a replacement is opened. The original GitHub PR number, title, commits, branch, and closed/open state remain untouched and available in GitHub history. Do not create duplicate success IDs.
 
 ## Numeric registry — merged PRs
 
@@ -73,7 +73,6 @@ These are not merged into the production branch. The letters are registry labels
 
 | Evaluation ID | Source GitHub PR | Original title | Evaluation note |
 |---|---:|---|---|
-| PR-A | #1 | PR-001 · INFRA · Rebuild NEILTzy AI foundation | Not merged; inspect current branch lineage and determine whether its accepted work is already present. |
 | PR-B | #2 | PR-002 · BACKUP · Backup before NEILTzy restoration — 2026-12-18 | Not merged; preserve as historical backup reference. |
 | PR-C | #7 | PR-007 · AUTH · Keep Google-authenticated users in session finalization | Closed without merge; description says callback parameters alone did not prove Google authentication. |
 | PR-D | #10 | PR-010 · SECURITY · Add HttpOnly session cookie support | Superseded; do not reintroduce legacy `nt_session` or staged localStorage/Bearer migration. |
@@ -93,4 +92,4 @@ These are not merged into the production branch. The letters are registry labels
 
 ## Important interpretation
 
-At this snapshot, GitHub reports 47 merged and 17 not merged. The numeric sequence is a registry mapping of merged source PRs, not a claim that all 47 have independently passed live production acceptance tests. The alphabetical sequence is an evaluation queue, not a deletion list. No source PR body, commit, branch, application file, or deployment setting is changed by this registry.
+At this snapshot, GitHub reports 47 merged and 17 not merged. The numeric sequence is a registry mapping of merged source PRs, not a claim that all 47 have independently passed live production acceptance tests. The remaining alphabetical entries are active evaluation items. PR #1 was assessed as already ancestral to the production branch, so its temporary internal PR-A label has been retired and its duplicate audit note replaced by the measurable readiness-gates document in this change. The original GitHub PR #1 and its commits remain unchanged in GitHub history. No source PR body, commit, branch, or deployment setting is changed by this registry.
