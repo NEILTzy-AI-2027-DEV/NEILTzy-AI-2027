@@ -1,17 +1,18 @@
 # PROJECT-047 — Research, Sandbox, and Production Readiness Gates
 
 Project ID: PROJECT-047  
-Project status: BLOCKED — core API foundations and tests are implemented on the feature branch; external provider provisioning and production acceptance evidence remain outstanding.  
+Project status: BLOCKED — implementation is PUBLISHED to `main`; external SearXNG and trusted sandbox provisioning and runtime acceptance evidence remain outstanding.  
 Canonical integration target: `main`  
-Feature branch: `feat/project-047-main-aligned`  
-Active review: GitHub PR #66.  
+Merged feature branch: `feat/project-047-main-aligned`  
+Merged PR: [GitHub PR #66](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/66), merged 2026-12-23.  
+Merge commit on `main`: `723e4d292688e85f621e76215c7a25765a1756bb`.  
 Superseded candidate: GitHub PR #65 (closed unmerged; targeted the production branch). See `docs/PROJECT-REGISTRY.md`.
 
 ## Purpose
 
 Deliver authenticated research retrieval and a secure sandbox boundary, with measurable gates for external research search, trusted isolated code execution, and production verification. This document does not claim external services are provisioned or that the application has passed production acceptance.
 
-## Implemented on this feature branch
+## Implemented and merged into `main`
 
 - `src/core/research.js`: SearXNG adapter with HTTPS-only endpoint validation, redirect rejection, timeout, bounded query/results, URL validation, and an explicitly labelled official-reference catalogue fallback.
 - `src/api/research.js`: authenticated API handler for provider status and research queries.
@@ -20,7 +21,9 @@ Deliver authenticated research retrieval and a secure sandbox boundary, with mea
 - `src/index.js`: routes both APIs through session authentication and the account rate limiter.
 - Tests: `tests/project-047-research.test.js` and `tests/project-047-sandbox.test.js`.
 
-These changes are on a feature branch and are not accepted into `main` until review, passing checks, and merge verification.
+Verification: PR #66 is merged and its merge commit is the current `main` head. All three PR workflows passed on head `e2f38808d282c80be4fdae7e0fe04ac497d182bc`. Deployment workflow run #433 completed successfully for merge commit `723e4d292688e85f621e76215c7a25765a1756bb`. A dedicated post-deploy `/api/health` smoke check is being added in PR #67; until it passes, do not mark health verification complete.
+
+The legacy `rebuild/neiltzy-ai-foundation` branch is not being blindly synchronized: GitHub compare showed it has diverged substantially from `main` (286 commits ahead and 214 behind at the time of audit). It requires a separate file-by-file reconciliation plan; no force push or bulk merge is authorized.
 
 ## Gate 1 — Research search provider (SearXNG)
 
