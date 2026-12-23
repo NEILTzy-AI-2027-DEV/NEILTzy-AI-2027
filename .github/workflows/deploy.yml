@@ -50,3 +50,30 @@ jobs:
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Smoke test deployed Worker health
+        env:
+          WORKER_URL: https://neiltzy-ai-2027.hafiiedwahyu.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const url = new URL("/api/health", process.env.WORKER_URL);
+          let lastError = "no response";
+          for (let attempt = 0; attempt < 12; attempt++) {
+            try {
+              const response = await fetch(url, {
+                redirect: "error",
+                signal: AbortSignal.timeout(5000)
+              });
+              const payload = await response.json();
+              if (response.ok && payload.success === true && payload.worker === "running") {
+                console.log("Worker health check passed:", url.href);
+                process.exit(0);
+              }
+              lastError = `HTTP ${response.status}: ${JSON.stringify(payload).slice(0, 300)}`;
+            } catch (error) {
+              lastError = String(error?.message || error);
+            }
+            await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error(`Worker health check failed after retries: ${lastError}`);
+          NODE
