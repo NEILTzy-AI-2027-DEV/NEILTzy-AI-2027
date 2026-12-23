@@ -4,7 +4,7 @@ This registry tracks project-level delivery state. GitHub pull-request numbers a
 
 | Project | Scope | Status | Active record | Replaced / related records | Next action |
 |---|---|---|---|---|---|
-| PROJECT-047 | Research retrieval, trusted sandbox boundary, and production readiness gates | BLOCKED | [Readiness record](PROJECT-047-READINESS-GATES-RESEARCH-SANDBOX-PRODUCTION.md); [PR #66](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/66) | PR #65 is SUPERSEDED by PR #66; PR #65 remains closed and unmerged with history retained | Review and merge code to `main`; provision and verify SearXNG and trusted sandbox provider; complete production acceptance evidence |
+| PROJECT-047 | Research retrieval, trusted sandbox boundary, and production readiness gates | BLOCKED — implementation PUBLISHED to `main`; runtime acceptance BLOCKED | [Readiness record](PROJECT-047-READINESS-GATES-RESEARCH-SANDBOX-PRODUCTION.md); [PR #66 merged](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/66); [PR #67 verification follow-up](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/67) | PR #65 is SUPERSEDED by PR #66; PR #65 remains closed and unmerged with history retained | Provision and verify SearXNG; provision and security-test a trusted isolated sandbox; complete post-deploy health verification; reconcile the legacy production branch without bulk-merging divergent history |
 
 ## Status definitions
 
