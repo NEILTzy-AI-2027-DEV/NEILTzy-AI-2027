@@ -157,7 +157,7 @@ export async function handleGoogleDrive(request, env) {
       const previous = await getConnection(env, session.userId);
       const now = new Date().toISOString();
       const accessEnc = await encryptToken(env, token.access_token);
-      const refreshEnc = token.refresh_token ? await encryptToken(env, token.refresh_token) : previous?.refresh_token_enc || null;
+      const refreshEnc = token.refresh_token ? await encryptToken(env, token.refresh_token) : (previous?.provider_subject === String(profile.id) ? previous.refresh_token_enc : null);
       if (!refreshEnc) return fail("offline_access_missing_reconnect");
       await env.DB.prepare(`INSERT INTO external_connections (id,user_id,provider,provider_subject,provider_email,scopes,access_token_enc,refresh_token_enc,access_token_expires_at,status,connected_at,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,'connected',?,?)
@@ -165,7 +165,7 @@ export async function handleGoogleDrive(request, env) {
         .bind(crypto.randomUUID(), session.userId, PROVIDER, String(profile.id), String(profile.email).slice(0,254), JSON.stringify(SCOPES), accessEnc, refreshEnc,
           new Date(Date.now() + Math.max(60, Number(token.expires_in) || 3600) * 1000).toISOString(), now, now).run();
       await audit(env, session.userId, "connected", JSON.stringify({ email: String(profile.email).slice(0,254), scopes: SCOPES }));
-      return redirect(url.origin + "/dashboard#projects?integration=google_drive_connected", clearOAuthCookie());
+      return redirect(url.origin + "/dashboard?integration=google_drive_connected#projects", clearOAuthCookie());
     } catch (error) {
       console.error("Google Drive OAuth callback failed:", error);
       return fail("connection_failed");
