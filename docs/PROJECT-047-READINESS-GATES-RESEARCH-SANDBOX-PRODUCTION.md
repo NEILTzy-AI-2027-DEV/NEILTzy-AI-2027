@@ -5,6 +5,7 @@ Project status: BLOCKED — implementation is PUBLISHED to `main`; external Sear
 Canonical integration target: `main`  
 Merged feature branch: `feat/project-047-main-aligned`  
 Merged PR: [GitHub PR #66](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/66), merged 2026-12-23.  
+Post-merge verification: [GitHub PR #67](https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pull/67), merged 2026-12-23.  
 Merge commit on `main`: `723e4d292688e85f621e76215c7a25765a1756bb`.  
 Superseded candidate: GitHub PR #65 (closed unmerged; targeted the production branch). See `docs/PROJECT-REGISTRY.md`.
 
@@ -21,7 +22,7 @@ Deliver authenticated research retrieval and a secure sandbox boundary, with mea
 - `src/index.js`: routes both APIs through session authentication and the account rate limiter.
 - Tests: `tests/project-047-research.test.js` and `tests/project-047-sandbox.test.js`.
 
-Verification: PR #66 is merged and its merge commit is the current `main` head. All three PR workflows passed on head `e2f38808d282c80be4fdae7e0fe04ac497d182bc`. Deployment workflow run #433 completed successfully for merge commit `723e4d292688e85f621e76215c7a25765a1756bb`. A dedicated post-deploy `/api/health` smoke check is being added in PR #67; until it passes, do not mark health verification complete.
+Verification: PR #66 is merged and its merge commit is the current `main` head. All three PR workflows passed on head `e2f38808d282c80be4fdae7e0fe04ac497d182bc`. Deployment workflow run #433 completed successfully for merge commit `723e4d292688e85f621e76215c7a25765a1756bb`. PR #67 added the post-deploy `/api/health` smoke check. Deployment workflow run #434 completed successfully for `main` commit `e341f987143f30be35e608db094992a11dcf89c0`; its health smoke test passed, confirming HTTP success and the expected `success=true`, `worker=running` response.
 
 The legacy `rebuild/neiltzy-ai-foundation` branch is not being blindly synchronized: GitHub compare showed it has diverged substantially from `main` (286 commits ahead and 214 behind at the time of audit). It requires a separate file-by-file reconciliation plan; no force push or bulk merge is authorized.
 
@@ -60,12 +61,12 @@ Evidence required for PASS: provider contract, sanitized binding/status, policy-
 ## Gate 3 — CI, deployment, and production verification
 
 Acceptance criteria for each release candidate:
-- [ ] GitHub Actions tests and syntax checks pass for the exact candidate commit.
+- [x] GitHub Actions syntax checks and regression tests pass for merge commit `723e4d292688e85f621e76215c7a25765a1756bb` and deployment commit `e341f987143f30be35e608db094992a11dcf89c0` (run #434).
 - [ ] Confirm required GitHub Actions secrets are configured; never expose their values.
-- [ ] Remote D1 schema/migration step completes and the verification ledger records PASS, if the release changes D1.
-- [ ] Worker deployment completes successfully.
-- [ ] `GET /api/health` returns HTTP 200 with the expected healthy response.
-- [ ] Authenticated end-to-end tests cover research fallback, SearXNG live search, and sandbox fail-closed behavior.
+- [x] The two configured D1 migration steps in deployment run #434 completed successfully. No PROJECT-047-specific schema change was required.
+- [x] Worker deployment completed successfully in deployment run #434.
+- [x] The new post-deploy smoke test passed in run #434: `GET /api/health` returned a successful response with `success=true` and `worker=running`.
+- [ ] Authenticated end-to-end tests cover research fallback, SearXNG live search, and sandbox fail-closed behavior. Current automated tests cover the core adapter behavior; authenticated deployed E2E remains outstanding.
 - [ ] Trusted-provider end-to-end tests cover isolation and resource limits before enabling execution.
 - [ ] Store run URL, commit SHA, test summary, health-check result, and D1 verification result in release evidence.
 
