@@ -29,39 +29,52 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
 
+  const highlightCode = (code, lang) => {
+    const cleanLang = (lang || "").trim().toLowerCase();
+    try {
+      if (typeof hljs !== "undefined") {
+        if (cleanLang && hljs.getLanguage(cleanLang)) {
+          return hljs.highlight(code, { language: cleanLang, ignoreIllegals: true }).value;
+        }
+        return hljs.highlightAuto(code).value;
+      }
+    } catch (_) {}
+    return escapeHtml(code);
+  };
+
   const renderMarkdown = (text) => {
+    const raw = String(text ?? "");
     const codeBlocks = [];
-    let safe = escapeHtml(text).replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+
+    const withPlaceholders = raw.replace(/```([^\`\n]*)\n([\s\S]*?)```/g, (_, lang, code) => {
       const idx = codeBlocks.length;
-      const label = lang ? lang : "code";
+      const label = (lang || "").trim() || "code";
+      const highlighted = highlightCode(code.replace(/\n$/, ""), label);
       codeBlocks.push(
-        `<div class="cw-code-block"><div class="cw-code-head"><span>${label}</span><button type="button" class="cw-copy-btn" data-copy-code="${idx}">Salin kode</button></div><pre><code>${code.replace(/\n$/, "")}</code></pre></div>`
+        `<div class="cw-code-block"><div class="cw-code-head"><span>${escapeHtml(label)}</span><button type="button" class="cw-copy-btn" data-copy-code="${idx}">Salin kode</button></div><pre><code class="hljs language-${escapeHtml(label)}">${highlighted}</code></pre></div>`
       );
       return `@@CODEBLOCK_${idx}@@`;
     });
 
-    safe = safe
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\n/g, "<br>");
+    let html = "";
+    try {
+      if (typeof marked !== "undefined" && typeof marked.parse === "function") {
+        html = marked.parse(withPlaceholders, { breaks: true, gfm: true });
+      } else {
+        html = escapeHtml(withPlaceholders)
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/\n/g, "<br>");
+      }
+    } catch (_) {
+      html = escapeHtml(withPlaceholders).replace(/\n/g, "<br>");
+    }
 
-    codeBlocks.forEach((html, idx) => {
-      safe = safe.replace(`@@CODEBLOCK_${idx}@@`, html);
-    });
-
-    return { html: safe, rawBlocks: codeBlocks };
+    html = String(html).replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)] ?? "");
+    return { html };
   };
 
-  const appendMessage = (role, content, metaLabel = "") => {
-    if (welcomeScreen) welcomeScreen.style.display = "none";
-
-    const wrap = document.createElement("div");
-    wrap.className = `cw-msg ${role}`;
-
-    const bubble = document.createElement("div");
-    bubble.className = "cw-bubble";
-
-    if (role === "assistant") {
+  if (role === "assistant") {
       const rendered = renderMarkdown(content);
       bubble.innerHTML = rendered.html;
       bubble.querySelectorAll("[data-copy-code]").forEach((btn) => {
@@ -198,7 +211,7 @@
         conversationList.appendChild(item);
       });
     } catch {
-      conversationList.innerHTML = `<div class="cw-conv-empty">Gagal memuat riwayat.</div>`;
+      conversationList.innerHTML = `<div class="cw-conv-empty">Gagal memuat percakapan.</div>`;
     }
   };
 
