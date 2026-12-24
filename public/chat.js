@@ -42,6 +42,19 @@
     return escapeHtml(code);
   };
 
+  const highlightCode = (code, lang) => {
+    const cleanLang = (lang || "").trim().toLowerCase();
+    try {
+      if (typeof hljs !== "undefined") {
+        if (cleanLang && hljs.getLanguage(cleanLang)) {
+          return hljs.highlight(code, { language: cleanLang, ignoreIllegals: true }).value;
+        }
+        return hljs.highlightAuto(code).value;
+      }
+    } catch (_) {}
+    return escapeHtml(code);
+  };
+
   const renderMarkdown = (text) => {
     const raw = String(text ?? "");
     const codeBlocks = [];
@@ -82,8 +95,7 @@
     return { html };
   };
 
-  if (role === "assistant") {
-      const rendered = renderMarkdown(content);
+  const rendered = renderMarkdown(content);
       bubble.innerHTML = rendered.html;
       bubble.querySelectorAll("[data-copy-code]").forEach((btn) => {
         btn.addEventListener("click", async () => {
