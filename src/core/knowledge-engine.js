@@ -119,55 +119,57 @@ export class KnowledgeEngine {
       return { clean: false, engine: "quarantine-heuristic", reason: "Signature uji malware EICAR terdeteksi." };
     }
 
-    if (typeof doc.scannerHandler === "function") {
+    if (typeof doc?.scannerHandler === "function") {
       try {
         const res = await doc.scannerHandler({ name: doc.name, ext: doc.ext, bytes, ownerId });
-        if (res && res.infected) {
+        if (!res || typeof res !== "object") {
+          return { clean: false, engine: "isolated-clamav", reason: "Verdict scanner tidak valid (fail-closed)." };
+        }
+        if (res.infected === true) {
           return { clean: false, engine: "isolated-clamav", reason: res.reason || "File ditandai berbahaya oleh scanner." };
+        }
+        if (res.infected !== false) {
+          return { clean: false, engine: "isolated-clamav", reason: "Verdict scanner tidak eksplisit bersih (fail-closed)." };
         }
         return { clean: true, engine: "isolated-clamav", reason: null };
       } catch (err) {
-        if (this.failClosedOnScannerError) {
-          return { clean: false, engine: "isolated-clamav", reason: `Pemindaian gagal (fail-closed): ${err?.message || "error"}` };
-        }
+        return { clean: false, engine: "isolated-clamav", reason: `Pemindaian gagal (fail-closed): ${err?.message || "error"}` };
       }
     }
 
     if (this.scannerEndpoint) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.scanTimeoutMs);
+      const timeoutMs = Number(this.scanTimeoutMs) > 0 ? Number(this.scanTimeoutMs) : 5000;
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const resp = await fetch(this.scannerEndpoint, {
           method: "POST",
-          headers: { "content-type": "application/octet-stream", "x-file-name": String(doc.name || "upload") },
+          headers: { "content-type": "application/octet-stream", "x-file-name": String(doc?.name || "upload") },
           body: bytes,
-          signal: controller.signal,
+          signal: controller.signal
         });
         if (!resp.ok) {
-          if (this.failClosedOnScannerError) {
-            return { clean: false, engine: "clamav-service", reason: `Layanan ClamAV mengembalikan status ${resp.status}.` };
-          }
-        } else {
-          const verdict = await resp.json().catch(() => ({}));
-          if (verdict?.infected === true) {
-            return { clean: false, engine: "clamav-service", reason: verdict.signature || "Ancaman terdeteksi ClamAV." };
-          }
-          return { clean: true, engine: "clamav-service", reason: null };
+          return { clean: false, engine: "clamav-service", reason: `Layanan ClamAV mengembalikan status ${resp.status} (fail-closed).` };
         }
+        const verdict = await resp.json().catch(() => null);
+        if (!verdict || typeof verdict !== "object") {
+          return { clean: false, engine: "clamav-service", reason: "Respons verdict ClamAV tidak valid (fail-closed)." };
+        }
+        if (verdict.infected === true) {
+          return { clean: false, engine: "clamav-service", reason: verdict.signature || verdict.reason || "Ancaman terdeteksi ClamAV." };
+        }
+        if (verdict.infected !== false) {
+          return { clean: false, engine: "clamav-service", reason: "Verdict ClamAV tidak eksplisit bersih (fail-closed)." };
+        }
+        return { clean: true, engine: "clamav-service", reason: null };
       } catch (err) {
-        if (this.failClosedOnScannerError) {
-          return {
-            clean: false,
-            engine: "clamav-service",
-            reason: err?.name === "AbortError" ? "Timeout pemindaian ClamAV." : "Layanan ClamAV tidak dapat dijangkau.",
-          };
-        }
+        return { clean: false, engine: "clamav-service", reason: `Koneksi/pemindaian ClamAV gagal (fail-closed): ${err?.message || "error"}` };
       } finally {
         clearTimeout(timer);
       }
     }
 
-    return { clean: true, engine: "quarantine-check", reason: null };
+    return { clean: false, engine: "clamav-unconfigured", reason: "Scanner ClamAV belum dikonfigurasi (fail-closed)." };
   }
 
   async ingestDocument(doc = {}, context = {}) {

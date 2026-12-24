@@ -134,12 +134,51 @@ export class UniversalApiConnectorEngine {
       this._recordAudit(actorId, connectorId, "rate_limited", { code: "RATE_LIMITED" });
       return { ok: false, connectorId, code: "RATE_LIMITED", error: "Batas panggilan konektor per menit terlampaui." };
     }
-    try {
-      const data = await connector.execute(payload, context);
-      this._recordAudit(actorId, connectorId, "allowed", { code: "OK" });
-      return { ok: true, connectorId, data };
-    } catch (err) {
-      lastError = err;
+    const maxRetries = Math.max(0, Number(connector.maxRetries ?? this.maxRetries ?? 2));
+    const timeoutMs = Math.max(50, Number(connector.timeoutMs ?? this.timeoutMs ?? 5000));
+    const retryDelayMs = Math.max(0, Number(connector.retryDelayMs ?? this.retryDelayMs ?? 25));
+    let timedOut = false;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeoutMs);
+
+      try {
+        const execContext = { ...context, signal: controller.signal, attempt };
+        const data = await connector.execute(payload, execContext);
+
+        const redirectTarget = data?.redirectUrl || data?.location;
+        if (redirectTarget) {
+          const redirCheck = await this._validateTargetUrl({ url: redirectTarget }, execContext);
+          if (!redirCheck.ok) {
+            this._recordAudit(actorId, connectorId, "blocked", { code: redirCheck.code, redirect: true });
+            return { ok: false, connectorId, code: redirCheck.code, error: redirCheck.error };
+          }
+        }
+
+        this._recordAudit(actorId, connectorId, "allowed", { code: "OK", attempts: attempt + 1 });
+        return { ok: true, connectorId, data };
+      } catch (err) {
+        lastError = err;
+        if (attempt < maxRetries && retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    if (timedOut) {
+      this._recordAudit(actorId, connectorId, "timeout", { code: "TIMEOUT", attempts: maxRetries + 1 });
+      return {
+        ok: false,
+        connectorId,
+        code: "TIMEOUT",
+        error: redactSensitiveData(lastError?.message || `Eksekusi konektor melebihi batas waktu ${timeoutMs}ms.`)
+      };
     }
 
     return {
