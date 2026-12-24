@@ -42,18 +42,7 @@
     return escapeHtml(code);
   };
 
-  const highlightCode = (code, lang) => {
-    const cleanLang = (lang || "").trim().toLowerCase();
-    try {
-      if (typeof hljs !== "undefined") {
-        if (cleanLang && hljs.getLanguage(cleanLang)) {
-          return hljs.highlight(code, { language: cleanLang, ignoreIllegals: true }).value;
-        }
-        return hljs.highlightAuto(code).value;
-      }
-    } catch (_) {}
-    return escapeHtml(code);
-  };
+  
 
   const renderMarkdown = (text) => {
     const raw = String(text ?? "");
