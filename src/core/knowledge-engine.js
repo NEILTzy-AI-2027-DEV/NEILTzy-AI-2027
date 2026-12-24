@@ -1,21 +1,75 @@
+import { sanitizeUntrustedContent, buildAuditEvent } from "./security-guard.js";
+
 const DEFAULT_MAX_CHARS = 120000;
+const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 const DEFAULT_CHUNK_SIZE = 700;
 const DEFAULT_CHUNK_OVERLAP = 100;
 
-function decodeTextBytes(content) {
-  if (typeof content === "string") return content;
-  if (content instanceof ArrayBuffer || ArrayBuffer.isView(content)) {
-    return new TextDecoder("utf-8", { fatal: false }).decode(content);
+const ALLOWED_MIME_BY_EXT = {
+  txt: ["text/plain"],
+  md: ["text/markdown", "text/plain"],
+  csv: ["text/csv", "text/plain", "application/csv"],
+  pdf: ["application/pdf"],
+  docx: [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/zip",
+    "application/octet-stream",
+  ],
+  xlsx: [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/zip",
+    "application/octet-stream",
+  ],
+  xls: ["application/vnd.ms-excel", "application/octet-stream"],
+  ods: ["application/vnd.oasis.opendocument.spreadsheet", "application/octet-stream"],
+};
+
+function toUint8Array(content) {
+  if (content instanceof Uint8Array) return content;
+  if (ArrayBuffer.isView(content)) {
+    return new Uint8Array(content.buffer, content.byteOffset, content.byteLength);
   }
-  return String(content ?? "");
+  if (content instanceof ArrayBuffer) {
+    return new Uint8Array(content);
+  }
+  return new TextEncoder().encode(String(content ?? ""));
 }
 
-function extractReadableText(raw, ext = "") {
+function hasDangerousExecutableSignature(bytes) {
+  if (!bytes || bytes.length < 2) return false;
+  if (bytes[0] === 0x4d && bytes[1] === 0x5a) return true;
+  if (bytes.length >= 4 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46) {
+    return true;
+  }
+  if (bytes.length >= 4 && bytes[0] === 0xfe && bytes[1] === 0xed && bytes[2] === 0xfa) {
+    return true;
+  }
+  return false;
+}
+
+function validateSignature(ext, bytes) {
+  if (hasDangerousExecutableSignature(bytes)) {
+    return { ok: false, reason: "Signature file executable/biner berbahaya terdeteksi." };
+  }
+  if (ext === "pdf") {
+    const header = new TextDecoder().decode(bytes.slice(0, 5));
+    if (header !== "%PDF-") {
+      return { ok: false, reason: "Signature file PDF tidak valid." };
+    }
+  }
+  if (ext === "docx" || ext === "xlsx") {
+    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 0x03 || bytes[3] !== 0x04) {
+      return { ok: false, reason: `Signature arsip ZIP untuk .${ext} tidak valid.` };
+    }
+  }
+  return { ok: true, reason: null };
+}
+
+function extractReadableText(bytes, ext = "") {
   const cleanExt = ext.toLowerCase().replace(/^\./, "");
-  const text = decodeTextBytes(raw);
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 
   if (cleanExt === "pdf") {
-    // Ekstraksi teks ringan berbasis string/blok yang dapat dibaca di Worker tanpa dependensi berat.
     const matches = text.match(/\(([^()\\]{2,200})\)/g) || [];
     const extracted = matches
       .map((m) => m.slice(1, -1).replace(/\\([()\\])/g, "$1"))
@@ -27,7 +81,6 @@ function extractReadableText(raw, ext = "") {
   }
 
   if (cleanExt === "docx" || cleanExt === "xlsx" || cleanExt === "xls" || cleanExt === "ods") {
-    // Ekstraksi teks dari tag XML/teks yang terbaca bila data berupa XML/zip terdekompresi.
     const withoutTags = text.replace(/<[^>]+>/g, " ");
     return withoutTags.replace(/\s+/g, " ").trim();
   }
@@ -43,72 +96,212 @@ export class KnowledgeEngine {
       )
     );
     this.maxChars = options.maxChars || DEFAULT_MAX_CHARS;
+    this.maxBytes = options.maxBytes || DEFAULT_MAX_BYTES;
     this.chunkSize = options.chunkSize || DEFAULT_CHUNK_SIZE;
     this.chunkOverlap = options.chunkOverlap || DEFAULT_CHUNK_OVERLAP;
+    this.scannerEndpoint = options.scannerEndpoint || null;
+    this.scanTimeoutMs = options.scanTimeoutMs || 4000;
+    this.failClosedOnScannerError = options.failClosedOnScannerError !== false;
     this.chunks = [];
+    this.auditLogs = [];
   }
 
-  ingestDocument(doc = {}) {
+  _recordAudit(ownerId, action, status, meta = {}) {
+    const ev = buildAuditEvent({ actorId: ownerId, action: `knowledge:${action}`, status, meta });
+    this.auditLogs.push(ev);
+    if (this.auditLogs.length > 200) this.auditLogs.shift();
+    return ev;
+  }
+
+  async scanQuarantinedFile(doc, bytes, ownerId) {
+    const rawPreview = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, 4096));
+    if (rawPreview.includes("EICAR-STANDARD-ANTIVIRUS-TEST-FILE")) {
+      return { clean: false, engine: "quarantine-heuristic", reason: "Signature uji malware EICAR terdeteksi." };
+    }
+
+    if (typeof doc.scannerHandler === "function") {
+      try {
+        const res = await doc.scannerHandler({ name: doc.name, ext: doc.ext, bytes, ownerId });
+        if (res && res.infected) {
+          return { clean: false, engine: "isolated-clamav", reason: res.reason || "File ditandai berbahaya oleh scanner." };
+        }
+        return { clean: true, engine: "isolated-clamav", reason: null };
+      } catch (err) {
+        if (this.failClosedOnScannerError) {
+          return { clean: false, engine: "isolated-clamav", reason: `Pemindaian gagal (fail-closed): ${err?.message || "error"}` };
+        }
+      }
+    }
+
+    if (this.scannerEndpoint) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.scanTimeoutMs);
+      try {
+        const resp = await fetch(this.scannerEndpoint, {
+          method: "POST",
+          headers: { "content-type": "application/octet-stream", "x-file-name": String(doc.name || "upload") },
+          body: bytes,
+          signal: controller.signal,
+        });
+        if (!resp.ok) {
+          if (this.failClosedOnScannerError) {
+            return { clean: false, engine: "clamav-service", reason: `Layanan ClamAV mengembalikan status ${resp.status}.` };
+          }
+        } else {
+          const verdict = await resp.json().catch(() => ({}));
+          if (verdict?.infected === true) {
+            return { clean: false, engine: "clamav-service", reason: verdict.signature || "Ancaman terdeteksi ClamAV." };
+          }
+          return { clean: true, engine: "clamav-service", reason: null };
+        }
+      } catch (err) {
+        if (this.failClosedOnScannerError) {
+          return {
+            clean: false,
+            engine: "clamav-service",
+            reason: err?.name === "AbortError" ? "Timeout pemindaian ClamAV." : "Layanan ClamAV tidak dapat dijangkau.",
+          };
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    return { clean: true, engine: "quarantine-check", reason: null };
+  }
+
+  async ingestDocument(doc = {}, context = {}) {
+    const ownerId = String(doc.ownerId || context.userId || "anonymous-guest");
     const name = String(doc.name || "dokumen");
     const ext = String(doc.ext || name.split(".").pop() || "txt").toLowerCase();
+    const mimeType = doc.mimeType ? String(doc.mimeType).toLowerCase() : null;
 
     if (!this.allowedExtensions.has(ext)) {
+      this._recordAudit(ownerId, "ingest", "rejected", { name, ext, reason: "unsupported_extension" });
       return {
         ok: false,
+        quarantined: true,
         error: `Format dokumen .${ext} tidak diizinkan oleh Knowledge Engine.`,
         chunksAdded: 0,
       };
     }
 
-    const extracted = extractReadableText(doc.content, ext);
+    if (mimeType && ALLOWED_MIME_BY_EXT[ext] && !ALLOWED_MIME_BY_EXT[ext].includes(mimeType)) {
+      this._recordAudit(ownerId, "ingest", "rejected", { name, ext, mimeType, reason: "mime_mismatch" });
+      return {
+        ok: false,
+        quarantined: true,
+        error: `Tipe MIME '${mimeType}' tidak sesuai untuk ekstensi .${ext}.`,
+        chunksAdded: 0,
+      };
+    }
+
+    const bytes = toUint8Array(doc.content);
+    if (bytes.byteLength === 0) {
+      return { ok: false, quarantined: false, error: `Dokumen ${name} kosong.`, chunksAdded: 0 };
+    }
+
+    if (bytes.byteLength > this.maxBytes) {
+      this._recordAudit(ownerId, "ingest", "rejected", { name, bytes: bytes.byteLength, reason: "size_exceeded" });
+      return {
+        ok: false,
+        quarantined: true,
+        error: `Ukuran dokumen melebihi batas maksimum (${this.maxBytes} byte).`,
+        chunksAdded: 0,
+      };
+    }
+
+    const sigCheck = validateSignature(ext, bytes);
+    if (!sigCheck.ok) {
+      this._recordAudit(ownerId, "ingest", "rejected", { name, ext, reason: "invalid_signature" });
+      return {
+        ok: false,
+        quarantined: true,
+        error: sigCheck.reason,
+        chunksAdded: 0,
+      };
+    }
+
+    const scanResult = await this.scanQuarantinedFile({ ...doc, name, ext }, bytes, ownerId);
+    if (!scanResult.clean) {
+      this._recordAudit(ownerId, "scan", "quarantined_blocked", {
+        name,
+        scanner: scanResult.engine,
+        reason: scanResult.reason,
+      });
+      return {
+        ok: false,
+        quarantined: true,
+        error: `File dikarantina dan ditolak: ${scanResult.reason}`,
+        chunksAdded: 0,
+      };
+    }
+
+    const extracted = extractReadableText(bytes, ext);
     if (!extracted) {
       return {
         ok: false,
+        quarantined: false,
         error: `Tidak ada teks yang dapat dibaca dari ${name}.`,
         chunksAdded: 0,
       };
     }
 
     const boundedText = extracted.slice(0, this.maxChars);
-    const created = this._chunkText(boundedText, {
-      docId: doc.id || name,
+    const sanitized = sanitizeUntrustedContent(boundedText);
+    const created = this._chunkText(sanitized.text, {
+      docId: doc.id || `${ownerId}:${name}`,
       docName: name,
       ext,
+      ownerId,
+      flaggedInjection: sanitized.flaggedInjection,
     });
 
     this.chunks.push(...created);
+    this._recordAudit(ownerId, "ingest", "accepted", {
+      name,
+      chunksAdded: created.length,
+      flaggedInjection: sanitized.flaggedInjection,
+    });
 
     return {
       ok: true,
+      ownerId,
       docName: name,
       ext,
+      quarantined: false,
+      flaggedInjection: sanitized.flaggedInjection,
       truncated: extracted.length > this.maxChars,
       chunksAdded: created.length,
-      totalChunks: this.chunks.length,
+      totalChunks: this.chunks.filter((c) => c.ownerId === ownerId).length,
     };
   }
 
   retrieve(query, options = {}) {
+    const ownerId = String(options.ownerId || options.userId || "anonymous-guest");
     const topK = options.topK || 4;
+    const scopedChunks = this.chunks.filter((c) => c.ownerId === ownerId);
+
+    if (scopedChunks.length === 0) {
+      return { query, ownerId, matches: [], contextText: "" };
+    }
+
     const terms = String(query || "")
       .toLowerCase()
       .split(/[^a-z0-9\u00C0-\u024F_]+/i)
       .filter((t) => t.length > 2);
 
-    if (this.chunks.length === 0) {
-      return { query, matches: [], contextText: "" };
-    }
-
     if (terms.length === 0) {
-      const fallbackMatches = this.chunks.slice(0, topK).map((c) => ({ ...c, score: 1 }));
+      const fallbackMatches = scopedChunks.slice(0, topK).map((c) => ({ ...c, score: 1 }));
       return {
         query,
+        ownerId,
         matches: fallbackMatches,
         contextText: fallbackMatches.map((m) => `[${m.docName}] ${m.text}`).join("\n\n"),
       };
     }
 
-    const scored = this.chunks
+    const scored = scopedChunks
       .map((chunk) => {
         const lower = chunk.text.toLowerCase();
         let score = 0;
@@ -124,6 +317,7 @@ export class KnowledgeEngine {
 
     return {
       query,
+      ownerId,
       matches: scored,
       contextText: scored.map((m) => `[${m.docName} | skor:${m.score}] ${m.text}`).join("\n\n"),
     };
@@ -143,6 +337,8 @@ export class KnowledgeEngine {
           docId: meta.docId,
           docName: meta.docName,
           ext: meta.ext,
+          ownerId: meta.ownerId,
+          flaggedInjection: meta.flaggedInjection,
           index,
           text: slice,
         });

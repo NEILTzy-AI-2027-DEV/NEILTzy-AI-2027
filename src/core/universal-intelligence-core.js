@@ -23,11 +23,12 @@ export class UniversalIntelligenceCore {
     audienceMode = "chat",
     context = {},
   } = {}) {
+    const ownerId = String(context.userId || context.ownerId || "anonymous-guest");
     const ingestedDocs = [];
     for (const doc of Array.isArray(documents) ? documents : []) {
-      ingestedDocs.push(this.knowledge.ingestDocument(doc));
+      ingestedDocs.push(this.knowledge.ingestDocument({ ...doc, ownerId: doc.ownerId || ownerId }));
     }
-    const knowledgeRetrieval = this.knowledge.retrieve(query, { topK: 4 });
+    const knowledgeRetrieval = this.knowledge.retrieve(query, { topK: 4, ownerId });
 
     let searchResult = { ok: false, results: [], sources: [], warnings: [] };
     if (enableWebSearch && query) {
