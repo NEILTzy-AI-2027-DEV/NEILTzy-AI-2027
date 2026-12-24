@@ -116,7 +116,7 @@ export async function runNeiltzyCore({
         const autonomousContext = buildAutonomousContext(autonomousPlan);
         const effectiveSystemPrompt = [systemPrompt, mathContext, codingAnalysis.guidance, autonomousContext]
           .filter(Boolean).join("\n\n");
-        if (state.internalResult.handled) {
+        if (state.internalResult.handled && !strictProvider) {
           state.response = state.internalResult.response || "";
           state.provider = "internal";
           return { mode: "internal_execution", capability: state.internalResult.capability };
@@ -162,7 +162,7 @@ export async function runNeiltzyCore({
           );
           const chosen = state.teacherReport.results.find(
             (item) => item.provider === decision.provider && item.success
-          ) || state.teacherReport.results.find((item) => item.success);
+          ) || (strictProvider ? null : state.teacherReport.results.find((item) => item.success));
           if (!chosen) throw new Error("Konsultasi Guru Besar AI tidak menghasilkan jawaban.");
           state.provider = chosen.provider;
           state.response = chosen.response;
