@@ -11,6 +11,11 @@ function selectProvider(providers, preferredProvider, task) {
     general: ["neiltzy", "gemini", "openai", "cloudflare"]
   };
 
+  if (preferredProvider && Object.hasOwn(providers, preferredProvider)) {
+    if (providers[preferredProvider]) return preferredProvider;
+    return providers.neiltzy ? "neiltzy" : null;
+  }
+
   const category = task.category || "general";
   const defaultOrder = taskPreference[category] || taskPreference.general;
   const order = preferredProvider

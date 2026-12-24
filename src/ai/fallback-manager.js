@@ -1,17 +1,8 @@
 import { getProviderConfig } from "../config.js";
 
-const PROVIDERS = [
-  "neiltzy",
-  "gemini",
-  "openai",
-  "cloudflare"
-];
-
 export function getFallbackProviders({ env, primaryProvider }) {
   const config = getProviderConfig(env);
-  return PROVIDERS.filter((provider) => (
-    provider !== primaryProvider && Boolean(config[provider])
-  ));
+  return primaryProvider !== "neiltzy" && Boolean(config.neiltzy) ? ["neiltzy"] : [];
 }
 
 export async function executeWithFallback({
