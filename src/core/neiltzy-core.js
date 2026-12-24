@@ -43,6 +43,7 @@ export async function runNeiltzyCore({
   message,
   env,
   preferredProvider,
+  strictProvider = false,
   systemPrompt = "",
   teacherConsultation = false,
   retainForLearning = false,
@@ -115,7 +116,7 @@ export async function runNeiltzyCore({
         const autonomousContext = buildAutonomousContext(autonomousPlan);
         const effectiveSystemPrompt = [systemPrompt, mathContext, codingAnalysis.guidance, autonomousContext]
           .filter(Boolean).join("\n\n");
-        if (state.internalResult.handled) {
+        if (state.internalResult.handled && !strictProvider) {
           state.response = state.internalResult.response || "";
           state.provider = "internal";
           return { mode: "internal_execution", capability: state.internalResult.capability };
@@ -132,7 +133,7 @@ export async function runNeiltzyCore({
         }
 
         const providersAvailable = Object.values(getProviderConfig(env)).some(Boolean);
-        if (state.codeDiagnostics && !providersAvailable) {
+        if (state.codeDiagnostics && !providersAvailable && !strictProvider) {
           state.response = "Analisis statis kode selesai. Kode tidak dijalankan. Temuan: " +
             JSON.stringify(state.codeDiagnostics);
           state.provider = "internal";
@@ -142,7 +143,8 @@ export async function runNeiltzyCore({
         const decision = await orchestrate({
           message: pipeline.context.message,
           env,
-          preferredProvider
+          preferredProvider,
+          strictProvider
         });
 
         if (teacherConsultation) {
@@ -160,7 +162,7 @@ export async function runNeiltzyCore({
           );
           const chosen = state.teacherReport.results.find(
             (item) => item.provider === decision.provider && item.success
-          ) || state.teacherReport.results.find((item) => item.success);
+          ) || (strictProvider ? null : state.teacherReport.results.find((item) => item.success));
           if (!chosen) throw new Error("Konsultasi Guru Besar AI tidak menghasilkan jawaban.");
           state.provider = chosen.provider;
           state.response = chosen.response;
@@ -180,6 +182,7 @@ export async function runNeiltzyCore({
             message: pipeline.context.message,
             env,
             primaryProvider: decision.provider,
+            strictProvider,
             providerFunctions,
             systemPrompt: effectiveSystemPrompt
           });

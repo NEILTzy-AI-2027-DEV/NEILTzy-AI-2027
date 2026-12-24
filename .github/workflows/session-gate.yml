@@ -1,0 +1,36 @@
+name: Session Protection Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "public/dashboard.js"
+      - "public/dashboard.css"
+      - "public/dashboard.html"
+      - "public/app.js"
+      - "src/api/auth.js"
+      - "tests/**"
+      - "scripts/session-gate.mjs"
+      - "package.json"
+  push:
+    branches: [main]
+    paths:
+      - "public/dashboard.js"
+      - "public/dashboard.css"
+      - "public/dashboard.html"
+      - "public/app.js"
+      - "src/api/auth.js"
+      - "tests/**"
+      - "scripts/session-gate.mjs"
+      - "package.json"
+
+jobs:
+  session-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run session smoke check and regression tests
+        run: npm run gate:session
