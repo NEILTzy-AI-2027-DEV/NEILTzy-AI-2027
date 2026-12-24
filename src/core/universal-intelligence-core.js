@@ -23,12 +23,26 @@ export class UniversalIntelligenceCore {
     audienceMode = "chat",
     context = {},
   } = {}) {
-    const ownerId = String(context.userId || context.ownerId || "anonymous-guest");
+    const trustedAuthId =
+      context?.auth?.userId ??
+      context?.session?.userId ??
+      context?.verifiedUserId ??
+      context?.userId;
+    const trustedGuestId =
+      context?.session?.guestId ??
+      context?.guestSessionId ??
+      (this._ephemeralGuestId ||= `guest_${crypto.randomUUID()}`);
+    const ownerId = trustedAuthId
+      ? String(trustedAuthId)
+      : `guest:${String(trustedGuestId)}`;
+
     const ingestedDocs = [];
     for (const doc of Array.isArray(documents) ? documents : []) {
-      ingestedDocs.push(this.knowledge.ingestDocument({ ...doc, ownerId: doc.ownerId || ownerId }));
+      const { ownerId: _ignoredDocOwner, ...safeDoc } = doc || {};
+      const ingested = await this.knowledge.ingestDocument({ ...safeDoc, ownerId });
+      ingestedDocs.push(ingested);
     }
-    const knowledgeRetrieval = this.knowledge.retrieve(query, { topK: 4, ownerId });
+    const knowledgeRetrieval = await this.knowledge.retrieve(query, { topK: 4, ownerId });
 
     let searchResult = { ok: false, results: [], sources: [], warnings: [] };
     if (enableWebSearch && query) {

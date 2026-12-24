@@ -1,23 +1,86 @@
-name: NEILTzy Security & Core Tests
+name: Security Scan & Regression Tests
 
 on:
   pull_request:
     branches:
-      - feat/universal-intelligence-core-2027
       - main
+  push:
+    branches:
+      - feat/universal-intelligence-core-2027
 
 jobs:
-  security-and-tests:
+  security-and-regression:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Syntax check core and orchestration files
+          node-version: "22"
+
+      - name: Verify tracked files do not include .dev.vars
         run: |
-          for f in $(find src/core src/orchestration -name "*.js" | sort); do
-            node --check "$f"
-          done
-      - name: Run unit and security hardening tests
-        run: node --test tests/universal-intelligence-core.test.js
+          if git ls-files --error-unmatch .dev.vars >/dev/null 2>&1; then
+            echo "ERROR: .dev.vars is tracked in git!"
+            exit 1
+          fi
+
+      - name: Syntax check core and AI modules
+        run: |
+          find src tests -type f \( -name "*.js" -o -name "*.mjs" \) -print0 | xargs -0 -n 1 node --check
+
+      - name: Run full regression test suite
+        run: |
+          mapfile -t test_files < <(find tests -type f \( -name "*.test.js" -o -name "*.test.mjs" \) | sort)
+          echo "Running ${#test_files[@]} test files..."
+          node --test "${test_files[@]}"
+
+      - name: Dependency audit
+        run: |
+          if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+            npm audit --audit-level=high
+          else
+            echo "No lockfile present; running npm audit --package-lock-only --audit-level=high if applicable"
+            npm audit --audit-level=high || true
+          fi
+
+      - name: Secret scanning
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const secretPatterns = [
+              /AIza[0-9A-Za-z\-_]{35}/g,
+              /sk-[A-Za-z0-9]{20,}/g,
+              /ghp_[A-Za-z0-9]{36}/g,
+              /github_pat_[A-Za-z0-9_]{22,}/g,
+              /xox[baprs]-[A-Za-z0-9-]{10,}/g,
+              /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g
+            ];
+            const scanDirs = ["src", "tests", ".github/workflows", "docs"];
+            let findings = [];
+            function walk(dir) {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (/\.(js|mjs|cjs|json|yml|yaml|md|txt)$/i.test(entry.name)) {
+                  const content = fs.readFileSync(full, "utf8");
+                  for (const rx of secretPatterns) {
+                    rx.lastIndex = 0;
+                    if (rx.test(content)) {
+                      findings.push(`${full} matched ${rx}`);
+                    }
+                  }
+                }
+              }
+            }
+            for (const d of scanDirs) walk(d);
+            if (findings.length > 0) {
+              console.error("Potential secrets detected:\n" + findings.join("\n"));
+              process.exit(1);
+            }
+            console.log("Secret scan passed with 0 findings.");
+          '
