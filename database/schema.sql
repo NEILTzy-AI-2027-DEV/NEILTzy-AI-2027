@@ -98,5 +98,5 @@ CREATE TABLE IF NOT EXISTS guest_quotas (
   last_seen_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_guest_quotas_last_seen
-ON guest_quotas(last_seen_at);
+CREATE INDEX IF NOT EXISTS idx_guest_quotas_updated_at
+ON guest_quotas(updated_at);
