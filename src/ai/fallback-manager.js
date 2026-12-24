@@ -18,6 +18,7 @@ export async function executeWithFallback({
   message,
   env,
   primaryProvider,
+  strictProvider = false,
   providerFunctions,
   systemPrompt = ""
 }) {
@@ -25,7 +26,9 @@ export async function executeWithFallback({
     throw new Error("Pesan tidak valid.");
   }
 
-  const availableProviders = getFallbackProviders({ env, primaryProvider });
+  const availableProviders = strictProvider
+    ? []
+    : getFallbackProviders({ env, primaryProvider });
   const order = [primaryProvider, ...availableProviders];
   const attempted = [];
 

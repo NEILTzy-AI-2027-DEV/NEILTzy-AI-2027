@@ -249,7 +249,7 @@
         body: JSON.stringify({
           message,
           conversationId: activeConversationId || undefined,
-          preferredProvider: provider,
+          engine: provider,
           mode: activeMode
         })
       });

@@ -367,6 +367,7 @@ export async function handleChat(request, env, ctx) {
       message: cleanMessage,
       env,
       preferredProvider: engineProfile.provider,
+      strictProvider: engineProfile.id !== "auto",
       engine: engineProfile.engine,
       engineId: engineProfile.id,
       engineLabel: engineProfile.label,
@@ -475,12 +476,17 @@ export async function handleChat(request, env, ctx) {
   } catch (error) {
     console.error("Chat API error:", error);
     const headers = guestSetCookieHeader ? { "Set-Cookie": guestSetCookieHeader } : {};
+    const selectedProviderError = error?.code === "SELECTED_PROVIDER_UNAVAILABLE";
+    const providerExecutionError = error?.code === "ALL_PROVIDERS_FAILED";
     return jsonWithHeaders(
       {
         success: false,
-        error: "NEILTzy gagal memproses pesan."
+        ...(error?.code ? { code: error.code } : {}),
+        error: selectedProviderError || providerExecutionError
+          ? error.message
+          : "NEILTzy gagal memproses pesan."
       },
-      500,
+      selectedProviderError ? 503 : providerExecutionError ? 502 : 500,
       headers
     );
   }
