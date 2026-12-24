@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#070a12">
+  <title>NEILTzy AI Workspace — Chat</title>
+  <link rel="stylesheet" href="/chat.css?v=20261223-1">
+</head>
+<body>
+  <div class="cw-app" id="app">
+    <div class="cw-backdrop" id="backdrop"></div>
+
+    <aside class="cw-sidebar" id="sidebar" aria-label="Riwayat percakapan">
+      <div class="cw-side-top">
+        <a class="cw-brand" href="/dashboard">
+          <img src="/images/neiltzy-official-logo.svg" alt="NEILTzy AI">
+          <div>
+            <strong>NEILTzy <i>AI</i></strong>
+            <span>PRIVATE WORKSPACE</span>
+          </div>
+        </a>
+        <button class="cw-icon-btn cw-mobile-only" id="closeSidebarBtn" type="button" aria-label="Tutup sidebar">✕</button>
+      </div>
+
+      <button class="cw-new-btn" id="newChatBtn" type="button">
+        <span>＋</span> Percakapan Baru
+      </button>
+
+      <div class="cw-side-label">RIWAYAT PERCAKAPAN</div>
+      <div class="cw-conv-list" id="conversationList">
+        <div class="cw-conv-empty">Memuat riwayat...</div>
+      </div>
+
+      <div class="cw-side-footer">
+        <a class="cw-nav-link" href="/dashboard">← Kembali ke Dashboard</a>
+        <button class="cw-nav-link cw-logout" id="logoutBtn" type="button">Keluar Akun</button>
+      </div>
+    </aside>
+
+    <main class="cw-main">
+      <header class="cw-header">
+        <div class="cw-header-left">
+          <button class="cw-icon-btn" id="toggleSidebarBtn" type="button" aria-label="Menu riwayat">☰</button>
+          <div class="cw-engine-wrap">
+            <label class="cw-sr" for="engineSelect">Pilih Engine AI</label>
+            <select id="engineSelect" class="cw-engine-select" aria-label="Pilih Engine AI">
+              <option value="auto">Auto • Smart Fallback: Calculate</option>
+              <option value="gemini">Gemini Engine (2.5 Flash • Coding &amp; Penalaran)</option>
+              <option value="openai">OpenAI Engine (Fleksibel)</option>
+              <option value="cloudflare">Cloudflare AI (Edge Infrastructure)</option>
+            </select>
+          </div>
+        </div>
+        <div class="cw-header-right">
+          <span class="cw-status" id="statusBadge"><i></i> READY</span>
+        </div>
+      </header>
+
+      <section class="cw-messages" id="messages" aria-live="polite">
+        <div class="cw-welcome" id="welcomeScreen">
+          <div class="cw-badge">PRIVATE AI WORKSPACE</div>
+          <h1>Apa yang ingin Anda kerjakan?</h1>
+          <p>Ruang kerja terautentikasi untuk informasi, mesin coding, riset, dan pengetahuan umum.</p>
+          <div class="cw-starters">
+            <button class="cw-starter" type="button" data-prompt="Buatkan struktur API REST dengan Cloudflare Workers dan D1 yang aman untuk autentikasi sesi.">
+              <strong>Mesin Coding</strong>
+              <span>Arsitektur Cloudflare Workers &amp; D1</span>
+            </button>
+            <button class="cw-starter" type="button" data-prompt="Jelaskan perbandingan arsitektur serverless vs microservices secara ringkas dan praktis.">
+              <strong>Informasi &amp; Riset</strong>
+              <span>Analisis teknis &amp; perbandingan</span>
+            </button>
+            <button class="cw-starter" type="button" data-prompt="Bantu review logika kode JavaScript berikut dan temukan potensi bug serta optimasinya:">
+              <strong>Debug &amp; Review</strong>
+              <span>Audit kode &amp; perbaikan bug</span>
+            </button>
+            <button class="cw-starter" type="button" data-prompt="Rancang roadmap belajar sistem terdistribusi dan AI engineering selama 4 minggu.">
+              <strong>Pengetahuan Umum</strong>
+              <span>Roadmap &amp; ringkasan terstruktur</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="cw-composer-wrap">
+        <form class="cw-composer" id="chatForm">
+          <div class="cw-mode-row">
+            <button type="button" class="cw-mode active" data-mode="general">Umum</button>
+            <button type="button" class="cw-mode" data-mode="coding">Coding</button>
+            <button type="button" class="cw-mode" data-mode="research">Riset</button>
+          </div>
+          <div class="cw-input-row">
+            <textarea id="promptInput" rows="1" placeholder="Tulis pesan untuk NEILTzy AI... (Shift+Enter baris baru)" required></textarea>
+            <button type="submit" id="sendBtn" class="cw-send-btn" aria-label="Kirim pesan">↑</button>
+          </div>
+          <div class="cw-hint">Riwayat tersimpan otomatis ke akun Anda di D1. Verifikasi informasi penting sebelum digunakan.</div>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <script src="/chat.js?v=20261223-1"></script>
+</body>
+</html>

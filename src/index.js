@@ -105,7 +105,28 @@ const app = {
           response = new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
         }
 
-      } else if (path === "/api/health" && request.method === "GET") {
+      } else if (path === "/chat" || path === "/chat.html" || path === "/chat/") {
+      const auth = await requireUser(request, env);
+      if (!auth.authorized) {
+        if (auth.response.status === 401 || auth.response.status === 403) {
+          response = Response.redirect(new URL("/", request.url), 302);
+        } else {
+          response = auth.response;
+        }
+      } else if (!env.ASSETS) {
+        response = Response.json({ success: false, error: "Static assets belum tersedia." }, { status: 503 });
+      } else if (path === "/chat/") {
+        response = Response.redirect(new URL("/chat", request.url), 302);
+      } else {
+        const chatReq = path === "/chat"
+          ? new Request(new URL("/chat.html", request.url).toString(), request)
+          : request;
+        const asset = await env.ASSETS.fetch(chatReq);
+        const headers = new Headers(asset.headers);
+        headers.set("Cache-Control", "private, no-store");
+        response = new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+      }
+    } else if (path === "/api/health" && request.method === "GET") {
         response = Response.json({
           success: true,
           platform: "NEILTzy AI 2027",
