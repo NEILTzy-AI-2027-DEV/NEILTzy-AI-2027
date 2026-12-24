@@ -34,6 +34,10 @@ jobs:
       - name: Run full regression test suite
         run: |
           mapfile -t test_files < <(find tests -type f \( -name "*.test.js" -o -name "*.test.mjs" \) | sort)
+          if [ "${#test_files[@]}" -eq 0 ]; then
+            echo "ERROR: No test files found under tests/"
+            exit 1
+          fi
           echo "Running ${#test_files[@]} test files..."
           node --test "${test_files[@]}"
 
@@ -42,7 +46,7 @@ jobs:
           if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
             npm audit --audit-level=high
           else
-            echo "No lockfile present; running npm audit --package-lock-only --audit-level=high if applicable"
+            echo "No lockfile present; running npm audit --audit-level=high"
             npm audit --audit-level=high || true
           fi
 
