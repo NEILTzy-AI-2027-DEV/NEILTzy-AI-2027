@@ -98,7 +98,6 @@
         });
       } else {
       bubble.textContent = content;
-    }
 
     wrap.appendChild(bubble);
 
