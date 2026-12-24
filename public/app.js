@@ -242,6 +242,12 @@ if (promptInput && chatForm) {
       } catch {
         data = { reply: raw };
       }
+      if (data.guestQuota && !window.__NEILTZY_USER__) {
+        window.dispatchEvent(new CustomEvent("neiltzy:guest-quota", { detail: data.guestQuota }));
+      }
+      if (data.code === "GUEST_QUOTA_EXCEEDED") {
+        window.dispatchEvent(new CustomEvent("neiltzy:guest-quota-exceeded"));
+      }
       if (pending) pending.remove();
 
       if (!res.ok) {
@@ -787,8 +793,7 @@ if (promptInput && chatForm) {
 
 /* === GUEST-QUOTA-JS START === */
 (function initGuestQuotaFlow() {
-  const GUEST_MSG_LIMIT = 10;
-  const GUEST_SESSION_LIMIT = 3;
+  let serverQuota = null;
   const LOGGED_IN_MAX_SESSIONS = 15;
   const LOGGED_IN_SESSION_CHAR_LIMIT = 150000;
   const GUEST_STORAGE_KEY = "neiltzy_guest_ephemeral_state";
@@ -889,10 +894,11 @@ if (promptInput && chatForm) {
       listEl.parentNode.insertBefore(banner, listEl);
     }
 
-    const st = getGuestState();
-    const sisaPesan = Math.max(0, GUEST_MSG_LIMIT - st.messagesUsed);
+    const quotaText = serverQuota
+      ? `Mode Tamu: sisa <strong>${serverQuota.remaining}</strong>/${serverQuota.limit} pertanyaan`
+      : "Mode Tamu: kuota 10 pertanyaan total (sisa diperbarui setelah balasan pertama)";
     banner.innerHTML = `
-      <span>Mode Tamu: sisa <strong>${sisaPesan}</strong>/10 pesan (riwayat terhapus saat website ditutup)</span>
+      <span>${quotaText} (riwayat terhapus saat website ditutup)</span>
       <button type="button" class="guest-quota-action" id="guestBannerLoginBtn">Login</button>
     `;
     const btn = banner.querySelector("#guestBannerLoginBtn");
@@ -901,6 +907,18 @@ if (promptInput && chatForm) {
       btn.addEventListener("click", () => openLoginPrompt());
     }
   }
+
+
+  window.addEventListener("neiltzy:guest-quota", (event) => {
+    const quota = event.detail;
+    if (!quota || !Number.isFinite(Number(quota.remaining)) || !Number.isFinite(Number(quota.limit))) return;
+    serverQuota = { limit: Math.max(0, Number(quota.limit)), remaining: Math.max(0, Number(quota.remaining)) };
+    renderBanner();
+  });
+
+  window.addEventListener("neiltzy:guest-quota-exceeded", () => {
+    openLoginPrompt("Kuota Mode Tamu Habis", "Kuota 10 pertanyaan gratis telah digunakan. Login atau daftar untuk melanjutkan chat.");
+  });
 
   function getCurrentInputLength(form) {
     const input =
@@ -934,16 +952,7 @@ if (promptInput && chatForm) {
   function guardSubmit(event) {
     const form = event.currentTarget || document.querySelector("#chatForm, form.chat-form, form");
     if (!isLoggedIn()) {
-      const st = getGuestState();
-      if (st.messagesUsed >= GUEST_MSG_LIMIT || st.sessionsUsed > GUEST_SESSION_LIMIT) {
-        event.preventDefault();
-        event.stopPropagation();
-        openLoginPrompt();
-        return;
-      }
-      st.messagesUsed += 1;
-      saveGuestState(st);
-      renderBanner();
+      // Server owns guest quota; a request is counted only after AI succeeds.
       return;
     }
 
