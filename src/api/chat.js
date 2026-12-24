@@ -13,7 +13,7 @@ export async function handleChat(request, env, ctx) {
   try {
     const body = await request.json();
     const message = body.message;
-    const preferredProvider = body.provider;
+    const preferredProvider = body.provider ?? body.preferredProvider;
     const mode = typeof body.mode === "string" ? body.mode : "chat";
     const userInstructions = typeof body.userInstructions === "string" ? body.userInstructions : "";
     const memoryContext = typeof body.memoryContext === "string" ? body.memoryContext : "";
