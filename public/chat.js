@@ -84,18 +84,19 @@
     return { html };
   };
 
-  const rendered = renderMarkdown(content);
-      bubble.innerHTML = rendered.html;
-      bubble.querySelectorAll("[data-copy-code]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const codeEl = btn.closest(".cw-code-block")?.querySelector("code");
-          if (!codeEl) return;
-          await navigator.clipboard.writeText(codeEl.textContent || "");
-          btn.textContent = "Tersalin!";
-          setTimeout(() => (btn.textContent = "Salin kode"), 1500);
+      if (role === "assistant") {
+    const rendered = renderMarkdown(content);
+        bubble.innerHTML = rendered.html;
+        bubble.querySelectorAll("[data-copy-code]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const codeEl = btn.closest(".cw-code-block")?.querySelector("code");
+            if (!codeEl) return;
+            await navigator.clipboard.writeText(codeEl.textContent || "");
+            btn.textContent = "Tersalin!";
+            setTimeout(() => (btn.textContent = "Salin kode"), 1500);
+          });
         });
-      });
-    } else {
+      } else {
       bubble.textContent = content;
     }
 
