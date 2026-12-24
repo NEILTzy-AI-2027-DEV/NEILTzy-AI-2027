@@ -17,6 +17,11 @@
 
   function show(view) {
     if (!names[view]) view = "overview";
+    // The full conversation workspace is a dedicated page, not a dashboard placeholder.
+    if (view === "chat") {
+      window.location.assign("/chat.html");
+      return;
+    }
     document.querySelectorAll(".nd-page").forEach((p) =>
       p.classList.toggle("active", p.id === "page-" + view)
     );
