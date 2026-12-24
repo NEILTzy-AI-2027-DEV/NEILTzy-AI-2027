@@ -43,6 +43,7 @@ export async function runNeiltzyCore({
   message,
   env,
   preferredProvider,
+  strictProvider = false,
   systemPrompt = "",
   teacherConsultation = false,
   retainForLearning = false,
@@ -142,7 +143,8 @@ export async function runNeiltzyCore({
         const decision = await orchestrate({
           message: pipeline.context.message,
           env,
-          preferredProvider
+          preferredProvider,
+          strictProvider
         });
 
         if (teacherConsultation) {
@@ -180,6 +182,7 @@ export async function runNeiltzyCore({
             message: pipeline.context.message,
             env,
             primaryProvider: decision.provider,
+            strictProvider,
             providerFunctions,
             systemPrompt: effectiveSystemPrompt
           });
