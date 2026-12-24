@@ -367,6 +367,7 @@ export async function handleChat(request, env, ctx) {
       message: cleanMessage,
       env,
       preferredProvider: engineProfile.provider,
+      strictProvider: engineProfile.id !== "auto",
       engine: engineProfile.engine,
       engineId: engineProfile.id,
       engineLabel: engineProfile.label,
