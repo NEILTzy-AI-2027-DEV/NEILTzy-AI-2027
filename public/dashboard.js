@@ -39,7 +39,7 @@
   document.querySelectorAll("[data-open]").forEach((b) =>
     b.addEventListener("click", () => show(b.dataset.open))
   );
-  $("menu").addEventListener("click", () => $("side").classList.toggle("open"));
+  $("menu").addEventListener("click", () => $("side").classList.toggle("open");
   $("profileButton").addEventListener("click", () => show("account"));
 })();
 
