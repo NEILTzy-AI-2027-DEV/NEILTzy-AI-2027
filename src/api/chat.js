@@ -201,7 +201,7 @@ export async function handleChat(request, env, ctx) {
     return jsonWithHeaders({
       success: false,
       code: missingQuotaTable ? "GUEST_QUOTA_MIGRATION_REQUIRED" : "CHAT_PROCESSING_FAILED",
-      error: missingQuotaTable ? "Database kuota tamu belum dimigrasikan. Jalankan migrasi 0007_guest_quotas.sql." : "NEILTzy gagal memproses pesan."
+      error: missingQuotaTable ? "Database kuota tamu belum dimigrasikan. Jalankan migrasi 0007_guest_quota.sql." : "NEILTzy gagal memproses pesan."
     }, missingQuotaTable ? 503 : 500, guestSetCookieHeader ? { "Set-Cookie": guestSetCookieHeader } : {});
   }
 }
