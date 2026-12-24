@@ -51,9 +51,17 @@
       const label = (lang || "").trim() || "code";
       const highlighted = highlightCode(code.replace(/\n$/, ""), label);
       codeBlocks.push(
-        `<div class="cw-code-block"><div class="cw-code-head"><span>${escapeHtml(label)}</span><button type="button" class="cw-copy-btn" data-copy-code="${idx}">Salin kode</button></div><pre><code class="hljs language-${escapeHtml(label)}">${highlighted}</code></pre></div>`
+        "<div class=\"cw-code-block\"><div class=\"cw-code-head\"><span>" +
+          escapeHtml(label) +
+          "</span><button type=\"button\" class=\"cw-copy-btn\" data-copy-code=\"" +
+          idx +
+          "\">Salin kode</button></div><pre><code class=\"hljs language-" +
+          escapeHtml(label) +
+          "\">" +
+          highlighted +
+          "</code></pre></div>"
       );
-      return `@@CODEBLOCK_${idx}@@`;
+      return "@@CODEBLOCK_" + idx + "@@";
     });
 
     let html = "";
