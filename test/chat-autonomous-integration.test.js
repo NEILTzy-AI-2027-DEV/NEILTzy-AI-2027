@@ -3,9 +3,42 @@ import assert from "node:assert/strict";
 import { handleChat } from "../src/api/chat.js";
 
 function makeEnv() {
+  const guestRows = new Map();
   return {
     CHAT_RATE_LIMITER: {
       async limit() { return { success: true }; }
+    },
+    DB: {
+      prepare(sql) {
+        let values = [];
+        return {
+          bind(...args) { values = args; return this; },
+          async run() {
+            if (/INSERT OR IGNORE INTO guest_quotas/i.test(sql)) {
+              if (!guestRows.has(values[0])) {
+                guestRows.set(values[0], 0);
+                return { meta: { changes: 1 } };
+              }
+              return { meta: { changes: 0 } };
+            }
+            if (/UPDATE guest_quotas/i.test(sql)) {
+              const hash = values[2];
+              const limit = values[3];
+              const used = guestRows.get(hash) || 0;
+              if (used < limit) {
+                guestRows.set(hash, used + 1);
+                return { meta: { changes: 1 } };
+              }
+              return { meta: { changes: 0 } };
+            }
+            return { meta: { changes: 0 } };
+          },
+          async first() {
+            const used = guestRows.get(values[0]);
+            return used === undefined ? null : { messages_used: used };
+          }
+        };
+      }
     }
   };
 }
@@ -26,6 +59,7 @@ test("AI Chat answers a unit conversion through the internal engine without a pr
   assert.equal(result.body.provider, "internal");
   assert.equal(result.body.autonomous.execution.providerUsed, false);
   assert.equal(result.body.response, "5 km = 5000 m");
+  assert.deepEqual(result.body.guestQuota, { limit: 10, used: 1, remaining: 9 });
 });
 
 test("AI Chat evaluates boolean logic internally without a provider", async () => {
