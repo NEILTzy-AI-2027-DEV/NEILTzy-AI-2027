@@ -133,7 +133,7 @@ export async function runNeiltzyCore({
         }
 
         const providersAvailable = Object.values(getProviderConfig(env)).some(Boolean);
-        if (state.codeDiagnostics && !providersAvailable) {
+        if (state.codeDiagnostics && !providersAvailable && !strictProvider) {
           state.response = "Analisis statis kode selesai. Kode tidak dijalankan. Temuan: " +
             JSON.stringify(state.codeDiagnostics);
           state.provider = "internal";
