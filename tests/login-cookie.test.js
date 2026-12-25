@@ -119,7 +119,7 @@ test("email registration persists an isolated user record that the same email ca
     ...rateLimiters(),
     DB: {
       prepare(sql) {
-        const query = sql.replace(/\\s+/g, " ").trim();
+        const query = sql.replace(/\s+/g, " ").trim();
         return {
           bind(...values) {
             return {
