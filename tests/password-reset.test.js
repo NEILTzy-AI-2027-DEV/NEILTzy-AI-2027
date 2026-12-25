@@ -202,3 +202,67 @@ test("password reset rejects weak passwords and malformed tokens before querying
   const body = await response.json();
   assert.equal(body.code, "INVALID_RESET_REQUEST");
 });
+
+test("developer account directory requires a developer session and never returns password material", async () => {
+  const token = "a".repeat(64);
+  const tokenHash = await sha256(token);
+  const env = {
+    ...rateLimiters(),
+    DEVELOPER_EMAILS: "developer@example.com",
+    DB: {
+      prepare(sql) {
+        if (sql.includes("FROM sessions s")) {
+          return { bind(hash) {
+            assert.equal(hash, tokenHash);
+            return { async first() {
+              return {
+                id: "session-1",
+                user_id: "developer-1",
+                expires_at: "2099-01-01T00:00:00.000Z",
+                email: "developer@example.com",
+                name: "Developer",
+                account_status: "active"
+              };
+            } };
+          } };
+        }
+        if (sql.includes("FROM users u")) {
+          return { bind(limit) {
+            assert.equal(limit, 50);
+            return { async all() {
+              return { results: [{
+                id: "account-1",
+                name: "Account",
+                email: "account@example.com",
+                created_at: "2026-12-01T00:00:00.000Z",
+                account_status: "active",
+                last_session_created_at: null,
+                identity_providers: "google",
+                password_hash: "MUST_NOT_BE_RETURNED",
+                password_salt: "MUST_NOT_BE_RETURNED"
+              }] };
+            } };
+          } };
+        }
+        throw new Error("Unexpected query: " + sql);
+      }
+    }
+  };
+  const response = await handleAuth(request({ action: "developer_account_directory" }, token), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.success, true);
+  assert.equal(body.accounts.length, 1);
+  assert.equal(body.accounts[0].email, "account@example.com");
+  assert.equal(JSON.stringify(body).includes("MUST_NOT_BE_RETURNED"), false);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("developer account directory rejects requests without a verified session before querying account data", async () => {
+  const env = {
+    ...rateLimiters(),
+    DB: { prepare() { throw new Error("D1 must not be queried without a verified session"); } }
+  };
+  const response = await handleAuth(request({ action: "developer_account_directory" }), env);
+  assert.equal(response.status, 401);
+});
