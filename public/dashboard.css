@@ -505,7 +505,7 @@ body{
 .nd-logout-dialog h2{margin:0 0 10px;font-size:18px;font-weight:800;letter-spacing:-.02em}
 .nd-logout-dialog p{margin:0;color:#a8b8ca;font-size:13px;line-height:1.65}
 .nd-logout-actions{display:flex;gap:10px;margin-top:22px}
-.nd-logout-actions button{min-height:44px;flex:1;padding:10px 14px;border:1px solid rgba(133,174,204,.24);border-radius:10px;font:700 12px inherit;cursor:pointer;touch-action:manipulation}
+.nd-logout-actions button{min-height:44px;flex:1;padding:10px 14px;border:1px solid rgba(133,174,204,.24);border-radius:10px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .nd-logout-cancel{background:#17263a;color:#d7e4f2}
 .nd-logout-confirm{background:#b8324b;border-color:#d85a70!important;color:#fff}
 .nd-logout-actions button:focus-visible{outline:2px solid #75d9ef;outline-offset:3px}
