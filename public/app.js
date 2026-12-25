@@ -1518,7 +1518,57 @@ if (promptInput && chatForm) {
                 :"Masuk dengan email. Login Google dan GitHub aktif setelah konfigurasi OAuth tersedia.");
     }
   }
-  if(logoutButton)logoutButton.addEventListener("click",async()=>{
+  
+function ensureChatHeaderMenuButton() {
+  if (typeof document === "undefined") return;
+  const existing = document.getElementById("neiltzyChatMenuBtn");
+  const headerBar =
+    document.querySelector("header") ||
+    document.querySelector(".chat-header") ||
+    document.querySelector(".topbar") ||
+    Array.from(document.querySelectorAll("div, nav")).find((el) =>
+      typeof el.textContent === "string" && el.textContent.includes("Smart Fallback")
+    );
+  if (!headerBar) return;
+  let btn = existing;
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "neiltzyChatMenuBtn";
+    btn.type = "button";
+    btn.setAttribute("aria-label", "Buka menu navigasi");
+    btn.textContent = "Menu";
+    btn.style.cssText =
+      "margin-right:8px;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.06);color:inherit;font-size:12px;font-weight:600;cursor:pointer;flex-shrink:0;";
+    headerBar.prepend(btn);
+  }
+  if (!btn.dataset.neiltzyMenuBound) {
+    btn.dataset.neiltzyMenuBound = "1";
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const drawer =
+        document.getElementById("sidebar") ||
+        document.querySelector("[data-sidebar]") ||
+        document.querySelector(".sidebar") ||
+        document.querySelector(".drawer");
+      if (drawer) {
+        drawer.classList.toggle("open");
+        drawer.classList.toggle("active");
+        drawer.hidden = false;
+      } else if (typeof window !== "undefined") {
+        window.location.assign("/dashboard");
+      }
+    });
+  }
+}
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureChatHeaderMenuButton, { once: true });
+  } else {
+    ensureChatHeaderMenuButton();
+  }
+}
+
+if(logoutButton)logoutButton.addEventListener("click",async()=>{
     if(logoutButton.disabled)return;
     logoutButton.disabled=true;
     const previousLabel=logoutButton.textContent;
@@ -1552,7 +1602,11 @@ if (promptInput && chatForm) {
     }catch(error){
       console.warn("NEILTzy server logout could not be confirmed:",error);
       logoutButton.disabled=false;logoutButton.textContent=previousLabel;
-      alert("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan. Periksa koneksi lalu coba lagi.");
+      if (typeof showToast === "function") {
+    showToast("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan.", "warn");
+  } else if (typeof console !== "undefined" && typeof console.warn === "function") {
+    console.warn("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan.");
+  }
     }
   });
   if(accountToggle&&accountPanel){
