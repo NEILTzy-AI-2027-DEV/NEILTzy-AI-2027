@@ -245,6 +245,8 @@ if (promptInput && chatForm) {
       if (pending) pending.remove();
 
       if (!res.ok) {
+        const isGuestQuotaExceeded = res.status === 429 || (data && (data.code === "GUEST_QUOTA_EXCEEDED" || (data.guestQuota && Number(data.guestQuota.remaining) === 0)));
+        if (isGuestQuotaExceeded) { syncGuestQuotaAndShowLogin(data, typeof text === "string" ? text : ""); }
         addMsg(
           "ai",
           data.error || data.message || `Error HTTP ${res.status}`,
@@ -801,7 +803,48 @@ if (promptInput && chatForm) {
     );
   }
 
-  function getGuestState() {
+  
+function syncGuestQuotaAndShowLogin(payload, draftText) {
+  try {
+    const q = payload && payload.guestQuota ? payload.guestQuota : null;
+    const limitVal = (q && Number.isFinite(Number(q.limit)))
+      ? Number(q.limit)
+      : (typeof GUEST_MSG_LIMIT !== "undefined" ? Number(GUEST_MSG_LIMIT) : 10);
+    const usedVal = (q && Number.isFinite(Number(q.used)))
+      ? Number(q.used)
+      : (q && Number.isFinite(Number(q.remaining)) ? Math.max(0, limitVal - Number(q.remaining)) : limitVal);
+
+    if (typeof GUEST_STORAGE_KEY !== "undefined" && typeof sessionStorage !== "undefined") {
+      const cur = typeof getGuestState === "function" ? getGuestState() : { messagesUsed: 0, sessionsUsed: 1 };
+      const nextState = Object.assign({}, cur, {
+        messagesUsed: Math.max(Number(cur.messagesUsed || 0), usedVal)
+      });
+      sessionStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(nextState));
+    }
+
+    if (typeof renderGuestQuotaBanner === "function") {
+      renderGuestQuotaBanner();
+    } else if (typeof updateGuestQuotaUI === "function") {
+      updateGuestQuotaUI();
+    } else if (typeof updateSubmitAvailability === "function") {
+      updateSubmitAvailability();
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof promptInput !== "undefined" && promptInput && !promptInput.value && draftText) {
+      promptInput.value = draftText;
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof showChooser === "function") {
+      showChooser();
+    }
+  } catch (_) {}
+}
+
+function getGuestState() {
     try {
       const raw = sessionStorage.getItem(GUEST_STORAGE_KEY);
       if (raw) return JSON.parse(raw);
