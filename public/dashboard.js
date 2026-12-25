@@ -351,17 +351,55 @@ function openLogoutModal() {
   return new Promise((resolve) => {
     const modal = document.createElement("div");
     modal.className = "nd-logout-modal";
+    modal.setAttribute?.("role", "dialog");
+    modal.setAttribute?.("aria-modal", "true");
+    modal.setAttribute?.("aria-labelledby", "nd-logout-title");
+    modal.tabIndex = -1;
+
+    const panel = document.createElement("section");
+    panel.className = "nd-logout-dialog";
+    const title = document.createElement("h2");
+    title.id = "nd-logout-title";
+    title.textContent = "Keluar dari NEILTzy AI?";
+    const description = document.createElement("p");
+    description.textContent = "Sesi akun akan dicabut dari server. Kamu perlu masuk kembali untuk membuka workspace.";
+    const actions = document.createElement("div");
+    actions.className = "nd-logout-actions";
+
     const stayBtn = document.createElement("button");
     stayBtn.type = "button";
-    stayBtn.textContent = "Tinggal di dashboard";
+    stayBtn.className = "nd-logout-cancel";
+    stayBtn.textContent = "Tetap di dashboard";
     const logoutBtn = document.createElement("button");
     logoutBtn.type = "button";
-    logoutBtn.textContent = "Keluar";
-    const finish = (choice) => { modal.remove(); resolve(choice); };
+    logoutBtn.className = "nd-logout-confirm";
+    logoutBtn.textContent = "Keluar akun";
+
+    let settled = false;
+    const finish = (choice) => {
+      if (settled) return;
+      settled = true;
+      modal.remove();
+      resolve(choice);
+    };
     stayBtn.addEventListener("click", () => finish(false));
     logoutBtn.addEventListener("click", () => finish(true));
-    modal.appendChild(stayBtn);
-    modal.appendChild(logoutBtn);
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) finish(false);
+    });
+    modal.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault?.();
+        finish(false);
+      }
+    });
+
+    actions.appendChild(stayBtn);
+    actions.appendChild(logoutBtn);
+    panel.appendChild(title);
+    panel.appendChild(description);
+    panel.appendChild(actions);
+    modal.appendChild(panel);
     document.body?.appendChild(modal);
     stayBtn.focus?.();
   });
@@ -375,11 +413,19 @@ async function handleDashboardLogout() {
   try {
     const confirmed = await openLogoutModal();
     if (!confirmed) return;
-    const response = await fetch("/api/auth", {
-      method: "POST", credentials: "same-origin", cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "logout" })
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let response;
+    try {
+      response = await fetch("/api/auth", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     const result = await response.json().catch(() => null);
     if (!response.ok || !result?.success) throw new Error(result?.error || "Server belum mengonfirmasi pencabutan sesi.");
     localStorage.removeItem("neiltzy_token");
@@ -387,7 +433,10 @@ async function handleDashboardLogout() {
     window.location.assign("/");
   } catch (error) {
     console.warn("NEILTzy dashboard logout could not be confirmed:", error);
-    window.alert("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan. Periksa koneksi lalu coba lagi.");
+    const message = error?.name === "AbortError"
+      ? "Permintaan logout melewati batas waktu. Status sesi belum dapat dipastikan; periksa koneksi lalu coba lagi."
+      : "Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan. Periksa koneksi lalu coba lagi.";
+    window.alert(message);
   } finally {
     if (logoutButton) { logoutButton.disabled = false; logoutButton.textContent = previousLabel; }
   }
