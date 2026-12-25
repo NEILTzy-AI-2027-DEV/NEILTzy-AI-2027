@@ -57,7 +57,7 @@ jobs:
       # Migration 0004 and other non-idempotent migrations are intentionally
       # excluded from automatic deployment.
       - name: Apply NEILTzy CAPTCHA migration
-        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0005_neilty_captcha.sql
+        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0005_neiltzy_captcha.sql
 
       - name: Apply Google OAuth identity migration
         run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0006_google_user_identities.sql
