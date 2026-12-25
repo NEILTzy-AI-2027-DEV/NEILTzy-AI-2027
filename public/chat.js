@@ -188,11 +188,18 @@ function enhanceRenderedChatContainer(containerEl) {
   backdrop.addEventListener("click", closeSidebar);
 
   document.querySelectorAll(".cw-mode").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".cw-mode").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeMode = btn.dataset.mode || "general";
-    });
+  if (btn.dataset.chatModeBound === "1") return;
+  btn.dataset.chatModeBound = "1";
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.querySelectorAll(".cw-mode").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeMode = btn.dataset.mode || "general";
+    if (typeof promptInput !== "undefined" && promptInput) {
+      promptInput.focus();
+    }
+  });
+});
   });
 
   // 2. Tandai paragraf / blockquote dengan indikasi warna & badge transparan
@@ -299,61 +306,67 @@ function renderAiMarkdown(markdownText, targetEl) {
     }
   };
 
+  if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
+  chatForm.dataset.chatSubmitBound = "1";
   chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (isSending) return;
-    const message = promptInput.value.trim();
-    if (!message) return;
+    const message = (promptInput && promptInput.value ? promptInput.value : "").trim();
+    if (!message) {
+      if (promptInput) promptInput.focus();
+      return;
+    }
 
-    isSending = true;
-    sendBtn.disabled = true;
-    promptInput.value = "";
-    autoResize();
+    if (sendBtn) sendBtn.disabled = true;
+    if (promptInput) {
+      promptInput.value = "";
+      promptInput.disabled = true;
+    }
+
     appendMessage("user", message);
-    const thinkingEl = appendMessage("assistant", "Sedang memproses jawaban...");
-    setStatus("THINKING");
 
     try {
-      const provider = engineSelect.value;
+      const provider = engineSelect && engineSelect.value ? engineSelect.value : "auto";
       const res = await fetch("/api/chat", {
         method: "POST",
-        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({
           message,
-          conversationId: activeConversationId || undefined,
           engine: provider,
           mode: activeMode
         })
       });
 
-      if (res.status === 401) {
-        window.location.href = "/";
+      let data = {};
+      try {
+        data = await res.json();
+      } catch (_) {
+        data = {};
+      }
+
+      if (!res.ok) {
+        const errMsg = data.error || data.message || `Permintaan gagal (HTTP ${res.status}).`;
+        appendMessage("assistant", errMsg, "Status: error");
         return;
       }
 
-      const data = await res.json();
-      thinkingEl.remove();
-
       const reply = data.response || data.reply || data.message || data.text || data.error || "Tidak ada respons dari server.";
       const usedEngine = data.provider || data.engine || provider;
-      if (data.conversationId) {
-        activeConversationId = data.conversationId;
-      }
-
       appendMessage("assistant", reply, `Engine: ${usedEngine}`);
-      await loadConversations();
-    } catch {
-      thinkingEl.remove();
-      appendMessage("assistant", "Gagal menghubungi server AI. Silakan coba lagi.");
+    } catch (err) {
+      const netMsg = (err && err.message) ? err.message : "Gagal menghubungi layanan chat.";
+      appendMessage("assistant", netMsg, "Status: jaringan");
     } finally {
-      isSending = false;
-      sendBtn.disabled = false;
-      setStatus("READY");
+      if (promptInput) {
+        promptInput.disabled = false;
+        promptInput.focus();
+      }
+      if (sendBtn) sendBtn.disabled = false;
     }
   });
+}
 
-  logoutBtn.addEventListener("click", async () => {
+logoutBtn.addEventListener("click", async () => {
     if (!confirm("Keluar dari akun NEILTzy AI?")) return;
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     window.location.href = "/";
