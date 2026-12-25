@@ -33,7 +33,22 @@
   });
   $("menu")?.addEventListener("click", () => $("side")?.classList.toggle("open"));
   $("profileButton")?.addEventListener("click", () => show("account"));
-})();
+
+  function show(view) {
+    if (view === "chat") {
+      window.location.assign("/chat.html");
+      return;
+    }
+    const target = document.getElementById("page-" + String(view || ""));
+    if (!target) return false;
+    document.querySelectorAll(".nd-page").forEach((page) => page.classList.toggle("active", page === target));
+    document.querySelectorAll("[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
+    const crumb = $("crumb");
+    const activeButton = document.querySelector(`[data-view="${view}"]`);
+    if (crumb && activeButton) crumb.textContent = activeButton.textContent.trim();
+    $("side")?.classList.remove("open");
+    return true;
+  }
 
   function initVersionBadge() {
     const versionTargets = document.querySelectorAll("[data-app-version], #appVersion");
@@ -317,25 +332,65 @@
     }
   }
 
-async function requestVerifiedSession(url = "/api/auth/session", options = {}, retries = 2) {
-  let attempt = 0;
-  const run = () => fetch(url, options).catch((err) => (attempt++ < retries ? run() : Promise.reject(err)));
-  return run();
-}
+  async function requestVerifiedSession() {
+    let attempt = 0;
+    const options = {
+      credentials: "same-origin",
+      body: JSON.stringify({ action: "session" }),
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" }
+    };
+    const tryFetch = () => fetch("/api/auth", options).catch((err) => (
+      attempt++ < 2 ? tryFetch() : Promise.reject(err)
+    ));
+    return tryFetch();
+  }
 
 function openLogoutModal() {
   return new Promise((resolve) => {
     const modal = document.createElement("div");
+    modal.className = "nd-logout-modal";
     const stayBtn = document.createElement("button");
+    stayBtn.type = "button";
     stayBtn.textContent = "Tinggal di dashboard";
     const logoutBtn = document.createElement("button");
+    logoutBtn.type = "button";
     logoutBtn.textContent = "Keluar";
-    stayBtn.addEventListener("click", () => resolve(false));
-    logoutBtn.addEventListener("click", () => resolve(true));
+    const finish = (choice) => { modal.remove(); resolve(choice); };
+    stayBtn.addEventListener("click", () => finish(false));
+    logoutBtn.addEventListener("click", () => finish(true));
     modal.appendChild(stayBtn);
     modal.appendChild(logoutBtn);
     document.body?.appendChild(modal);
+    stayBtn.focus?.();
   });
+}
+
+async function handleDashboardLogout() {
+  const logoutButton = document.getElementById("logout");
+  if (logoutButton?.disabled) return;
+  const previousLabel = logoutButton?.textContent || "Keluar akun";
+  if (logoutButton) { logoutButton.disabled = true; logoutButton.textContent = "Memproses…"; }
+  try {
+    const confirmed = await openLogoutModal();
+    if (!confirmed) return;
+    const response = await fetch("/api/auth", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logout" })
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.success) throw new Error(result?.error || "Server belum mengonfirmasi pencabutan sesi.");
+    localStorage.removeItem("neiltzy_token");
+    localStorage.removeItem("auth_token");
+    window.location.assign("/");
+  } catch (error) {
+    console.warn("NEILTzy dashboard logout could not be confirmed:", error);
+    window.alert("Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan. Periksa koneksi lalu coba lagi.");
+  } finally {
+    if (logoutButton) { logoutButton.disabled = false; logoutButton.textContent = previousLabel; }
+  }
 }
 
 function initDashboard() {
@@ -343,6 +398,11 @@ function initDashboard() {
     initTheme();
     initFileContextUpload();
     initPromptAndResearch();
+    const logoutButton = $("logout");
+    if (logoutButton && !logoutButton.dataset.bound) {
+      logoutButton.dataset.bound = "1";
+      logoutButton.addEventListener("click", handleDashboardLogout);
+    }
   }
 
   if (document.readyState === "loading") {
@@ -350,3 +410,4 @@ function initDashboard() {
   } else {
     initDashboard();
   }
+})();
