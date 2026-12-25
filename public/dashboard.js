@@ -408,7 +408,7 @@ function openLogoutModal() {
 async function handleDashboardLogout() {
   const logoutButton = document.getElementById("logout");
   if (logoutButton?.disabled) return;
-  const previousLabel = logoutButton?.textContent || "Keluar akun";
+  const previousLabel = logoutButton?.textContent || "Quit or Leave";
   if (logoutButton) { logoutButton.disabled = true; logoutButton.textContent = "Memproses…"; }
   try {
     const confirmed = await openLogoutModal();
