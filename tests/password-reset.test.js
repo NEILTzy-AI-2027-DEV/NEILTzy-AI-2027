@@ -68,7 +68,8 @@ test("password reset request stores only a token hash and sends a short-lived on
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.ok(storedToken);
     assert.ok(delivered);
-    const resetUrl = new URL(delivered.text.match(/https:\/\/[^\\s]+/)[0]);
+    const rawUrl = delivered.text.split("Buka tautan berikut dalam 30 menit: ")[1].split("\n")[0];
+    const resetUrl = new URL(rawUrl);
     const rawToken = resetUrl.searchParams.get("reset_token");
     assert.match(rawToken, /^[A-Za-z0-9_-]{43}$/);
     assert.equal(storedToken.tokenHash, await sha256(rawToken));
