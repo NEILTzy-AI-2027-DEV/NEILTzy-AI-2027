@@ -1737,7 +1737,8 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
       captchaPassToken="";
       finishLogin(data);
     }catch(error){
-      showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
+      const safeMsg=/endpoint tidak ditemukan/i.test(String(error&&error.message||""))?"Layanan login sedang disiapkan, silakan coba lagi atau muat ulang halaman.":(error&&error.message)||"Tidak dapat menghubungi layanan autentikasi.";
+          showStatus(safeMsg);
       if(mode==="signup"&&error.code==="CAPTCHA_FAILED"){captchaChallenge=null;captchaPassToken="";updateSubmitAvailability();}
     }finally{setBusy(false);}
   });
