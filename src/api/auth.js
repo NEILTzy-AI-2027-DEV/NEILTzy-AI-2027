@@ -845,7 +845,7 @@ export async function handleAuth(request, env) {
         const emailLimit = await enforceRateLimit(
           env,
           "AUTH_RATE_LIMITER",
-          "password-reset-email:" + emailKey
+          "reset:" + emailKey.slice(0, 48)
         );
         if (!emailLimit) {
           const user = await env.DB.prepare(
