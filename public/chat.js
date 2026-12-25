@@ -25,7 +25,6 @@ function enhanceRenderedChatContainer(containerEl) {
     if (codeEl.dataset.enhanced === "1") return;
     codeEl.dataset.enhanced = "1";
 
-<<<<<<< HEAD
     const preEl = codeEl.parentElement;
     if (!preEl || preEl.parentElement?.classList.contains("neiltzy-code-card")) return;
 
@@ -76,7 +75,6 @@ function enhanceRenderedChatContainer(containerEl) {
     preEl.parentNode.insertBefore(wrapper, preEl);
     wrapper.appendChild(header);
     wrapper.appendChild(preEl);
-=======
   const highlightCode = (code, lang) => {
     const cleanLang = (lang || "").trim().toLowerCase();
     try {
@@ -195,7 +193,6 @@ function enhanceRenderedChatContainer(containerEl) {
       btn.classList.add("active");
       activeMode = btn.dataset.mode || "general";
     });
->>>>>>> feat/chat-ui-syntax-highlight
   });
 
   // 2. Tandai paragraf / blockquote dengan indikasi warna & badge transparan
@@ -214,7 +211,6 @@ function enhanceRenderedChatContainer(containerEl) {
   });
 }
 
-<<<<<<< HEAD
 function renderAiMarkdown(markdownText, targetEl) {
   if (!targetEl) return;
   const raw = String(markdownText || "");
@@ -225,7 +221,6 @@ function renderAiMarkdown(markdownText, targetEl) {
   }
   enhanceRenderedChatContainer(targetEl);
 }
-=======
   const resetChatView = () => {
     activeConversationId = "";
     messagesEl.innerHTML = "";
@@ -366,4 +361,3 @@ function renderAiMarkdown(markdownText, targetEl) {
 
   loadConversations();
 })();
->>>>>>> feat/chat-ui-syntax-highlight
