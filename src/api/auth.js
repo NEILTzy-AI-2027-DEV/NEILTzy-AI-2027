@@ -168,8 +168,8 @@ function validNewPassword(password) {
     /[a-z]/.test(password) &&
     /[A-Z]/.test(password) &&
     /[0-9]/.test(password) &&
-    /[^A-Za-z0-9\\s]/.test(password) &&
-    !/\\s/.test(password);
+    /[^A-Za-z0-9\s]/.test(password) &&
+    !/\s/.test(password);
 }
 
 async function sendPasswordResetEmail(env, email, resetUrl) {
@@ -185,7 +185,7 @@ async function sendPasswordResetEmail(env, email, resetUrl) {
       from: env.AUTH_EMAIL_FROM,
       to: [email],
       subject: "Atur ulang password NEILTzy AI",
-      text: "Kami menerima permintaan untuk mengatur ulang password akun NEILTzy AI. Buka tautan berikut dalam 30 menit: " + resetUrl + "\\n\\nJika Anda tidak meminta perubahan ini, abaikan email ini.",
+      text: "Kami menerima permintaan untuk mengatur ulang password akun NEILTzy AI. Buka tautan berikut dalam 30 menit: " + resetUrl + "\n\nJika Anda tidak meminta perubahan ini, abaikan email ini.",
       html: '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2>Reset password NEILTzy AI</h2><p>Kami menerima permintaan untuk mengatur ulang password akun Anda.</p><p><a href="' + resetUrl + '">Atur ulang password</a></p><p>Tautan berlaku selama 30 menit dan hanya dapat digunakan sekali.</p><p>Jika Anda tidak meminta perubahan ini, abaikan email ini.</p></div>'
     })
   });
