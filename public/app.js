@@ -1410,10 +1410,9 @@ function getGuestState() {
     },12000);
     const data=await response.json().catch(()=>({success:false,error:"Respons server tidak valid."}));
     if(!response.ok||!data.success){
-      const msg = data.error || "Autentikasi gagal.";
-      const error = new Error(msg);
-      error.code = response.status === 404 || /endpoint tidak ditemukan/i.test(msg) ? "ENDPOINT_NOT_FOUND" : (data.code || "AUTH_ERROR");
-      error.status = response.status;
+      const error=new Error(data.error||"Autentikasi gagal.");
+      error.code=data.code||"AUTH_ERROR";
+      error.status=response.status;
       throw error;
     }
     return data;
