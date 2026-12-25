@@ -212,7 +212,7 @@ test("developer account directory requires a developer session and never returns
     DEVELOPER_EMAILS: "developer@example.com",
     DB: {
       prepare(sql) {
-        if (sql.includes("FROM sessions s")) {
+        if (sql.includes("LEFT JOIN users u")) {
           return { bind(hash) {
             assert.equal(hash, tokenHash);
             return { async first() {
