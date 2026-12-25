@@ -737,6 +737,7 @@ export async function handleAuth(request, env) {
           googleFallback: false,
           github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
         },
+        passwordResetAvailable: Boolean(env.RESEND_API_KEY && env.AUTH_EMAIL_FROM),
         supabaseUrl: env.SUPABASE_URL || null,
         supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
       });
@@ -831,6 +832,13 @@ export async function handleAuth(request, env) {
     }
 
     if (action === "password_reset_request") {
+      if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) {
+        return noStore(json({
+          success: false,
+          code: "PASSWORD_RESET_EMAIL_UNAVAILABLE",
+          error: "Layanan email reset belum dikonfigurasi. Hubungi administrator NEILTzy AI."
+        }, 503));
+      }
       const email = normalizeEmail(body.email);
       if (email && email.length <= 254 && EMAIL_REGEX.test(email)) {
         const emailKey = await hashToken(email);
@@ -839,7 +847,7 @@ export async function handleAuth(request, env) {
           "AUTH_RATE_LIMITER",
           "password-reset-email:" + emailKey
         );
-        if (!emailLimit && env.RESEND_API_KEY && env.AUTH_EMAIL_FROM) {
+        if (!emailLimit) {
           const user = await env.DB.prepare(
             "SELECT id FROM users WHERE email = ? LIMIT 1"
           ).bind(email).first();
