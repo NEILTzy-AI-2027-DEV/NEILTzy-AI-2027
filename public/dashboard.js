@@ -369,11 +369,11 @@ function openLogoutModal() {
     const stayBtn = document.createElement("button");
     stayBtn.type = "button";
     stayBtn.className = "nd-logout-cancel";
-    stayBtn.textContent = "Tetap di dashboard";
+    stayBtn.textContent = "Tinggal di dashboard";
     const logoutBtn = document.createElement("button");
     logoutBtn.type = "button";
     logoutBtn.className = "nd-logout-confirm";
-    logoutBtn.textContent = "Keluar akun";
+    logoutBtn.textContent = "Keluar";
 
     let settled = false;
     const finish = (choice) => {
@@ -434,7 +434,7 @@ async function handleDashboardLogout() {
   } catch (error) {
     console.warn("NEILTzy dashboard logout could not be confirmed:", error);
     const message = error?.name === "AbortError"
-      ? "Permintaan logout melewati batas waktu. Status sesi belum dapat dipastikan; periksa koneksi lalu coba lagi."
+      ? "Logout belum berhasil: permintaan melewati batas waktu. Status sesi belum dapat dipastikan; periksa koneksi lalu coba lagi."
       : "Logout belum berhasil karena server belum mengonfirmasi pencabutan sesi. Sesi tetap dipertahankan. Periksa koneksi lalu coba lagi.";
     window.alert(message);
   } finally {
