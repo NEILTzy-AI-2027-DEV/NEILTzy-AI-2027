@@ -58,16 +58,14 @@ function enhanceRenderedChatContainer(containerEl) {
     copyBtn.className = "neiltzy-code-copy";
     copyBtn.textContent = "Salin Kode";
     copyBtn.addEventListener("click", async () => {
-      const rawCode = codeEl.textContent || "";
-      try {
-        await navigator.clipboard.writeText(rawCode);
-        copyBtn.textContent = "Tersalin ✓";
-        setTimeout(() => (copyBtn.textContent = "Salin Kode"), 1600);
-      } catch (_) {
-        copyBtn.textContent = "Gagal";
-        setTimeout(() => (copyBtn.textContent = "Salin Kode"), 1600);
-      }
-    });
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(content);
+      copyBtn.textContent = "Tersalin!";
+      setTimeout(() => (copyBtn.textContent = "Salin jawaban"), 1500);
+    }
+  } catch (_) {}
+});
 
     header.appendChild(badge);
     header.appendChild(copyBtn);
@@ -183,8 +181,8 @@ function enhanceRenderedChatContainer(containerEl) {
     backdrop.classList.remove("open");
   };
 
-  toggleSidebarBtn.addEventListener("click", openSidebar);
-  closeSidebarBtn.addEventListener("click", closeSidebar);
+  if (typeof toggleSidebarBtn !== "undefined" && toggleSidebarBtn) toggleSidebarBtn.addEventListener("click", openSidebar);
+  if (typeof closeSidebarBtn !== "undefined" && closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
   backdrop.addEventListener("click", closeSidebar);
 
   document.querySelectorAll(".cw-mode").forEach((btn) => {
@@ -302,11 +300,28 @@ function renderAiMarkdown(markdownText, targetEl) {
       document.querySelectorAll(".cw-conv-item").forEach((el) => el.classList.remove("active"));
       await loadConversations();
     } finally {
+      if (processingRow && processingRow.parentNode) {
+        processingRow.parentNode.removeChild(processingRow);
+      }
       setStatus("READY");
     }
   };
 
-  if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
+  if (typeof promptInput !== "undefined" && promptInput && promptInput.dataset.enterKeyBound !== "1") {
+  promptInput.dataset.enterKeyBound = "1";
+  promptInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (chatForm && typeof chatForm.requestSubmit === "function") {
+        chatForm.requestSubmit();
+      } else if (chatForm) {
+        chatForm.dispatchEvent(new Event("submit", { cancelable: true }));
+      }
+    }
+  });
+}
+
+if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
   chatForm.dataset.chatSubmitBound = "1";
   chatForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -324,6 +339,10 @@ function renderAiMarkdown(markdownText, targetEl) {
 
     appendMessage("user", message);
 
+    const processingRow = typeof appendMessage === "function"
+      ? appendMessage("assistant", "Sedang memproses pesan...", "Status: memproses")
+      : null;
+
     try {
       const provider = engineSelect && engineSelect.value ? engineSelect.value : "auto";
       const res = await fetch("/api/chat", {
@@ -333,7 +352,10 @@ function renderAiMarkdown(markdownText, targetEl) {
         body: JSON.stringify({
           message,
           engine: provider,
-          mode: activeMode
+          mode: activeMode,
+          ...(typeof currentConversationId !== "undefined" && currentConversationId
+            ? { conversationId: currentConversationId }
+            : {})
         })
       });
 
@@ -350,6 +372,10 @@ function renderAiMarkdown(markdownText, targetEl) {
         return;
       }
 
+      const nextConvId = data.conversationId || data.conversation_id || (data.conversation && data.conversation.id) || "";
+      if (nextConvId && typeof currentConversationId !== "undefined") {
+        currentConversationId = nextConvId;
+      }
       const reply = data.response || data.reply || data.message || data.text || data.error || "Tidak ada respons dari server.";
       const usedEngine = data.provider || data.engine || provider;
       appendMessage("assistant", reply, `Engine: ${usedEngine}`);
@@ -366,11 +392,44 @@ function renderAiMarkdown(markdownText, targetEl) {
   });
 }
 
-logoutBtn.addEventListener("click", async () => {
-    if (!confirm("Keluar dari akun NEILTzy AI?")) return;
-    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-    window.location.href = "/";
-  });
+if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBound !== "1") {
+  logoutBtn.dataset.logoutBound = "1";
+  logoutBtn.addEventListener("click", async () => {
+    const confirmed = window.confirm("Yakin ingin keluar dari akun?");
+    if (!confirmed) return;
 
-  loadConversations();
+    logoutBtn.disabled = true;
+    const prevText = logoutBtn.textContent;
+    logoutBtn.textContent = "Keluar...";
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
+
+    try {
+      const res = await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok || !payload || payload.success === false) {
+        throw new Error((payload && payload.error) || "Server belum mengonfirmasi pencabutan sesi.");
+      }
+      localStorage.removeItem("neiltzy_token");
+      localStorage.removeItem("auth_token");
+      window.location.assign("/");
+    } catch (err) {
+      const msg = err && err.name === "AbortError"
+        ? "Logout gagal: permintaan melewati batas waktu. Sesi belum dicabut; coba lagi."
+        : "Logout gagal: " + ((err && err.message) || "server belum mengonfirmasi pencabutan sesi.");
+      window.alert(msg);
+    } finally {
+      if (timer) clearTimeout(timer);
+      logoutBtn.disabled = false;
+      logoutBtn.textContent = prevText;
+    }
+  });
+}
+
+loadConversations();
 })();
