@@ -317,11 +317,11 @@
     }
   }
 
-  async function requestVerifiedSession(url = "/api/auth/session", options = {}, maxRetries = 2) {
-    let attempt = 0;
-    const next = () => fetch(url, options).catch((err) => attempt++ < maxRetries && next());
-    return next();
-  }
+async function requestVerifiedSession(url = "/api/auth/session", options = {}, retries = 2) {
+  let attempt = 0;
+  const run = () => fetch(url, options).catch((err) => (attempt++ < retries ? run() : Promise.reject(err)));
+  return run();
+}
 
 function openLogoutModal() {
   return new Promise((resolve) => {
