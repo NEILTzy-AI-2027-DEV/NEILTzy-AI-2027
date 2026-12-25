@@ -151,7 +151,7 @@ test("password reset consumes a token once, changes only the hash, and revokes e
         if (sql.includes("INSERT INTO account_security_events")) {
           return { bind(...values) {
             return { async run() {
-              securityEvent = values;
+              securityEvent = { sql, values };
               return { success: true };
             } };
           } };
@@ -177,7 +177,8 @@ test("password reset consumes a token once, changes only the hash, and revokes e
   assert.equal(passwordUpdate.userId, "user-1");
   assert.equal(sessionsRevoked, true);
   assert.ok(securityEvent);
-  assert.equal(securityEvent[3], "password_reset_completed");
+  assert.match(securityEvent.sql, /password_reset_completed/);
+  assert.equal(securityEvent.values[1], "user-1");
 
   const replay = await handleAuth(request({
     action: "password_reset_complete",
