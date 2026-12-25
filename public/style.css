@@ -1653,3 +1653,75 @@ body::before {
   margin-top: 0 !important;
   margin-bottom: 18px;
 }
+.neiltzy-code-card {
+  margin: 0.75rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(10px);
+}
+
+.neiltzy-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.neiltzy-code-lang {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #93c5fd;
+}
+
+.neiltzy-code-copy {
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  cursor: pointer;
+}
+
+.neiltzy-code-card pre {
+  margin: 0;
+  padding: 0.85rem;
+  overflow-x: auto;
+}
+
+.neiltzy-callouts {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border-left: 3px solid transparent;
+}
+
+.neiltzy-callouts--critical {
+  background: rgba(239, 68, 68, 0.14);
+  border-left-color: #f87171;
+}
+
+.neiltzy-callouts--highlight {
+  background: rgba(56, 189, 248, 0.14);
+  border-left-color: #38bdf8;
+}
+
+.neiltzy-pill {
+  display: inline-block;
+  margin-right: 0.45rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+}
+
+body.high-contrast .neiltzy-code-card,
+body.high-contrast .neiltzy-callouts {
+  backdrop-filter: none;
+  background: #090d16;
+}
