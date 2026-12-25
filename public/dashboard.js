@@ -318,14 +318,12 @@
   }
 
   async function requestVerifiedSession(url = "/api/session/verify", options = {}, maxRetries = 2) {
-  let attempt = 0;
-  while (true) {
-    try {
-      return await fetch(url, options);
-    } catch (err) {
-      if (attempt >= maxRetries) {
-        throw err;
-      }
+    let attempt = 0;
+    const run = async () => {
+      try { return await fetch(url, options); } catch (err) { if (attempt >= maxRetries) throw err; attempt += 1; return run(); }
+    };
+    return run();
+  }
       attempt += 1;
     }
   }
