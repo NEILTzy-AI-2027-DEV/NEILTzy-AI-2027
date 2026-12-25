@@ -35,6 +35,10 @@
   $("profileButton")?.addEventListener("click", () => show("account"));
 
   function show(view) {
+    if (view === "chat") {
+      window.location.assign("/chat.html");
+      return;
+    }
     const target = document.getElementById("page-" + String(view || ""));
     if (!target) return false;
     document.querySelectorAll(".nd-page").forEach((page) => page.classList.toggle("active", page === target));
@@ -331,11 +335,11 @@
   async function requestVerifiedSession() {
     let attempt = 0;
     const options = {
-      method: "POST",
       credentials: "same-origin",
+      body: JSON.stringify({ action: "session" }),
+      method: "POST",
       cache: "no-store",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "session" })
+      headers: { "Content-Type": "application/json" }
     };
     const tryFetch = () => fetch("/api/auth", options).catch((err) => (
       attempt++ < 2 ? tryFetch() : Promise.reject(err)
