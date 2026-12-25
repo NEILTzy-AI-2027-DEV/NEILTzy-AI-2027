@@ -24,6 +24,7 @@ async function listOwn(env, userId) {
 async function createGrant(request, env, userId) {
   let body;
   try { body = await request.json(); } catch { return json({ success: false, error: "JSON body tidak valid." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ success:false,error:"JSON body harus berupa objek." },400);
   const profile = {
     serviceId: body.serviceId,
     serviceName: body.serviceName,
@@ -64,6 +65,7 @@ async function createGrant(request, env, userId) {
 async function createAsset(request, env, userId) {
   let body;
   try { body = await request.json(); } catch { return json({ success: false, error: "JSON body tidak valid." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ success:false,error:"JSON body harus berupa objek." },400);
   const rightsBasis = body.rightsBasis;
   if (!RIGHTS_BASES.has(rightsBasis)) return json({ success: false, error: "Dasar hak aset tidak valid." }, 400);
   if (body.commercialUse === true) return json({ success:false,error:"Penggunaan komersial harus menunggu pemeriksaan dan bukti hak terpisah." },403);
