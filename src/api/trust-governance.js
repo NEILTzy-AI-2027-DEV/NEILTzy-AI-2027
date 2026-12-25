@@ -38,14 +38,14 @@ async function createGrant(request, env, userId) {
   if (!profileCheck.valid) return json({ success: false, error: "Profil layanan belum memenuhi kebijakan.", details: profileCheck.errors }, 400);
   if (!SOURCE_TYPES.has(body.sourceType)) return json({ success: false, error: "Sumber otorisasi tidak dikenal." }, 400);
   if (!text(body.grantor, 200) || !text(body.evidenceRef, 1000)) return json({ success: false, error: "Nama pemberi izin dan referensi bukti wajib diisi." }, 400);
-  if (!list(body.purposes, 10)) return json({ success: false, error: "Tujuan penggunaan harus dinyatakan secara eksplisit." }, 400);
+  if (!list(body.purposes, 10)) return json({ success: false, error: "Tujuan penggunaan harus dinyatakan secara eksplisit." }, 400);\n  if (body.accessMethod === "oauth" && (!list(body.scopes, 20) || body.scopes.some(scope => scope === "*"))) return json({ success:false,error:"OAuth memerlukan scope spesifik tanpa wildcard." },400);\n  const startsAt = body.startsAt ? Date.parse(body.startsAt) : Date.now();\n  const expiresAt = body.expiresAt ? Date.parse(body.expiresAt) : NaN;\n  if (!Number.isFinite(startsAt) || !Number.isFinite(expiresAt) || expiresAt <= startsAt || expiresAt <= Date.now()) return json({ success:false,error:"Masa berlaku izin harus valid dan memiliki tanggal kedaluwarsa di masa depan." },400);
   if (!DATA_CLASSES.has(body.dataClass || "public")) return json({ success: false, error: "Klasifikasi data tidak valid." }, 400);
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const resourceId = "service:" + body.serviceId;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO trust_access_grants (id,owner_user_id,tenant_id,resource_id,service_name,grantor,source_type,evidence_ref,actions_json,purposes_json,data_class,starts_at,expires_at,status,verified,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'pending_review',0,?,?)")
-      .bind(id,userId,userId,resourceId,body.serviceName.trim(),body.grantor.trim(),body.sourceType,body.evidenceRef.trim(),JSON.stringify(body.actions),JSON.stringify(body.purposes),body.dataClass || "public",body.startsAt || now,body.expiresAt || null,now,now),
+      .bind(id,userId,userId,resourceId,body.serviceName.trim(),body.grantor.trim(),body.sourceType,body.evidenceRef.trim(),JSON.stringify(body.actions),JSON.stringify(body.purposes),body.dataClass || "public",new Date(startsAt).toISOString(),new Date(expiresAt).toISOString(),now,now),
     env.DB.prepare("INSERT INTO trust_governance_audit (id,actor_user_id,tenant_id,event_type,target_type,target_id,outcome,details_json,created_at) VALUES (?,?,?,?,?,?,?,?,?)")
       .bind(crypto.randomUUID(),userId,userId,"grant.submitted","access_grant",id,"pending_independent_review",JSON.stringify({sourceType:body.sourceType,serviceId:body.serviceId}),now)
   ]);
@@ -64,7 +64,7 @@ async function createAsset(request, env, userId) {
     publicDomainEvidenceRef: body.publicDomainEvidenceRef, permittedUses: body.permittedUses,
     commercialUse: body.commercialUse === true, commercialUseCleared: body.commercialUseCleared === true
   };
-  const checked = validateAssetRightsRecord(record);
+  if (!list(body.permittedUses, 20)) return json({ success:false,error:"Daftar penggunaan aset wajib eksplisit." },400);\n  const checked = validateAssetRightsRecord(record);
   if (!checked.valid) return json({ success: false, error: "Catatan hak aset belum lengkap atau belum bersih.", details: checked.errors }, 400);
   for (const [key,value,max] of [["assetType",body.assetType,80],["title",body.title,240],["rightsHolder",body.rightsHolder,240],["provenanceRef",body.provenanceRef,1000]]) {
     if (!text(value,max)) return json({ success:false,error:"Field " + key + " tidak valid." },400);
