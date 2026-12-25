@@ -16,7 +16,11 @@
     "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "highlight.js": "^11.13.0",
+    "marked": "^18.4.4"
   }
 }

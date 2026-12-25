@@ -15,6 +15,7 @@
     el.dataset.state = isError ? "error" : "ok";
   }
 
+<<<<<<< HEAD
   function applyTheme(value) {
     const isContrast = value === "contrast" || value === "high-contrast";
     document.body.classList.toggle("high-contrast", isContrast);
@@ -25,6 +26,17 @@
       } catch (_) {}
     }
   }
+=======
+  document.querySelectorAll("[data-view]").forEach((b) =>
+    b.addEventListener("click", () => show(b.dataset.view))
+  );
+  document.querySelectorAll("[data-open]").forEach((b) =>
+    b.addEventListener("click", () => show(b.dataset.open))
+  );
+  $("menu").addEventListener("click", () => $("side").classList.toggle("open");
+  $("profileButton").addEventListener("click", () => show("account"));
+})();
+>>>>>>> feat/chat-ui-syntax-highlight
 
   function initVersionBadge() {
     const versionTargets = document.querySelectorAll("[data-app-version], #appVersion");

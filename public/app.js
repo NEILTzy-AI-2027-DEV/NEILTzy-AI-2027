@@ -868,7 +868,7 @@ if (promptInput && chatForm) {
       customTitle || "Kelonggaran Mode Tamu Habis";
     backdrop.querySelector("#guestModalDesc").textContent =
       customMessage ||
-      "Mode tamu tidak menyimpan riwayat setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan, menyimpan riwayat, dan mendapatkan kuota 150.000 karakter per sesi (maksimal 15 sesi).";
+      "Mode tamu tidak setelah website ditutup dan memiliki batas pemakaian terbatas. Login sekarang untuk melanjutkan obrolan dan mendapatkan kuota 150.000 karakter per sesi (maksimal 15 sesi).";
     backdrop.classList.add("is-open");
   }
 
@@ -892,7 +892,7 @@ if (promptInput && chatForm) {
     const st = getGuestState();
     const sisaPesan = Math.max(0, GUEST_MSG_LIMIT - st.messagesUsed);
     banner.innerHTML = `
-      <span>Mode Tamu: sisa <strong>${sisaPesan}</strong>/10 pesan (riwayat terhapus saat website ditutup)</span>
+      <span>Mode Tamu: sisa <strong>${sisaPesan}</strong>/10 pesan</span>
       <button type="button" class="guest-quota-action" id="guestBannerLoginBtn">Login</button>
     `;
     const btn = banner.querySelector("#guestBannerLoginBtn");
