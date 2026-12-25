@@ -406,9 +406,11 @@ if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBou
     const timer = controller ? setTimeout(() => controller.abort(), 10000) : null;
 
     try {
-      const res = await fetch("/api/auth/logout", {
+      const res = await fetch("/api/auth", {
         method: "POST",
         credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
         ...(controller ? { signal: controller.signal } : {})
       });
       const payload = await res.json().catch(() => null);
