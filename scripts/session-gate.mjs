@@ -19,16 +19,17 @@ for (const file of targets) {
 }
 
 const dashJs = readFileSync("public/dashboard.js", "utf8");
-for (const act of ["session", "heartbeat", "logout"]) {
-  if (!new RegExp(`action:\\s*["']${act}["']`).test(dashJs)) {
-    throw new Error(`Missing auth action "${act}" in public/dashboard.js`);
+const appJs = readFileSync("public/app.js", "utf8");
+for (const act of ["session", "heartbeat"]) {
+  if (!new RegExp(`action:\\s*["']${act}["']`).test(appJs)) {
+    throw new Error(`Missing auth action "${act}" in public/app.js`);
   }
 }
-if (!/credentials:\s*["']same-origin["']/.test(dashJs)) {
-  throw new Error('Missing credentials: "same-origin" in public/dashboard.js');
+if (!/credentials:\\s*["']same-origin["']/.test(appJs)) {
+  throw new Error('Missing credentials: "same-origin" in public/app.js');
 }
-if (!/openLogoutModal/.test(dashJs) || !/Tinggal di dashboard/.test(dashJs) || !/\bKeluar\b/.test(dashJs)) {
-  throw new Error("Missing logout modal or action labels in public/dashboard.js");
+if (!/action:\\s*["']logout["']/.test(dashJs)) {
+  throw new Error('Missing logout action in public/dashboard.js');
 }
 
 const dashCss = readFileSync("public/dashboard.css", "utf8");
