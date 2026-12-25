@@ -329,4 +329,3 @@
   } else {
     initDashboard();
   }
-})();
