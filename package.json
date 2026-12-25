@@ -13,7 +13,8 @@
     "test": "node --test",
     "images:index": "node scripts/build-image-library.js",
     "db:migrate:google-identities": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0006_google_user_identities.sql",
-    "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql"
+    "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql",
+    "gate:session": "node scripts/session-gate.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.3",
