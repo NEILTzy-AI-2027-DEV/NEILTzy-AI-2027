@@ -66,7 +66,8 @@ async function createAsset(request, env, userId) {
   try { body = await request.json(); } catch { return json({ success: false, error: "JSON body tidak valid." }, 400); }
   const rightsBasis = body.rightsBasis;
   if (!RIGHTS_BASES.has(rightsBasis)) return json({ success: false, error: "Dasar hak aset tidak valid." }, 400);
-  if (body.commercialUse === true) return json({ success:false,error:"Penggunaan komersial harus menunggu pemeriksaan dan bukti hak terpisah." },403);\n  const record = {
+  if (body.commercialUse === true) return json({ success:false,error:"Penggunaan komersial harus menunggu pemeriksaan dan bukti hak terpisah." },403);
+  const record = {
     assetId: crypto.randomUUID(), assetType: body.assetType, title: body.title,
     rightsHolder: body.rightsHolder, rightsBasis, provenanceRef: body.provenanceRef,
     licenseId: body.licenseId, licenseEvidenceRef: body.licenseEvidenceRef,
