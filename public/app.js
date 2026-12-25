@@ -1085,8 +1085,14 @@ function getGuestState() {
   const form=document.getElementById("ntEmailForm");
   const nameField=document.getElementById("ntNameField");
   const nameInput=document.getElementById("ntAuthName");
+  const emailField=document.getElementById("ntEmailField");
   const emailInput=document.getElementById("ntAuthEmail");
+  const passwordField=document.getElementById("ntPasswordField");
   const passwordInput=document.getElementById("ntAuthPassword");
+  const confirmPasswordField=document.getElementById("ntConfirmPasswordField");
+  const confirmPasswordInput=document.getElementById("ntAuthPasswordConfirm");
+  const forgotPasswordButton=document.getElementById("ntForgotPassword");
+  const modeBackButton=document.getElementById("ntAuthModeBack");
   const passwordToggle=document.getElementById("ntPasswordToggle");
   const submit=document.getElementById("ntEmailSubmit");
   const switchText=document.getElementById("ntAuthSwitchText");
@@ -1143,6 +1149,7 @@ function getGuestState() {
   const presenceText=document.getElementById("neiltzyPresenceText");
   const captchaContainer=document.getElementById("ntCaptchaContainer");
   let mode="signup";
+  let resetToken="";
   let captchaChallenge=null;
   let captchaPassToken="";
   let captchaLoading=false;
@@ -1287,7 +1294,7 @@ function getGuestState() {
   function updatePasswordRules(){
     if(!passwordRules)return;
     const value=passwordInput.value;
-    passwordRules.hidden=mode!=="signup"||(!value&&document.activeElement!==passwordInput);
+    passwordRules.hidden=(mode!=="signup"&&mode!=="reset")||(!value&&document.activeElement!==passwordInput);
     let allValid=true;
     for(const [rule,check] of Object.entries(passwordRuleChecks)){
       const item=passwordRules.querySelector('[data-rule="'+rule+'"]');
@@ -1325,6 +1332,13 @@ function getGuestState() {
         if(!captchaPassed&&!captchaChallenge&&!captchaLoading)loadInternalCaptcha(email);
       }
       submit.disabled=!(fieldsValid&&Boolean(captchaPassToken)&&captchaEmail===email);
+    }else if(mode==="forgot"){
+      if(captchaContainer)captchaContainer.hidden=true;
+      submit.disabled=!emailLooksValid(emailInput.value.trim());
+    }else if(mode==="reset"){
+      if(captchaContainer)captchaContainer.hidden=true;
+      const passwordValid=updatePasswordRules()===true;
+      submit.disabled=!(Boolean(resetToken)&&passwordValid&&confirmPasswordInput.value===passwordInput.value);
     }else{
       if(captchaContainer)captchaContainer.hidden=true;
       submit.disabled=!(emailLooksValid(emailInput.value.trim())&&passwordInput.value.length>0);
@@ -1334,10 +1348,15 @@ function getGuestState() {
     status.textContent=message||"";
     status.classList.toggle("success",Boolean(success));
   }
+  function submitLabel(){
+    return mode==="signup"?"Get Started Now":mode==="forgot"?"Kirim tautan reset":mode==="reset"?"Simpan password baru":"Sign In";
+  }
   function setBusy(busy){
     if(busy)submit.disabled=true;
     else updateSubmitAvailability();
-    submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
+    submit.textContent=busy
+      ?(mode==="signup"?"Creating account…":mode==="forgot"?"Mengirim instruksi…":mode==="reset"?"Menyimpan password…":"Signing in…")
+      :submitLabel();
   }
   function showChooser(){
     chooser.hidden=false;
@@ -1356,33 +1375,48 @@ function getGuestState() {
     mode=nextMode;
     chooser.hidden=true;
     emailScreen.hidden=false;
-    document.getElementById("ntEmailTitle").textContent=mode==="signup"?"Create your account":"Sign In";
-    document.getElementById("ntEmailSubtitle").textContent=mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":"Masuk menggunakan email dan password akunmu.";
+    document.getElementById("ntEmailTitle").textContent=
+      mode==="signup"?"Create your account":mode==="forgot"?"Forgot Password":mode==="reset"?"Reset Password":"Sign In";
+    document.getElementById("ntEmailSubtitle").textContent=
+      mode==="signup"?"Buat akun NEILTzy AI untuk melanjutkan.":
+      mode==="forgot"?"Masukkan email akun NEILTzy AI. Jika terdaftar, instruksi reset akan dikirim.":
+      mode==="reset"?"Buat password baru untuk akun NEILTzy AI.":
+      "Masuk menggunakan email dan password akunmu.";
     nameField.hidden=mode!=="signup";
     nameInput.required=mode==="signup";
-    passwordInput.autocomplete=mode==="signup"?"new-password":"current-password";
-    passwordInput.minLength=mode==="signup"?8:1;
-    passwordInput.placeholder=mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
-    if(passwordRules)passwordRules.hidden=mode!=="signup"||(!passwordInput.value&&document.activeElement!==passwordInput);
+    emailField.hidden=mode==="reset";
+    emailInput.required=mode!=="reset";
+    passwordField.hidden=mode==="forgot";
+    passwordInput.required=mode==="signup"||mode==="signin"||mode==="reset";
+    confirmPasswordField.hidden=mode!=="reset";
+    confirmPasswordInput.required=mode==="reset";
+    passwordInput.autocomplete=(mode==="signup"||mode==="reset")?"new-password":"current-password";
+    passwordInput.minLength=(mode==="signup"||mode==="reset")?8:1;
+    passwordInput.placeholder=mode==="reset"?"Password baru NEILTzy AI":mode==="signup"?"Buat password NEILTzy AI":"Password NEILTzy AI";
+    if(passwordRules)passwordRules.hidden=(mode!=="signup"&&mode!=="reset")||(!passwordInput.value&&document.activeElement!==passwordInput);
     if(passwordToggle){
-      passwordToggle.hidden=false;
+      passwordToggle.hidden=mode==="forgot";
       passwordInput.type="password";
       passwordToggle.setAttribute("aria-pressed","false");
       passwordToggle.setAttribute("aria-label","Tampilkan password");
       passwordToggle.title="Tampilkan password";
     }
-    submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
+    forgotPasswordButton.hidden=mode!=="signin";
+    modeBackButton.hidden=mode!=="forgot"&&mode!=="reset";
+    submit.textContent=submitLabel();
     updatePasswordRules();
     updateSubmitAvailability();
-    switchText.hidden=false;
+    switchText.hidden=mode==="forgot"||mode==="reset";
     switchText.replaceChildren();
-    const switchLabel=document.createTextNode(mode==="signup"?"Already have an account? ":"Belum punya akun? ");
-    const switchButton=document.createElement("button");
-    switchButton.type="button";
-    switchButton.className="nt-auth-switch-link";
-    switchButton.textContent=mode==="signup"?"Masuk":"Buat akun";
-    switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
-    switchText.append(switchLabel,switchButton);
+    if(mode==="signup"||mode==="signin"){
+      const switchLabel=document.createTextNode(mode==="signup"?"Already have an account? ":"Belum punya akun? ");
+      const switchButton=document.createElement("button");
+      switchButton.type="button";
+      switchButton.className="nt-auth-switch-link";
+      switchButton.textContent=mode==="signup"?"Masuk":"Buat akun";
+      switchButton.addEventListener("click",()=>showEmail(mode==="signup"?"signin":"signup"));
+      switchText.append(switchLabel,switchButton);
+    }
     captchaContainer.hidden=mode!=="signup";
     showStatus("");
     updateSubmitAvailability();
@@ -1514,6 +1548,17 @@ function getGuestState() {
     }
   }
   async function initialize(){
+    const query=new URLSearchParams(window.location.search);
+    const incomingResetToken=query.get("reset_token")||"";
+    if(incomingResetToken){
+      resetToken=incomingResetToken;
+      window.history.replaceState(null,"",window.location.pathname);
+      document.body.classList.add("auth-locked");
+      root.hidden=false;
+      root.setAttribute("aria-hidden","false");
+      showEmail("reset");
+      return;
+    }
     publishAuthState("loading",null,null);
     try {
       authConfig=await postAuth({action:"config"});
@@ -1694,6 +1739,13 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
     showEmail("signup");
   });
   document.getElementById("ntAuthBack").addEventListener("click",showChooser);
+  forgotPasswordButton.addEventListener("click",()=>showEmail("forgot"));
+  modeBackButton.addEventListener("click",()=>{
+    resetToken="";
+    if(mode==="reset")window.history.replaceState(null,"",window.location.pathname);
+    showEmail("signin");
+  });
+  confirmPasswordInput.addEventListener("input",updateSubmitAvailability);
   if(passwordToggle){
     passwordToggle.addEventListener("click",()=>{
       const reveal=passwordInput.type==="password";
@@ -1705,9 +1757,9 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
     });
   }
   passwordInput.addEventListener("focus",()=>{
-    if(mode==="signup")updatePasswordRules();
+    if(mode==="signup"||mode==="reset")updatePasswordRules();
   });
-  [nameInput,emailInput,passwordInput].forEach(input=>input.addEventListener("input",()=>{
+  [nameInput,emailInput,passwordInput,confirmPasswordInput].forEach(input=>input.addEventListener("input",()=>{
     if(input===passwordInput)updatePasswordRules();
     updateSubmitAvailability();
     if(status.textContent)showStatus("");
@@ -1727,7 +1779,17 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
     const email=emailInput.value.trim();
     const password=passwordInput.value;
     const name=nameInput.value.trim();
-    if(!email||!password){showStatus("Masukkan email dan password.");return;}
+    if(mode==="forgot"&&!emailLooksValid(email)){
+      showStatus("Masukkan alamat email yang valid.");
+      return;
+    }
+    if(mode==="reset"){
+      const passwordValid=updatePasswordRules()===true;
+      if(!passwordValid){showStatus("Password baru belum memenuhi seluruh persyaratan.");return;}
+      if(password!==confirmPasswordInput.value){showStatus("Konfirmasi password belum cocok.");return;}
+      if(!resetToken){showStatus("Tautan reset tidak tersedia. Minta tautan baru.");return;}
+    }
+    if(mode==="signin"&&(!email||!password)){showStatus("Masukkan email dan password.");return;}
     if(mode==="signup"){
       const passwordValid=updatePasswordRules()===true;
       if(!name||!emailLooksValid(email)||!passwordValid){
@@ -1736,15 +1798,30 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
         showStatus(message);
         return;
       }
-    }
-    if(mode==="signup"&&(!captchaPassToken||captchaEmail!==email.toLowerCase())){
-      showStatus("Selesaikan CAPTCHA NEILTzy AI terlebih dahulu.");
-      updateSubmitAvailability();
-      return;
+      if(!captchaPassToken||captchaEmail!==email.toLowerCase()){
+        showStatus("Selesaikan CAPTCHA NEILTzy AI terlebih dahulu.");
+        updateSubmitAvailability();
+        return;
+      }
     }
     setBusy(true);
-    showStatus(mode==="signup"?"Menyiapkan akun…":"Menghubungi Worker untuk memeriksa sesi masuk…");
+    showStatus(mode==="signup"?"Menyiapkan akun…":mode==="forgot"?"Meminta instruksi reset…":mode==="reset"?"Memperbarui password…":"Menghubungi Worker untuk memeriksa sesi masuk…");
     try{
+      if(mode==="forgot"){
+        const result=await postAuth({action:"password_reset_request",email});
+        showStatus(result.message||"Jika email terdaftar, instruksi reset akan dikirim.",true);
+        return;
+      }
+      if(mode==="reset"){
+        const result=await postAuth({action:"password_reset_complete",token:resetToken,password});
+        resetToken="";
+        passwordInput.value="";
+        confirmPasswordInput.value="";
+        window.history.replaceState(null,"",window.location.pathname);
+        showEmail("signin");
+        showStatus(result.message||"Password berhasil diperbarui. Silakan masuk.",true);
+        return;
+      }
       const data=await postAuth({action:mode==="signup"?"register":"login",name,email,password,captchaPassToken});
       captchaPassToken="";
       finishLogin(data);
