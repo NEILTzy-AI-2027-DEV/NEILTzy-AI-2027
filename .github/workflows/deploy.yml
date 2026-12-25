@@ -53,9 +53,21 @@ jobs:
       - name: Run regression tests
         run: npm test
 
-      # These three migrations use CREATE TABLE/INDEX IF NOT EXISTS.
-      # Migration 0004 and other non-idempotent migrations are intentionally
-      # excluded from automatic deployment.
+      - name: Verify all migration files exist
+        run: |
+          for file in \
+            database/migrations/0005_neiltzy_captcha.sql \
+            database/migrations/0006_google_user_identities.sql \
+            database/migrations/0007_guest_quota.sql
+          do
+            if [ ! -s "$file" ]; then
+              echo "::error::Missing or empty migration: $file"
+              exit 1
+            fi
+          done
+
+      # Only run the reviewed, idempotent migrations automatically.
+      # Migration 0004 and other non-idempotent migrations remain excluded.
       - name: Apply NEILTzy CAPTCHA migration
         run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0005_neiltzy_captcha.sql
 
@@ -80,6 +92,7 @@ jobs:
             try {
               const response = await fetch(url, {
                 redirect: "error",
+                cache: "no-store",
                 signal: AbortSignal.timeout(5000)
               });
               const payload = await response.json();
@@ -98,7 +111,9 @@ jobs:
               lastError = String(error?.message || error);
             }
 
-            await new Promise(resolve => setTimeout(resolve, 5000));
+            if (attempt < 11) {
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
           }
 
           throw new Error(`Worker health check failed after retries: ${lastError}`);
