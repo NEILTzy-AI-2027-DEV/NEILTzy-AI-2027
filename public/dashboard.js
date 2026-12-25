@@ -317,7 +317,36 @@
     }
   }
 
-  function initDashboard() {
+  async function requestVerifiedSession(url = "/api/session/verify", options = {}, maxRetries = 2) {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fetch(url, options);
+    } catch (err) {
+      if (attempt >= maxRetries) {
+        throw err;
+      }
+      attempt += 1;
+    }
+  }
+}
+
+function openLogoutModal() {
+  return new Promise((resolve) => {
+    const modal = document.createElement("div");
+    const stayBtn = document.createElement("button");
+    stayBtn.textContent = "Tinggal di dashboard";
+    const logoutBtn = document.createElement("button");
+    logoutBtn.textContent = "Keluar";
+    stayBtn.addEventListener("click", () => resolve(false));
+    logoutBtn.addEventListener("click", () => resolve(true));
+    modal.appendChild(stayBtn);
+    modal.appendChild(logoutBtn);
+    document.body?.appendChild(modal);
+  });
+}
+
+function initDashboard() {
     initVersionBadge();
     initTheme();
     initFileContextUpload();
