@@ -25,10 +25,10 @@ for (const act of ["session", "heartbeat"]) {
     throw new Error(`Missing auth action "${act}" in public/app.js`);
   }
 }
-if (!/credentials:\\s*["']same-origin["']/.test(appJs)) {
+if (!appJs.includes('credentials:"same-origin"') && !appJs.includes('credentials: "same-origin"')) {
   throw new Error('Missing credentials: "same-origin" in public/app.js');
 }
-if (!/action:\\s*["']logout["']/.test(dashJs)) {
+if (!dashJs.includes('body: JSON.stringify({ action: "logout" })')) {
   throw new Error('Missing logout action in public/dashboard.js');
 }
 
