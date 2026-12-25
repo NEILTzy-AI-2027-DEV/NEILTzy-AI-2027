@@ -1371,7 +1371,7 @@ function getGuestState() {
       passwordToggle.setAttribute("aria-label","Tampilkan password");
       passwordToggle.title="Tampilkan password";
     }
-    submit.textContent=mode==="signup"?"Get Started Now":"Sign In";
+    submit.textContent=mode==="signup"?"Register":"Get Started";
     updatePasswordRules();
     updateSubmitAvailability();
     switchText.hidden=false;
