@@ -148,6 +148,54 @@ async function hashToken(token) {
   return toHex(new Uint8Array(digest));
 }
 
+function noStore(response) {
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
+function passwordResetRequestResponse() {
+  return noStore(json({
+    success: true,
+    message: "Jika alamat email terdaftar, instruksi untuk mengatur ulang password akan dikirim."
+  }));
+}
+
+function validNewPassword(password) {
+  return typeof password === "string" &&
+    password.length >= 8 &&
+    password.length <= 128 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9\\s]/.test(password) &&
+    !/\\s/.test(password);
+}
+
+async function sendPasswordResetEmail(env, email, resetUrl) {
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) return false;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + env.RESEND_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify({
+      from: env.AUTH_EMAIL_FROM,
+      to: [email],
+      subject: "Atur ulang password NEILTzy AI",
+      text: "Kami menerima permintaan untuk mengatur ulang password akun NEILTzy AI. Buka tautan berikut dalam 30 menit: " + resetUrl + "\\n\\nJika Anda tidak meminta perubahan ini, abaikan email ini.",
+      html: '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2>Reset password NEILTzy AI</h2><p>Kami menerima permintaan untuk mengatur ulang password akun Anda.</p><p><a href="' + resetUrl + '">Atur ulang password</a></p><p>Tautan berlaku selama 30 menit dan hanya dapat digunakan sekali.</p><p>Jika Anda tidak meminta perubahan ini, abaikan email ini.</p></div>'
+    })
+  });
+  if (!response.ok) {
+    console.error("Password reset email delivery failed:", { status: response.status });
+    return false;
+  }
+  return true;
+}
+
 async function createSession(env, user) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await hashToken(token);
@@ -780,6 +828,137 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
+    }
+
+    if (action === "password_reset_request") {
+      const email = normalizeEmail(body.email);
+      if (email && email.length <= 254 && EMAIL_REGEX.test(email)) {
+        const emailKey = await hashToken(email);
+        const emailLimit = await enforceRateLimit(
+          env,
+          "AUTH_RATE_LIMITER",
+          "password-reset-email:" + emailKey
+        );
+        if (!emailLimit && env.RESEND_API_KEY && env.AUTH_EMAIL_FROM) {
+          const user = await env.DB.prepare(
+            "SELECT id FROM users WHERE email = ? LIMIT 1"
+          ).bind(email).first();
+          if (user) {
+            const token = randomBase64Url(32);
+            const tokenHash = await hashToken(token);
+            const now = new Date();
+            const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM password_reset_tokens WHERE user_id = ?"
+            ).bind(user.id).run();
+            await env.DB.prepare(`
+              INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at)
+              VALUES (?, ?, ?, ?, ?)
+            `).bind(
+              crypto.randomUUID(),
+              user.id,
+              tokenHash,
+              expiresAt,
+              now.toISOString()
+            ).run();
+            const resetUrl = new URL("/", request.url);
+            resetUrl.searchParams.set("reset_token", token);
+            try {
+              await sendPasswordResetEmail(env, email, resetUrl.toString());
+            } catch (error) {
+              console.error("Password reset email delivery failed:", {
+                errorName: error && error.name ? String(error.name).slice(0, 80) : "UnknownError"
+              });
+            }
+          }
+        }
+      }
+      return passwordResetRequestResponse();
+    }
+
+    if (action === "password_reset_complete") {
+      const token = String(body.token || "");
+      const password = body.password;
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !validNewPassword(password)) {
+        return noStore(json({
+          success: false,
+          code: "INVALID_RESET_REQUEST",
+          error: "Tautan reset tidak valid atau password baru belum memenuhi persyaratan."
+        }, 400));
+      }
+
+      const now = new Date().toISOString();
+      const tokenHash = await hashToken(token);
+      const claimed = await env.DB.prepare(`
+        UPDATE password_reset_tokens
+        SET used_at = ?
+        WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+        RETURNING user_id
+      `).bind(now, tokenHash, now).first();
+
+      if (!claimed || !claimed.user_id) {
+        return noStore(json({
+          success: false,
+          code: "RESET_TOKEN_INVALID_OR_EXPIRED",
+          error: "Tautan reset tidak valid, sudah digunakan, atau telah kedaluwarsa. Minta tautan baru."
+        }, 400));
+      }
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const passwordHash = await hashPassword(password, salt);
+      await env.DB.prepare(
+        "UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?"
+      ).bind(passwordHash, toHex(salt), claimed.user_id).run();
+      await env.DB.prepare(
+        "DELETE FROM sessions WHERE user_id = ?"
+      ).bind(claimed.user_id).run();
+      await env.DB.prepare(`
+        INSERT INTO account_security_events (id, actor_user_id, target_user_id, event_type, details, created_at)
+        VALUES (?, NULL, ?, 'password_reset_completed', 'Password changed through verified email reset.', ?)
+      `).bind(crypto.randomUUID(), claimed.user_id, now).run();
+
+      return noStore(json({
+        success: true,
+        message: "Password berhasil diperbarui. Silakan masuk menggunakan password baru."
+      }));
+    }
+
+    if (action === "developer_account_directory") {
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      const developerEmails = parseDeveloperEmails(env);
+      if (!developerEmails.includes(normalizeEmail(authentication.user.email))) {
+        return noStore(json({ success: false, error: "Akses developer diperlukan." }, 403));
+      }
+      const requestedLimit = Number(body.limit);
+      const limit = Number.isInteger(requestedLimit)
+        ? Math.min(Math.max(requestedLimit, 1), 100)
+        : 50;
+      const result = await env.DB.prepare(`
+        SELECT
+          u.id,
+          u.name,
+          u.email,
+          u.created_at,
+          u.account_status,
+          (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_session_created_at,
+          (SELECT GROUP_CONCAT(i.provider, ',') FROM user_identities i WHERE i.user_id = u.id) AS identity_providers
+        FROM users u
+        ORDER BY u.created_at DESC
+        LIMIT ?
+      `).bind(limit).all();
+      const accounts = (result.results || []).map((user) => ({
+        id: user.id,
+        name: user.name || "",
+        email: user.email,
+        createdAt: user.created_at,
+        status: user.account_status || "active",
+        lastSessionCreatedAt: user.last_session_created_at || null,
+        identityProviders: user.identity_providers
+          ? String(user.identity_providers).split(",").filter(Boolean)
+          : ["email"]
+      }));
+      return noStore(json({ success: true, accounts }));
     }
 
     if (action === "admin_set_account_status") {
