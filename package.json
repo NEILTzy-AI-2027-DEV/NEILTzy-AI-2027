@@ -8,12 +8,12 @@
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create neiltzy-ai-2027-db",
     "db:migrate": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/schema.sql",
-    "check": "node --check worker.js && node --check public/app.js && find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
+    "check": "node --check worker.js && node --check public/app.js && node --check public/dashboard.js && find src -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
     "db:migrate:user-name": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0002_add_user_name.sql",
     "test": "node --test",
     "images:index": "node scripts/build-image-library.js",
     "db:migrate:google-identities": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0006_google_user_identities.sql",
-    "gate:session": "node scripts/session-gate.mjs"
+    "db:migrate:external-connections": "wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_external_connections.sql"
   },
   "devDependencies": {
     "wrangler": "^4.0.0",
