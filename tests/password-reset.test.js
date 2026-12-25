@@ -227,7 +227,7 @@ test("developer account directory requires a developer session and never returns
             } };
           } };
         }
-        if (sql.includes("FROM users u\\n")) {
+        if (sql.includes("FROM users u\n")) {
           return { bind(limit) {
             assert.equal(limit, 50);
             return { async all() {
