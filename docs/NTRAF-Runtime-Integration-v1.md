@@ -55,3 +55,15 @@ This register records permission evidence; it does not itself create network acc
 5. Add provider-specific OAuth/API adapters with exact scopes, token rotation, issuer/audience validation, redirect allowlists, and revocation.
 6. Persist append-only audit events to a separately protected sink and test tamper evidence.
 7. Run full tests, security review, privacy/legal review, and external assurance before production rollout.
+
+## Internal assurance grading
+
+`src/platform/assurance-score.js` calculates an evidence-weighted internal engineering maturity score across identity, authorization, secrets, network, privacy, audit, supply chain, incident recovery, model governance, rights/partnerships, and independent assessment.
+
+- Missing or stale evidence earns zero points.
+- Critical control gaps block A/S.
+- Internal grade A requires a complete control set, fresh evidence, tested critical controls, and at least 85 points.
+- Internal grade S additionally requires at least 95 points, independently verified critical controls, and a recorded independent assessment with scope and assessor distinct from the system owner.
+- The output always states `externalCertification: false`.
+
+This is a readiness instrument for prioritizing remediation and preparing for an independent audit. It does not award an external qualification and must not be marketed as one.
