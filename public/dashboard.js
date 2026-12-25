@@ -319,8 +319,8 @@
 
   async function requestVerifiedSession(url = "/api/auth/session", options = {}, maxRetries = 2) {
     let attempt = 0;
-    const tryFetch = () => fetch(url, options).catch((err) => (attempt++ < maxRetries ? tryFetch() : Promise.reject(err)));
-    return tryFetch();
+    const run = () => fetch(url, options).catch((err) => (attempt++ < maxRetries ? run() : Promise.reject(err)));
+    return run();
   }
 
 function openLogoutModal() {
