@@ -896,13 +896,22 @@ function getGuestState() {
 
       backdrop.querySelector("#guestModalLoginBtn").addEventListener("click", () => {
         backdrop.classList.remove("is-open");
-        const loginTrigger =
-          document.querySelector("[data-open-login]") ||
-          document.querySelector("#loginBtn, .login-btn, a[href*='login']");
-        if (loginTrigger) {
-          loginTrigger.click();
+        if (typeof window.__NEILTZY_OPEN_AUTH__ === "function") {
+          window.__NEILTZY_OPEN_AUTH__();
+          return;
+        }
+        // Fallback only if the auth gateway has not initialized yet.
+        const authRoot = document.getElementById("neiltzyAuthModal");
+        const chooser = document.getElementById("ntAuthChooser");
+        const emailScreen = document.getElementById("ntAuthEmailScreen");
+        if (authRoot && chooser) {
+          document.body.classList.add("auth-locked");
+          authRoot.hidden = false;
+          authRoot.setAttribute("aria-hidden", "false");
+          chooser.hidden = false;
+          if (emailScreen) emailScreen.hidden = true;
         } else {
-          window.location.href = "/login";
+          window.location.assign("/");
         }
       });
     }
@@ -1335,6 +1344,14 @@ function getGuestState() {
     emailScreen.hidden=true;
     showStatus("");
   }
+  // Shared entry point: guest-quota prompts use the same auth UI flow
+  // as the existing "Masuk / Daftar" gateway.
+  window.__NEILTZY_OPEN_AUTH__ = function(){
+    document.body.classList.add("auth-locked");
+    root.hidden=false;
+    root.setAttribute("aria-hidden","false");
+    showChooser();
+  };
   function showEmail(nextMode){
     mode=nextMode;
     chooser.hidden=true;
