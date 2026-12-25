@@ -34,6 +34,11 @@ async function createGrant(request, env, userId) {
     allowedOperations: body.actions,
     credentialMode: body.credentialMode || "none"
   };
+  if (!text(body.serviceId, 128) || !text(body.serviceName, 200) || !list(body.actions, 20)) return json({ success:false,error:"Identitas layanan dan daftar operasi wajib valid." },400);
+  for (const candidate of [body.termsUrl, body.authorizationServer].filter(Boolean)) {
+    try { if (new URL(candidate).protocol !== "https:") throw new Error("https required"); }
+    catch { return json({ success:false,error:"Referensi layanan dan authorization server harus URL HTTPS yang valid." },400); }
+  }
   const profileCheck = validateServiceAccessProfile(profile);
   if (!profileCheck.valid) return json({ success: false, error: "Profil layanan belum memenuhi kebijakan.", details: profileCheck.errors }, 400);
   if (!SOURCE_TYPES.has(body.sourceType)) return json({ success: false, error: "Sumber otorisasi tidak dikenal." }, 400);
@@ -61,7 +66,7 @@ async function createAsset(request, env, userId) {
   try { body = await request.json(); } catch { return json({ success: false, error: "JSON body tidak valid." }, 400); }
   const rightsBasis = body.rightsBasis;
   if (!RIGHTS_BASES.has(rightsBasis)) return json({ success: false, error: "Dasar hak aset tidak valid." }, 400);
-  const record = {
+  if (body.commercialUse === true) return json({ success:false,error:"Penggunaan komersial harus menunggu pemeriksaan dan bukti hak terpisah." },403);\n  const record = {
     assetId: crypto.randomUUID(), assetType: body.assetType, title: body.title,
     rightsHolder: body.rightsHolder, rightsBasis, provenanceRef: body.provenanceRef,
     licenseId: body.licenseId, licenseEvidenceRef: body.licenseEvidenceRef,
