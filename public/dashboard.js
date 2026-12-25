@@ -319,15 +319,11 @@
 
   async function requestVerifiedSession(url = "/api/session/verify", options = {}, maxRetries = 2) {
     let attempt = 0;
-    const run = async () => {
-      try { return await fetch(url, options); } catch (err) { if (attempt >= maxRetries) throw err; attempt += 1; return run(); }
+    const step = async () => {
+      try { return await fetch(url, options); } catch (err) { if (attempt >= maxRetries) throw err; attempt += 1; return step(); }
     };
-    return run();
+    return step();
   }
-      attempt += 1;
-    }
-  }
-}
 
 function openLogoutModal() {
   return new Promise((resolve) => {
