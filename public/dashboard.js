@@ -347,8 +347,6 @@ function openLogoutModal() {
   return new Promise((resolve) => {
     const modal = document.createElement("div");
     modal.className = "nd-logout-modal";
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
     const stayBtn = document.createElement("button");
     stayBtn.type = "button";
     stayBtn.textContent = "Tinggal di dashboard";
