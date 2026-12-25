@@ -31,7 +31,33 @@
   document.querySelectorAll("[data-open]").forEach((b) => {
     b.addEventListener("click", () => show(b.dataset.open));
   });
-  $("menu")?.addEventListener("click", () => $("side")?.classList.toggle("open"));
+  const menuEl = $("menu");
+if (menuEl && !menuEl.dataset.sideMenuBound) {
+  menuEl.dataset.sideMenuBound = "1";
+  menuEl.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const sideEl = $("side");
+    if (!sideEl) return;
+    sideEl.hidden = false;
+    const isOpen = sideEl.classList.toggle("open");
+    menuEl.setAttribute("aria-expanded", String(isOpen));
+  });
+}
+if (!document.body.dataset.sideOutsideBound) {
+  document.body.dataset.sideOutsideBound = "1";
+  document.addEventListener("click", (e) => {
+    const sideEl = $("side");
+    const btnEl = $("menu");
+    if (!sideEl || !sideEl.classList.contains("open")) return;
+    const clickedInsideSide = sideEl.contains(e.target);
+    const clickedMenuBtn = btnEl && btnEl.contains(e.target);
+    if (!clickedInsideSide && !clickedMenuBtn) {
+      sideEl.classList.remove("open");
+      if (btnEl) btnEl.setAttribute("aria-expanded", "false");
+    }
+  });
+}
   $("profileButton")?.addEventListener("click", () => show("account"));
 
   function show(view) {
