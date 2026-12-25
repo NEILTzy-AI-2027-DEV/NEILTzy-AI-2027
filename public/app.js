@@ -901,9 +901,18 @@ function getGuestState() {
           document.querySelector("#loginBtn, .login-btn, a[href*='login']");
         if (loginTrigger) {
           loginTrigger.click();
-        } else {
-          window.location.href = "/login";
+          return;
         }
+        const authModal = document.getElementById("neiltzyAuthModal");
+        if (authModal) {
+          authModal.classList.remove("hidden");
+          authModal.classList.add("is-open", "active");
+          authModal.style.display = "flex";
+          const chooser = document.getElementById("ntAuthChooser");
+          if (chooser) chooser.classList.remove("hidden");
+          return;
+        }
+        window.location.assign("/");
       });
     }
 
