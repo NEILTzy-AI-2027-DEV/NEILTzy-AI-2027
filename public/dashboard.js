@@ -25,13 +25,13 @@
       } catch (_) {}
     }
   }
-  document.querySelectorAll("[data-view]").forEach((b) =>
-    b.addEventListener("click", () => show(b.dataset.view))
-  );
-  document.querySelectorAll("[data-open]").forEach((b) =>
-    b.addEventListener("click", () => show(b.dataset.open))
-  );
-  $("menu")?.addEventListener("click", () => $("side")?.classList.toggle("open");
+  document.querySelectorAll("[data-view]").forEach((b) => {
+    b.addEventListener("click", () => show(b.dataset.view));
+  });
+  document.querySelectorAll("[data-open]").forEach((b) => {
+    b.addEventListener("click", () => show(b.dataset.open));
+  });
+  $("menu")?.addEventListener("click", () => $("side")?.classList.toggle("open"));
   $("profileButton")?.addEventListener("click", () => show("account"));
 })();
 
