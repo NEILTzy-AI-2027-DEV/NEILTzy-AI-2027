@@ -1331,7 +1331,12 @@ function getGuestState() {
     submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
   }
   function showChooser(){
-    chooser.hidden=false;
+    if (typeof root !== "undefined" && root) {
+      root.hidden = false;
+      root.classList.remove("hidden");
+      root.style.display = "";
+    }
+    if (chooser) chooser.hidden = false;
     emailScreen.hidden=true;
     showStatus("");
   }
