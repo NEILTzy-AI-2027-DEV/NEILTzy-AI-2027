@@ -210,3 +210,40 @@ html, body {
     z-index: 1000;
   }
 }
+
+/* Override khusus drawer sidebar AI Chat di mode device */
+@media (max-width: 900px) {
+  aside#sidebar.cw-sidebar,
+  #sidebar.cw-sidebar,
+  .cw-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(84vw, 320px) !important;
+    max-width: 320px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    transform: translateX(-100%) !important;
+    transition: transform 0.25s ease !important;
+    z-index: 1002 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  aside#sidebar.cw-sidebar.open,
+  #sidebar.cw-sidebar.open,
+  .cw-sidebar.open {
+    transform: translateX(0) !important;
+  }
+  #backdrop.cw-backdrop,
+  .cw-backdrop {
+    display: none;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1001 !important;
+  }
+  #backdrop.cw-backdrop.open,
+  .cw-backdrop.open {
+    display: block !important;
+  }
+}
