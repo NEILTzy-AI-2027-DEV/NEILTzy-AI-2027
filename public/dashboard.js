@@ -448,6 +448,23 @@ if (!document.body.dataset.sideOutsideBound) {
 
       setValue("fieldName", name);
       setValue("fieldEmail", email);
+      const identities = Array.isArray(payload.identities) ? payload.identities : [];
+      const googleIdentity = identities.find((identity) => identity.provider === "google" || identity.provider === "supabase-google");
+      const githubIdentity = identities.find((identity) => identity.provider === "github");
+      setValue("fieldGoogle", googleIdentity
+        ? [googleIdentity.displayName || "Terhubung", googleIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].join(" • ")
+        : "Belum terhubung");
+      setValue("fieldGithub", githubIdentity
+        ? (githubIdentity.username ? "@" + githubIdentity.username : "Terhubung")
+        : "Belum terhubung");
+      if (status) {
+        const linkedProviders = [];
+        if (googleIdentity) linkedProviders.push("Google terhubung");
+        if (githubIdentity) linkedProviders.push("GitHub terhubung");
+        status.textContent = linkedProviders.length
+          ? "Sesi akun terverifikasi • " + linkedProviders.join(" • ")
+          : "Sesi akun terverifikasi";
+      }
 
       const initials = (name || email || "U").trim().charAt(0).toUpperCase();
       setText("accountAvatar", initials);
