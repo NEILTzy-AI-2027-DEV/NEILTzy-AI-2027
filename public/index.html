@@ -8,28 +8,35 @@
   <link rel="stylesheet" href="/style.css?v=20261219-title-bg-final2" />
   <link rel="stylesheet" href="/auth.css?v=20261222-signup-entry1" />
   <style>
-    body:not(.auth-locked){background:#07090d;color:#f5f7fb}
-    body:not(.auth-locked) .topbar{background:#090c11;color:#f5f7fb;border-bottom:1px solid #232b3b}
-    body:not(.auth-locked) .top-banner{background:#10141c;color:#f5f7fb;border-bottom:1px solid #232b3b}
-    body:not(.auth-locked) .page{color:#f5f7fb}
-    .nt-dashboard{color:#f5f7fb;margin:24px 0}
-    .nt-dashboard-hero{border-radius:22px;overflow:hidden;min-height:340px;display:flex;align-items:center;background:linear-gradient(90deg,rgba(7,9,13,.98) 0%,rgba(7,9,13,.91) 38%,rgba(7,9,13,.55) 68%,rgba(7,9,13,.18)),url('/images/hero.jpg') center/cover no-repeat;color:#f5f7fb;border:1px solid #232b3b;box-shadow:0 8px 26px rgba(0,0,0,.32)}
-    .nt-dashboard-copy{padding:clamp(24px,5vw,64px);max-width:590px}
-    .nt-dashboard-kicker{display:inline-block;border:1px solid #626b7b;border-radius:24px;padding:6px 12px;font-size:12px;background:#111722;color:#f5f7fb}
+    body:not(.auth-locked){background:#000;color:#fff}
+    body:not(.auth-locked) .topbar{background:#000;color:#fff;border-bottom:1px solid #fff}
+    body:not(.auth-locked) .top-banner{background:#000;color:#fff;border-bottom:1px solid #fff}
+    body:not(.auth-locked) .page{color:#fff}
+    .nt-dashboard{color:#fff;margin:24px 0}
+    .nt-dashboard-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;min-height:320px;overflow:hidden;background:#000;color:#fff;border:1px solid #fff;border-radius:18px}
+    .nt-dashboard-media{display:flex;align-items:center;justify-content:center;min-width:0;min-height:260px;background:#000;border-right:1px solid #fff}
+    .nt-dashboard-media img{display:block;width:100%;height:100%;max-height:420px;object-fit:contain}
+    .nt-dashboard-copy{padding:clamp(24px,5vw,48px);max-width:590px;align-self:center}
+    .nt-dashboard-kicker{display:inline-block;border:1px solid #fff;border-radius:24px;padding:6px 12px;font-size:12px;background:#000;color:#fff}
     .nt-dashboard h1{color:#fff;font-size:clamp(32px,4vw,54px);line-height:1.1;margin:18px 0;font-weight:800;letter-spacing:-.035em}
-    .nt-dashboard p{color:#c4cad4;line-height:1.6}
-    .nt-dashboard-cta{display:inline-block;background:#fff;color:#080a0e!important;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:10px}
+    .nt-dashboard p{color:#fff;line-height:1.6}
+    .nt-dashboard-cta{display:inline-block;background:#fff;color:#000!important;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:700;margin-top:10px}
     .nt-dashboard h2{font-size:23px;margin:30px 0 14px;color:#fff}
     .nt-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .nt-dashboard-grid a{display:flex;flex-direction:column;gap:8px;background:#fff;color:#111;border:1px solid #fff;border-radius:16px;padding:22px;text-decoration:none;box-shadow:0 5px 16px rgba(0,0,0,.18)}
-    .nt-dashboard-grid a span{color:#505050;font-size:14px}
-    .nt-dashboard a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-    .nt-dashboard-promo{margin-top:22px;background:#111722;color:#fff;border:1px solid #323e54;border-radius:18px;padding:24px}
-    .nt-dashboard-promo strong{font-size:20px}.nt-dashboard-promo p{color:#d4d9e2;margin-bottom:0}
-    .info-grid .info-card{background:#fff;color:#111;border:1px solid #fff;border-radius:16px}
-    .info-grid .info-card h2,.info-grid .info-card p{color:#171717}
-    .info-grid .info-card .info-eyebrow{color:#333}
-    @media(max-width:700px){.nt-dashboard-grid{grid-template-columns:1fr}.nt-dashboard-hero{min-height:260px;background-position:center}.nt-dashboard-copy{padding:24px}.nt-dashboard-hero{background-image:linear-gradient(90deg,rgba(7,9,13,.97),rgba(7,9,13,.76)),url('/images/hero.jpg')}}
+    .nt-dashboard-grid a{display:flex;flex-direction:column;gap:8px;background:#fff;color:#000;border:1px solid #fff;border-radius:12px;padding:22px;text-decoration:none;box-shadow:none}
+    .nt-dashboard-grid a span{color:#222;font-size:14px}
+    .nt-dashboard a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    .nt-dashboard-promo{margin-top:22px;background:#000;color:#fff;border:1px solid #fff;border-radius:12px;padding:24px}
+    .nt-dashboard-promo strong{font-size:20px}.nt-dashboard-promo p{color:#fff;margin-bottom:0}
+    .info-grid .info-card{background:#fff;color:#000;border:1px solid #fff;border-radius:12px;box-shadow:none}
+    .info-grid .info-card h2,.info-grid .info-card p,.info-grid .info-card .info-eyebrow{color:#000}
+    @media(max-width:700px){
+      .nt-dashboard-grid{grid-template-columns:1fr}
+      .nt-dashboard-hero{grid-template-columns:1fr;min-height:0}
+      .nt-dashboard-media{min-height:190px;border-right:0;border-bottom:1px solid #fff}
+      .nt-dashboard-media img{max-height:260px}
+      .nt-dashboard-copy{padding:24px}
+    }
   </style>
 </head>
 <body class="auth-locked">
@@ -67,6 +74,9 @@
 
     <section class="nt-dashboard" aria-label="Beranda NEILTzy AI">
       <div class="nt-dashboard-hero">
+        <div class="nt-dashboard-media">
+          <img src="/images/hero.jpg" alt="Visual utama platform NEILTzy AI 2027" loading="eager" />
+        </div>
         <div class="nt-dashboard-copy">
           <span class="nt-dashboard-kicker">NEILTzy AI 2027 · Platform AI Indonesia</span>
           <h1>AI Cerdas, Solusi Nyata untuk Indonesia</h1>
@@ -293,7 +303,7 @@
     </div>
   </section>
 
-  <script src="/app.js?v=20261222-logout-fix1"></script>
+  <script src="/app.js?v=20261226-guest-chat-ui-2"></script>
   <script>
     (() => {
       const back = document.getElementById("ntAuthBackTop");
