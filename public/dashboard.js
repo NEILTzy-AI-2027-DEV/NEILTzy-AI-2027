@@ -384,7 +384,6 @@ if (!document.body.dataset.sideOutsideBound) {
       $("idCardSerial").textContent = card.serial || "—";
       $("idCardIssued").textContent = card.issuedAt ? new Date(card.issuedAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—";
       $("idCardState").textContent = card.status === "active" ? "ACTIVE" : "INACTIVE";
-      $("idCardFingerprint").textContent = card.fingerprint || "—";
       visual.hidden = false;
       status.textContent = card.status === "active" ? "SERVER VERIFIED" : "NONAKTIF";
       message.textContent = "Kartu ditemukan pada Account Vault dan cocok dengan akun yang sedang Sign In.";
