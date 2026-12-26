@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { bootstrapNeiltzyRequest } from "../src/core/bootstrap.js";
-import { checkPermission } from "../src/security/permissions.js";
 import { inspectPrivacy } from "../src/security/privacy-guard.js";
 import { getSandboxPolicy, authorizeSandboxRun } from "../src/security/sandbox-manager.js";
 import { buildResearchPlan, verifyResearchEvidence } from "../src/engines/research-engine.js";
@@ -18,12 +17,6 @@ test("bootstrap builds NEILTzy-owned plan and reasoning frame", () => {
   assert.equal(result.context.message,"Analisis strategi ini");
   assert.equal(result.plan.teacherConsultationRequested,true);
   assert.equal(result.decision.authority,"NEILTzy Core");
-});
-
-test("permissions require approval for consequential actions", () => {
-  assert.equal(checkPermission("calculate").allowed,true);
-  assert.equal(checkPermission("write_production").allowed,false);
-  assert.equal(checkPermission("write_production",true).allowed,true);
 });
 
 test("privacy guard detects credential-like strings", () => {

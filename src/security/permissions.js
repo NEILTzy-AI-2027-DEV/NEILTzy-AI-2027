@@ -1,2 +1,0 @@
-const POLICIES=Object.freeze({read:true,calculate:true,analyze_code:true,research_plan:true,write_production:false,spend_money:false,send_external_message:false,destructive_action:false,access_credentials:false});
-export function checkPermission(action,approval=false) { if(!(action in POLICIES)) return {allowed:false,reason:"unknown_action"}; const allowed=POLICIES[action]===true||approval===true; return {allowed,requiresApproval:POLICIES[action]===false,reason:allowed?"allowed":"explicit_approval_required"}; }
