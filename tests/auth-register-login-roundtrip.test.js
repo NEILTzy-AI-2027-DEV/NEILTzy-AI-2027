@@ -5,10 +5,12 @@ import { handleAuth } from "../src/api/auth.js";
 function createAuthDatabase() {
   const users = new Map();
   const sessions = new Map();
+  const cards = new Map();
 
   return {
     users,
     sessions,
+    cards,
     prepare(sql) {
       const statement = sql.replace(/\\s+/g, " ").trim();
 
@@ -17,6 +19,9 @@ function createAuthDatabase() {
           bind(email) {
             return {
               async first() {
+                if (statement.startsWith("SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards")) {
+                  return cards.get(email) || null;
+                }
                 const user = users.get(email);
                 return user ? { id: user.id } : null;
               }
@@ -67,6 +72,25 @@ function createAuthDatabase() {
             return {
               async first() {
                 return users.get(email) || null;
+              }
+            };
+          }
+        };
+      }
+
+      if (statement.startsWith("INSERT OR IGNORE INTO account_identity_cards")) {
+        return {
+          bind(userId, serial, fingerprint, issuedAt, status) {
+            return {
+              async run() {
+                if (!cards.has(userId)) cards.set(userId, {
+                  user_id: userId,
+                  card_serial: serial,
+                  verification_fingerprint: fingerprint,
+                  issued_at: issuedAt,
+                  status
+                });
+                return { success: true, meta: { changes: 1 } };
               }
             };
           }
@@ -148,6 +172,7 @@ test("Create Account data is the same record used by Sign in with Email", async 
   assert.equal(signInBody.user.id, registrationBody.user.id);
   assert.equal(signInBody.user.email, registrationBody.user.email);
   assert.equal(DB.users.size, 1);
+  assert.equal(DB.cards.size, 1, "registration should issue one persistent card for the account");
   assert.equal(DB.sessions.size, 2, "registration and sign in should create sessions for the same user");
   assert.ok([...DB.sessions.values()].every(session => session.user_id === storedUser.id));
   assert.match(signIn.headers.get("Set-Cookie") || "", /^neiltzy_session=[a-f0-9]{64}; HttpOnly; Secure; SameSite=Lax;/i);
