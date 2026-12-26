@@ -764,7 +764,16 @@ export async function handleAuth(request, env) {
     if (action === "account_card") {
       const authentication = await authenticateRequest(request, env);
       if (!authentication.authenticated) return authentication.response;
-      const card = await ensureAccountCard(env, authentication.user);
+      const issuedCard = await ensureAccountCard(env, authentication.user);
+      // Keep the issuance fingerprint internal; it is not part of the dashboard card payload.
+      const card = {
+        accountId: issuedCard.accountId,
+        serial: issuedCard.serial,
+        issuedAt: issuedCard.issuedAt,
+        status: issuedCard.status,
+        name: issuedCard.name,
+        email: issuedCard.email
+      };
       const response = json({ success: true, card });
       response.headers.set("Cache-Control", "private, no-store");
       return response;
