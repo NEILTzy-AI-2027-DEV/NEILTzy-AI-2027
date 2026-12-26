@@ -860,15 +860,6 @@ function getGuestState() {
 
   // Guest quota in sessionStorage is a display cache only. Keep it across
   // reloads; D1 on the Worker remains the authoritative quota source.
-  function clearGuestEphemeralData() {
-    if (isLoggedIn()) return;
-    try {
-      const listEl = document.getElementById("messages") || document.querySelector(".messages");
-      if (listEl) listEl.innerHTML = "";
-    } catch (_) {}
-  }
-
-  // Deliberately do not clear GUEST_STORAGE_KEY on pagehide/beforeunload.
   
 
   function openLoginPrompt(customTitle, customMessage) {
