@@ -896,23 +896,23 @@ function getGuestState() {
 
       backdrop.querySelector("#guestModalLoginBtn").addEventListener("click", () => {
         backdrop.classList.remove("is-open");
-        if (typeof window.__NEILTZY_OPEN_AUTH__ === "function") {
-          window.__NEILTZY_OPEN_AUTH__();
+        const loginTrigger =
+          document.querySelector("[data-open-login]") ||
+          document.querySelector("#loginBtn, .login-btn, a[href*='login']");
+        if (loginTrigger) {
+          loginTrigger.click();
           return;
         }
-        // Fallback only if the auth gateway has not initialized yet.
-        const authRoot = document.getElementById("neiltzyAuthModal");
-        const chooser = document.getElementById("ntAuthChooser");
-        const emailScreen = document.getElementById("ntAuthEmailScreen");
-        if (authRoot && chooser) {
-          document.body.classList.add("auth-locked");
-          authRoot.hidden = false;
-          authRoot.setAttribute("aria-hidden", "false");
-          chooser.hidden = false;
-          if (emailScreen) emailScreen.hidden = true;
-        } else {
-          window.location.assign("/");
+        const authModal = document.getElementById("neiltzyAuthModal");
+        if (authModal) {
+          authModal.classList.remove("hidden");
+          authModal.classList.add("is-open", "active");
+          authModal.style.display = "flex";
+          const chooser = document.getElementById("ntAuthChooser");
+          if (chooser) chooser.classList.remove("hidden");
+          return;
         }
+        window.location.assign("/");
       });
     }
 
@@ -1340,18 +1340,15 @@ function getGuestState() {
     submit.textContent=busy?(mode==="signup"?"Creating account…":"Signing in…"):(mode==="signup"?"Get Started Now":"Sign In");
   }
   function showChooser(){
-    chooser.hidden=false;
+    if (typeof root !== "undefined" && root) {
+      root.hidden = false;
+      root.classList.remove("hidden");
+      root.style.display = "";
+    }
+    if (chooser) chooser.hidden = false;
     emailScreen.hidden=true;
     showStatus("");
   }
-  // Shared entry point: guest-quota prompts use the same auth UI flow
-  // as the existing "Masuk / Daftar" gateway.
-  window.__NEILTZY_OPEN_AUTH__ = function(){
-    document.body.classList.add("auth-locked");
-    root.hidden=false;
-    root.setAttribute("aria-hidden","false");
-    showChooser();
-  };
   function showEmail(nextMode){
     mode=nextMode;
     chooser.hidden=true;
@@ -1749,7 +1746,8 @@ if(logoutButton)logoutButton.addEventListener("click",async()=>{
       captchaPassToken="";
       finishLogin(data);
     }catch(error){
-      showStatus(error.message||"Tidak dapat menghubungi layanan autentikasi.");
+      const safeMsg=/endpoint tidak ditemukan/i.test(String(error&&error.message||""))?"Layanan login sedang disiapkan, silakan coba lagi atau muat ulang halaman.":(error&&error.message)||"Tidak dapat menghubungi layanan autentikasi.";
+          showStatus(safeMsg);
       if(mode==="signup"&&error.code==="CAPTCHA_FAILED"){captchaChallenge=null;captchaPassToken="";updateSubmitAvailability();}
     }finally{setBusy(false);}
   });
