@@ -358,6 +358,49 @@ if (!document.body.dataset.sideOutsideBound) {
     }
   }
 
+
+  async function loadAccountCard() {
+    const status = $("idCardStatus"), message = $("idCardMessage"), visual = $("idCardVisual");
+    const printButton = $("idCardPrint");
+    if (!status || !message || !visual) return;
+    status.textContent = "Memverifikasi…";
+    message.textContent = "Mengambil catatan kartu dari server NEILTzy.";
+    visual.hidden = true;
+    if (printButton) printButton.disabled = true;
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "account_card" })
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success || !payload.card) {
+        throw new Error(payload?.error || "Kartu tidak dapat diverifikasi. Silakan masuk kembali.");
+      }
+      const card = payload.card;
+      $("idCardName").textContent = card.name || "Pengguna NEILTzy";
+      $("idCardEmail").textContent = card.email || "—";
+      $("idCardAccountId").textContent = card.accountId || "—";
+      $("idCardSerial").textContent = card.serial || "—";
+      $("idCardIssued").textContent = card.issuedAt ? new Date(card.issuedAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+      $("idCardState").textContent = card.status === "active" ? "ACTIVE" : "INACTIVE";
+      $("idCardFingerprint").textContent = card.fingerprint || "—";
+      visual.hidden = false;
+      status.textContent = card.status === "active" ? "SERVER VERIFIED" : "NONAKTIF";
+      message.textContent = "Kartu ditemukan pada Account Vault dan cocok dengan akun yang sedang Sign In.";
+      if (printButton) printButton.disabled = card.status !== "active";
+    } catch (error) {
+      status.textContent = "BELUM TERVERIFIKASI";
+      message.textContent = error?.message || "Terjadi kendala saat memverifikasi kartu.";
+    }
+  }
+
+  $("idCardRefresh")?.addEventListener("click", loadAccountCard);
+  $("idCardPrint")?.addEventListener("click", () => {
+    if (!$("idCardVisual") || $("idCardVisual").hidden) return;
+    window.print();
+  });
+
   async function requestVerifiedSession() {
     let attempt = 0;
     const options = {
@@ -471,6 +514,7 @@ async function handleDashboardLogout() {
 function initDashboard() {
     initVersionBadge();
     initTheme();
+    loadAccountCard();
     initFileContextUpload();
     initPromptAndResearch();
     const logoutButton = $("logout");
