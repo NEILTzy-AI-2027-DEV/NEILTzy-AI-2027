@@ -14,16 +14,25 @@ function createAuthDatabase() {
     cards,
     state,
     prepare(sql) {
-      const statement = sql.replace(/\\s+/g, " ").trim();
+      const statement = sql.replace(/\s+/g, " ").trim();
+
+      if (statement.startsWith("SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards")) {
+        return {
+          bind(userId) {
+            return {
+              async first() {
+                return cards.get(userId) || null;
+              }
+            };
+          }
+        };
+      }
 
       if (statement.startsWith("SELECT id FROM users WHERE email = ?")) {
         return {
           bind(email) {
             return {
               async first() {
-                if (statement.startsWith("SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards")) {
-                  return cards.get(email) || null;
-                }
                 const user = users.get(email);
                 return user ? { id: user.id } : null;
               }
