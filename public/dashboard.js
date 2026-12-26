@@ -415,6 +415,52 @@ if (!document.body.dataset.sideOutsideBound) {
     return tryFetch();
   }
 
+  async function loadAccountProfile() {
+    const status = $("accountProvider");
+    const setText = (id, value) => {
+      const element = $(id);
+      if (element) element.textContent = value;
+    };
+    const setValue = (id, value) => {
+      const element = $(id);
+      if (element && "value" in element) element.value = value;
+    };
+
+    if (status) status.textContent = "Memuat identitas akun…";
+    try {
+      const response = await requestVerifiedSession();
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success || payload.status !== "authenticated" || !payload.user) {
+        throw new Error(payload?.error || "Sesi akun tidak dapat diverifikasi.");
+      }
+
+      const user = payload.user;
+      const name = String(user.name || "").trim();
+      const email = String(user.email || "").trim();
+      const displayName = name || "Pengguna NEILTzy";
+
+      setText("accountName", displayName);
+      setText("accountEmail", email || "Email belum tersedia");
+      setText("accountProvider", "Sesi akun terverifikasi");
+      setText("welcomeName", displayName);
+      setText("miniName", displayName);
+      setText("miniEmail", email || "—");
+
+      setValue("fieldName", name);
+      setValue("fieldEmail", email);
+
+      const initials = (name || email || "U").trim().charAt(0).toUpperCase();
+      setText("accountAvatar", initials);
+      setText("miniAvatar", initials);
+      setText("profileButton", initials);
+    } catch (error) {
+      if (status) status.textContent = "Profil belum dapat dimuat";
+      setText("accountName", "Profil belum tersedia");
+      setText("accountEmail", "Data profil belum berhasil diambil dari server.");
+      console.warn("NEILTzy account profile could not be loaded:", error);
+    }
+  }
+
 function openLogoutModal() {
   return new Promise((resolve) => {
     const modal = document.createElement("div");
@@ -513,6 +559,7 @@ async function handleDashboardLogout() {
 function initDashboard() {
     initVersionBadge();
     initTheme();
+    loadAccountProfile();
     loadAccountCard();
     initFileContextUpload();
     initPromptAndResearch();
