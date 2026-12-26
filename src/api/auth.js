@@ -167,6 +167,27 @@ async function createSession(env, user) {
   };
 }
 
+async function saveOAuthIdentityProfile(env, {
+  provider, providerSubject, userId, username, displayName, avatarUrl, verifiedEmail, verifiedAt
+}) {
+  await env.DB.prepare(`
+    INSERT INTO user_identity_profiles (
+      provider, provider_subject, user_id, provider_username, provider_display_name,
+      provider_avatar_url, email_verified, email_verified_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(provider, provider_subject) DO UPDATE SET
+      provider_username = COALESCE(excluded.provider_username, user_identity_profiles.provider_username),
+      provider_display_name = COALESCE(excluded.provider_display_name, user_identity_profiles.provider_display_name),
+      provider_avatar_url = COALESCE(excluded.provider_avatar_url, user_identity_profiles.provider_avatar_url),
+      email_verified = MAX(user_identity_profiles.email_verified, excluded.email_verified),
+      email_verified_at = COALESCE(user_identity_profiles.email_verified_at, excluded.email_verified_at),
+      updated_at = excluded.updated_at
+  `).bind(
+    provider, providerSubject, userId, username, displayName, avatarUrl,
+    verifiedEmail ? 1 : 0, verifiedAt, new Date().toISOString()
+  ).run();
+}
+
 export async function findOrCreateOAuthUser(env, {
   email, name, provider, providerSubject, providerUsername, providerDisplayName, providerAvatarUrl, emailVerified
 }) {
@@ -186,16 +207,11 @@ export async function findOrCreateOAuthUser(env, {
   const linked = await env.DB.prepare("SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (linked) {
     if (linked.account_status !== "active") return { blocked: true, user: null };
-    await env.DB.prepare(`
-      UPDATE user_identities
-      SET provider_email = ?,
-          provider_username = COALESCE(?, provider_username),
-          provider_display_name = COALESCE(?, provider_display_name),
-          provider_avatar_url = COALESCE(?, provider_avatar_url),
-          email_verified = CASE WHEN ? = 1 THEN 1 ELSE email_verified END,
-          email_verified_at = CASE WHEN ? = 1 THEN COALESCE(email_verified_at, ?) ELSE email_verified_at END
-      WHERE provider = ? AND provider_subject = ?
-    `).bind(normalized, username, displayName, avatarUrl, verifiedEmail ? 1 : 0, verifiedEmail ? 1 : 0, verifiedAt, identityProvider, subject).run();
+    await env.DB.prepare("UPDATE user_identities SET provider_email = ? WHERE provider = ? AND provider_subject = ?").bind(normalized, identityProvider, subject).run();
+    await saveOAuthIdentityProfile(env, {
+      provider: identityProvider, providerSubject: subject, userId: linked.id,
+      username, displayName, avatarUrl, verifiedEmail, verifiedAt
+    });
     return { blocked: false, user: linked };
   }
   let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
@@ -213,17 +229,13 @@ export async function findOrCreateOAuthUser(env, {
       if (user.account_status !== "active") return { blocked: true, user: null };
     }
   }
-  await env.DB.prepare(`
-    INSERT OR IGNORE INTO user_identities (
-      provider, provider_subject, user_id, provider_email, created_at,
-      provider_username, provider_display_name, provider_avatar_url, email_verified, email_verified_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).bind(
-    identityProvider, subject, user.id, normalized, new Date().toISOString(),
-    username, displayName, avatarUrl, verifiedEmail ? 1 : 0, verifiedAt
-  ).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES (?, ?, ?, ?, ?)").bind(identityProvider, subject, user.id, normalized, new Date().toISOString()).run();
   const confirmed = await env.DB.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (!confirmed || confirmed.user_id !== user.id) throw new Error("Provider identity is already linked to a different account.");
+  await saveOAuthIdentityProfile(env, {
+    provider: identityProvider, providerSubject: subject, userId: user.id,
+    username, displayName, avatarUrl, verifiedEmail, verifiedAt
+  });
   return { blocked: false, user };
 }
 
@@ -922,12 +934,15 @@ export async function handleAuth(request, env) {
             SELECT json_group_array(json_object(
               'provider', i.provider,
               'email', i.provider_email,
-              'emailVerified', i.email_verified,
-              'username', i.provider_username,
-              'displayName', i.provider_display_name,
-              'avatarUrl', i.provider_avatar_url
+              'emailVerified', COALESCE(p.email_verified, 0),
+              'username', p.provider_username,
+              'displayName', p.provider_display_name,
+              'avatarUrl', p.provider_avatar_url
             ))
-            FROM user_identities i WHERE i.user_id = u.id
+            FROM user_identities i
+            LEFT JOIN user_identity_profiles p
+              ON p.provider = i.provider AND p.provider_subject = i.provider_subject
+            WHERE i.user_id = u.id
           ), '[]') AS identities_json
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
