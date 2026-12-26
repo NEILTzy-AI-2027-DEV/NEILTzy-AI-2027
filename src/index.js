@@ -66,6 +66,7 @@ import { handleMessages } from "./api/messages.js";
 import { handleResearch } from "./api/research.js";
 import { handleSandbox } from "./api/sandbox.js";
 import { handleGoogleDrive } from "./api/google-drive.js";
+import { handleTrustGovernance } from "./api/trust-governance.js";
 
 function secure(response, request) {
   const corsResponse = addCorsHeaders(response, request);
@@ -112,6 +113,15 @@ const app = {
           platform: "NEILTzy AI 2027",
           worker: "running"
         });
+
+      } else if (path === "/api/trust" || path.startsWith("/api/trust/")) {
+        const auth = await requireUser(request, env);
+        if (!auth.authorized) {
+          response = auth.response;
+        } else {
+          const limited = await enforceRateLimit(env, "ACCOUNT_API_RATE_LIMITER", "user:" + auth.userId);
+          response = limited || await handleTrustGovernance(request, env, auth.userId);
+        }
 
       } else if (path === "/api/integrations/google-drive" || path.startsWith("/api/integrations/google-drive/")) {
         const auth = await requireUser(request, env);

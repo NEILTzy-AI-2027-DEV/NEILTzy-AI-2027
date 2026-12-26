@@ -1,6 +1,6 @@
 import { orchestrate } from "./orchestrator.js";
 import { bootstrapNeiltzyRequest } from "./bootstrap.js";
-import { prepareSystemRequest, composeResult } from "../orchestration/system-orchestrator.js";
+import { prepareSystemRequestWithCore, composeResult } from "../orchestration/system-orchestrator.js";
 import { runWorkflow } from "../orchestration/workflow-engine.js";
 import { registerBuiltInTools } from "../tools/register-tools.js";
 import { invokeTool } from "../orchestration/tool-registry.js";
@@ -48,6 +48,7 @@ export async function runNeiltzyCore({
   teacherConsultation = false,
   retainForLearning = false,
   learningConsent = false,
+  coreContext = {},
   mode = "chat"
 }) {
   if (typeof message !== "string" || !message.trim()) {
@@ -55,7 +56,13 @@ export async function runNeiltzyCore({
   }
 
   const startedAt = Date.now();
-  const systemRequest = prepareSystemRequest({ message, mode, teacherConsultation });
+  const systemRequest = await prepareSystemRequestWithCore({
+    message,
+    mode,
+    teacherConsultation,
+    enableWebSearch: false,
+    context: coreContext
+  });
   const mathContext = buildVerifiedMathContext(message);
   const codingAnalysis = analyzeCodingIntent(message);
   let autonomousPlan = null;
@@ -114,7 +121,13 @@ export async function runNeiltzyCore({
           mode: effectiveMode
         });
         const autonomousContext = buildAutonomousContext(autonomousPlan);
-        const effectiveSystemPrompt = [systemPrompt, mathContext, codingAnalysis.guidance, autonomousContext]
+        const effectiveSystemPrompt = [
+          systemPrompt,
+          systemRequest.universalCore?.explanation,
+          mathContext,
+          codingAnalysis.guidance,
+          autonomousContext
+        ]
           .filter(Boolean).join("\n\n");
         if (state.internalResult.handled && !strictProvider) {
           state.response = state.internalResult.response || "";
@@ -258,6 +271,7 @@ export async function runNeiltzyCore({
     platform: "NEILTzy AI 2027",
     authority: "NEILTzy Core",
     intent: pipeline.intent,
+    universalCore: systemRequest.universalCore || { ok: false, error: "unavailable" },
     attemptedProviders: state.attemptedProviders,
     modelMode: state.provider === "neiltzy" ? "self_hosted" : "internal_or_external",
     providerRole: state.provider === "internal"

@@ -94,7 +94,7 @@ test("developer account-status action succeeds with the authenticated cookie ses
 });
 
 test("Google, GitHub, and Supabase fallback callbacks use separate stable provider namespaces", () => {
-  assert.match(auth, /provider: "google", providerSubject: identity\.id/);
-  assert.match(auth, /provider: "github", providerSubject: String\(profile\.id\)/);
+  assert.match(auth, /provider:\s*"google",\s*providerSubject:\s*identity\.id/);
+  assert.match(auth, /provider:\s*"github",\s*providerSubject:\s*String\(profile\.id\)/);
   assert.match(auth, /provider: "supabase-google", providerSubject: identity\.id/);
 });

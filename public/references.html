@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Pusat informasi, arsitektur, status pengembangan, prinsip keamanan, dan referensi teknis NEILTzy AI." />
+  <title>Pusat Informasi & Referensi — NEILTzy AI</title>
+  <link rel="stylesheet" href="/style.css?v=20261226-public-reference" />
+  <style>
+    .nt-reference-page { max-width: 1040px; margin: 0 auto; padding: 28px 22px 70px; color: #e5edf8; }
+    .nt-reference-nav { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:34px; }
+    .nt-reference-nav a { color:#8ed4fa; text-decoration:none; font-size:.88rem; }
+    .nt-reference-hero { padding:clamp(24px,5vw,48px); border:1px solid rgba(91,184,235,.28); border-radius:18px; background:linear-gradient(135deg,#10233b,#091321); }
+    .nt-reference-kicker { color:#7ccbf3; font-size:.72rem; font-weight:750; letter-spacing:.15em; }
+    .nt-reference-hero h1 { margin:12px 0; color:#f5f8ff; font-size:clamp(1.8rem,4vw,2.7rem); line-height:1.15; }
+    .nt-reference-hero p { max-width:760px; color:#c1d0e2; line-height:1.8; }
+    .nt-reference-quote { margin-top:22px!important; color:#8bd1f5!important; font-weight:650; }
+    .nt-reference-layout { display:grid; grid-template-columns:230px minmax(0,1fr); gap:30px; margin-top:30px; }
+    .nt-reference-toc { align-self:start; position:sticky; top:18px; padding:18px; border:1px solid rgba(148,163,184,.18); border-radius:14px; background:rgba(12,22,38,.75); }
+    .nt-reference-toc strong { display:block; margin-bottom:12px; color:#f1f6ff; }
+    .nt-reference-toc a { display:block; margin:10px 0; color:#a9c1d8; font-size:.84rem; text-decoration:none; }
+    .nt-reference-toc a:hover,.nt-reference-links a:hover { color:#83d1fa; text-decoration:underline; }
+    .nt-reference-content { min-width:0; }
+    .nt-reference-section { scroll-margin-top:22px; margin-bottom:18px; padding:23px; border:1px solid rgba(148,163,184,.17); border-radius:14px; background:rgba(12,22,38,.72); }
+    .nt-reference-section h2 { margin:0 0 12px; color:#f1f6ff; font-size:1.12rem; }
+    .nt-reference-section p,.nt-reference-section li { color:#bdcada; font-size:.9rem; line-height:1.8; }
+    .nt-reference-section ul { padding-left:20px; }
+    .nt-reference-links { display:grid; gap:12px; margin-top:14px; }
+    .nt-reference-links a { color:#8ed4fa; overflow-wrap:anywhere; }
+    .nt-reference-label { display:inline-block; margin:4px 0 8px; padding:4px 8px; border:1px solid rgba(148,163,184,.25); border-radius:999px; color:#b7c8da; font-size:.7rem; }
+    .nt-reference-callout { padding:13px 15px; border-left:3px solid #5ab8e9; border-radius:8px; background:rgba(56,155,210,.1); }
+    @media(max-width:760px) { .nt-reference-layout { grid-template-columns:1fr; } .nt-reference-toc { position:static; } .nt-reference-toc div { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; } }
+    @media(max-width:430px) { .nt-reference-toc div { grid-template-columns:1fr; } .nt-reference-section { padding:18px; } }
+  </style>
+</head>
+<body>
+  <main class="nt-reference-page">
+    <nav class="nt-reference-nav" aria-label="Navigasi">
+      <a href="/">← Kembali ke halaman utama</a>
+      <a href="https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027" target="_blank" rel="noopener noreferrer">Repositori proyek ↗</a>
+    </nav>
+
+    <header class="nt-reference-hero">
+      <span class="nt-reference-kicker">PUBLIC INFORMATION • TECHNICAL REFERENCES</span>
+      <h1>Pusat Informasi & Referensi</h1>
+      <p>Halaman ini membantu pengunjung memahami tujuan NEILTzy AI, gambaran teknologi yang digunakan, prinsip tanggung jawab, serta sumber teknis yang menjadi bahan rujukan pengembangan.</p>
+      <p class="nt-reference-quote">Technology gives us access. Responsibility gives that access meaning.</p>
+    </header>
+
+    <div class="nt-reference-layout">
+      <aside class="nt-reference-toc" aria-label="Daftar isi">
+        <strong>Daftar rujukan</strong>
+        <div>
+          <a href="#platform">Tentang platform</a>
+          <a href="#architecture">Arsitektur & teknologi</a>
+          <a href="#development">Status pengembangan</a>
+          <a href="#security">Keamanan</a>
+          <a href="#privacy">Privasi & data</a>
+          <a href="#responsibility">Tanggung jawab digital</a>
+          <a href="#references">Referensi teknis</a>
+          <a href="#source">Kode sumber</a>
+          <a href="#api">Layanan & API</a>
+        </div>
+      </aside>
+
+      <div class="nt-reference-content">
+        <section class="nt-reference-section" id="platform">
+          <h2>1. Tentang NEILTzy AI</h2>
+          <p>NEILTzy AI 2027 adalah platform AI yang sedang dikembangkan untuk menyediakan ruang kerja AI, pengelolaan interaksi, dan integrasi dengan penyedia model. Informasi pada halaman ini dibatasi pada gambaran yang dapat ditelusuri melalui repositori dan implementasi yang tersedia.</p>
+          <span class="nt-reference-label">Status: dalam pengembangan</span>
+        </section>
+
+        <section class="nt-reference-section" id="architecture">
+          <h2>2. Arsitektur & teknologi</h2>
+          <p>Dokumentasi proyek saat ini mencantumkan JavaScript ES Modules, Cloudflare Workers, Cloudflare D1, serta integrasi penyedia AI seperti Google Gemini, OpenAI, dan Cloudflare Workers AI. Penyebutan teknologi tidak berarti seluruh fitur atau setiap integrasi selalu aktif pada setiap lingkungan.</p>
+          <ul>
+            <li>Antarmuka web: HTML, CSS, dan JavaScript.</li>
+            <li>Runtime aplikasi: Cloudflare Workers.</li>
+            <li>Penyimpanan data terstruktur: Cloudflare D1.</li>
+            <li>Penyedia model: mengikuti integrasi dan konfigurasi yang benar-benar tersedia.</li>
+          </ul>
+          <p>Rincian implementasi, perubahan, dan batasan teknis harus diperiksa melalui kode sumber dan dokumentasi proyek.</p>
+        </section>
+
+        <section class="nt-reference-section" id="development">
+          <h2>3. Status pengembangan</h2>
+          <p>Platform dikembangkan secara bertahap. Fitur dapat berada pada tahap perencanaan, implementasi, pengujian, atau tersedia pada lingkungan tertentu. Status produksi hanya akan dinyatakan setelah verifikasi yang relevan.</p>
+          <div class="nt-reference-callout">Tidak ada pernyataan pada halaman ini yang dimaksudkan sebagai klaim bahwa seluruh fitur telah selesai, tersertifikasi, atau diaudit secara independen.</div>
+        </section>
+
+        <section class="nt-reference-section" id="security">
+          <h2>4. Prinsip keamanan</h2>
+          <p>Pengembangan keamanan mencakup pembatasan akses, perlindungan sesi, pengelolaan rahasia, validasi permintaan, serta pengujian perubahan. Kontrol tertentu dapat berbeda sesuai komponen dan tahap implementasinya.</p>
+          <p>Referensi standar eksternal di bawah merupakan bahan pembelajaran dan pemetaan teknis. Referensi tersebut bukan sertifikasi, audit independen, atau pengesahan terhadap NEILTzy AI.</p>
+        </section>
+
+        <section class="nt-reference-section" id="privacy">
+          <h2>5. Privasi & data</h2>
+          <p>Data akun dan informasi pengguna harus diproses sesuai tujuan layanan, kebutuhan operasional, dan kontrol akses yang berlaku. Pengguna sebaiknya tidak mengirimkan kata sandi, token rahasia, atau informasi sangat sensitif ke ruang percakapan AI.</p>
+          <p>Kebijakan privasi formal yang menjelaskan kategori data, tujuan pemrosesan, retensi, penghapusan, dan kontak pengelola harus dipublikasikan setelah inventarisasi alur data dan peninjauan yang diperlukan. Halaman referensi ini bukan pengganti kebijakan privasi tersebut.</p>
+        </section>
+
+        <section class="nt-reference-section" id="responsibility">
+          <h2>6. Tanggung jawab digital</h2>
+          <p>Gunakan teknologi dengan mempertimbangkan dampak, hak, keselamatan, dan privasi orang lain. Periksa informasi penting sebelum mengambil keputusan, pahami izin yang diberikan kepada aplikasi, dan jangan menyalahgunakan kemampuan AI.</p>
+          <p><strong>Technology gives us access. Responsibility gives that access meaning.</strong></p>
+        </section>
+
+        <section class="nt-reference-section" id="references">
+          <h2>7. Referensi teknis eksternal</h2>
+          <p>Dokumen berikut merupakan sumber primer untuk memahami praktik keamanan, aksesibilitas, dan teknologi yang relevan. NEILTzy AI tidak menyatakan telah memperoleh sertifikasi dari organisasi-organisasi ini.</p>
+          <div class="nt-reference-links">
+            <a href="https://owasp.org/www-project-application-security-verification-standard/" target="_blank" rel="noopener noreferrer">OWASP Application Security Verification Standard (ASVS) ↗</a>
+            <a href="https://www.nist.gov/cyberframework" target="_blank" rel="noopener noreferrer">NIST Cybersecurity Framework ↗</a>
+            <a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener noreferrer">W3C Web Content Accessibility Guidelines (WCAG) 2.2 ↗</a>
+            <a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer">Cloudflare Workers documentation ↗</a>
+            <a href="https://developers.cloudflare.com/d1/" target="_blank" rel="noopener noreferrer">Cloudflare D1 documentation ↗</a>
+          </div>
+        </section>
+
+        <section class="nt-reference-section" id="source">
+          <h2>8. Kode sumber & riwayat pengembangan</h2>
+          <p>Repositori publik menyediakan jalur untuk meninjau file proyek, perubahan kode, diskusi, dan pull request yang dibuka. Setiap perubahan tetap perlu dinilai berdasarkan isi dan hasil pengujiannya; keberadaan repositori saja bukan bukti bahwa seluruh sistem aman.</p>
+          <div class="nt-reference-links">
+            <a href="https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027" target="_blank" rel="noopener noreferrer">Repositori NEILTzy AI 2027 ↗</a>
+            <a href="https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/commits/main/" target="_blank" rel="noopener noreferrer">Riwayat commit pada branch main ↗</a>
+            <a href="https://github.com/NEILTzy-AI-2027-DEV/NEILTzy-AI-2027/pulls" target="_blank" rel="noopener noreferrer">Pull request dan proses peninjauan ↗</a>
+          </div>
+        </section>
+
+        <section class="nt-reference-section" id="api">
+          <h2>9. Layanan publik & dokumentasi API</h2>
+          <p>Dokumentasi API untuk integrasi lintas situs dapat menjadi tahap pengembangan berikutnya. Namun, endpoint publik, autentikasi developer, batas penggunaan, kebijakan data, versi API, dan prosedur dukungan harus dirancang serta diuji terlebih dahulu.</p>
+          <span class="nt-reference-label">Belum diumumkan sebagai layanan publik</span>
+          <p>Jangan gunakan endpoint internal atau alamat yang tidak dipublikasikan sebagai API resmi NEILTzy AI.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

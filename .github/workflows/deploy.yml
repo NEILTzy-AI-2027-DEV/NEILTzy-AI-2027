@@ -58,7 +58,10 @@ jobs:
           for file in \
             database/migrations/0005_neiltzy_captcha.sql \
             database/migrations/0006_google_user_identities.sql \
-            database/migrations/0007_guest_quota.sql
+            database/migrations/0007_guest_quota.sql \
+            database/migrations/0008_trust_rights_access.sql \
+            database/migrations/0009_account_identity_cards.sql \
+            database/migrations/0010_oauth_profile_metadata.sql
           do
             if [ ! -s "$file" ]; then
               echo "::error::Missing or empty migration: $file"
@@ -76,6 +79,15 @@ jobs:
 
       - name: Apply guest quota migration
         run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_guest_quota.sql
+
+      - name: Apply trust rights access migration
+        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0008_trust_rights_access.sql
+
+      - name: Apply Account Vault ID Card migration
+        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0009_account_identity_cards.sql
+
+      - name: Apply OAuth profile metadata migration
+        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0010_oauth_profile_metadata.sql
 
       - name: Deploy to Cloudflare Workers
         run: npx wrangler deploy

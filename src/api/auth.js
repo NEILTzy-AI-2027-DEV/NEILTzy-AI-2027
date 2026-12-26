@@ -1,6 +1,7 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
+import { ensureAccountCard } from "./account-card.js";
 
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -148,6 +149,54 @@ async function hashToken(token) {
   return toHex(new Uint8Array(digest));
 }
 
+function noStore(response) {
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
+}
+
+function passwordResetRequestResponse() {
+  return noStore(json({
+    success: true,
+    message: "Jika alamat email terdaftar, instruksi untuk mengatur ulang password akan dikirim."
+  }));
+}
+
+function validNewPassword(password) {
+  return typeof password === "string" &&
+    password.length >= 8 &&
+    password.length <= 128 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9\s]/.test(password) &&
+    !/\s/.test(password);
+}
+
+async function sendPasswordResetEmail(env, email, resetUrl) {
+  if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) return false;
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + env.RESEND_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify({
+      from: env.AUTH_EMAIL_FROM,
+      to: [email],
+      subject: "Atur ulang password NEILTzy AI",
+      text: "Kami menerima permintaan untuk mengatur ulang password akun NEILTzy AI. Buka tautan berikut dalam 30 menit: " + resetUrl + "\n\nJika Anda tidak meminta perubahan ini, abaikan email ini.",
+      html: '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#172033"><h2>Reset password NEILTzy AI</h2><p>Kami menerima permintaan untuk mengatur ulang password akun Anda.</p><p><a href="' + resetUrl + '">Atur ulang password</a></p><p>Tautan berlaku selama 30 menit dan hanya dapat digunakan sekali.</p><p>Jika Anda tidak meminta perubahan ini, abaikan email ini.</p></div>'
+    })
+  });
+  if (!response.ok) {
+    console.error("Password reset email delivery failed:", { status: response.status });
+    return false;
+  }
+  return true;
+}
+
 async function createSession(env, user) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await hashToken(token);
@@ -166,15 +215,51 @@ async function createSession(env, user) {
   };
 }
 
-export async function findOrCreateOAuthUser(env, { email, name, provider, providerSubject }) {
+async function saveOAuthIdentityProfile(env, {
+  provider, providerSubject, userId, username, displayName, avatarUrl, verifiedEmail, verifiedAt
+}) {
+  await env.DB.prepare(`
+    INSERT INTO user_identity_profiles (
+      provider, provider_subject, user_id, provider_username, provider_display_name,
+      provider_avatar_url, email_verified, email_verified_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(provider, provider_subject) DO UPDATE SET
+      provider_username = COALESCE(excluded.provider_username, user_identity_profiles.provider_username),
+      provider_display_name = COALESCE(excluded.provider_display_name, user_identity_profiles.provider_display_name),
+      provider_avatar_url = COALESCE(excluded.provider_avatar_url, user_identity_profiles.provider_avatar_url),
+      email_verified = MAX(user_identity_profiles.email_verified, excluded.email_verified),
+      email_verified_at = COALESCE(user_identity_profiles.email_verified_at, excluded.email_verified_at),
+      updated_at = excluded.updated_at
+  `).bind(
+    provider, providerSubject, userId, username, displayName, avatarUrl,
+    verifiedEmail ? 1 : 0, verifiedAt, new Date().toISOString()
+  ).run();
+}
+
+export async function findOrCreateOAuthUser(env, {
+  email, name, provider, providerSubject, providerUsername, providerDisplayName, providerAvatarUrl, emailVerified
+}) {
   const normalized = normalizeEmail(email);
   const identityProvider = String(provider || "");
   const subject = String(providerSubject || "");
+  const username = String(providerUsername || "").trim().slice(0, 100) || null;
+  const displayName = String(providerDisplayName || name || "").trim().slice(0, 80) || null;
+  let avatarUrl = null;
+  try {
+    const parsedAvatar = new URL(String(providerAvatarUrl || ""));
+    if (parsedAvatar.protocol === "https:" && parsedAvatar.href.length <= 2048) avatarUrl = parsedAvatar.href;
+  } catch (_) {}
+  const verifiedEmail = emailVerified === true;
+  const verifiedAt = verifiedEmail ? new Date().toISOString() : null;
   if (!normalized || normalized.length > 254 || !EMAIL_REGEX.test(normalized) || !["google", "github", "supabase-google"].includes(identityProvider) || !subject || subject.length > 255) throw new Error("Verified provider identity is incomplete.");
   const linked = await env.DB.prepare("SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (linked) {
     if (linked.account_status !== "active") return { blocked: true, user: null };
     await env.DB.prepare("UPDATE user_identities SET provider_email = ? WHERE provider = ? AND provider_subject = ?").bind(normalized, identityProvider, subject).run();
+    await saveOAuthIdentityProfile(env, {
+      provider: identityProvider, providerSubject: subject, userId: linked.id,
+      username, displayName, avatarUrl, verifiedEmail, verifiedAt
+    });
     return { blocked: false, user: linked };
   }
   let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
@@ -195,6 +280,10 @@ export async function findOrCreateOAuthUser(env, { email, name, provider, provid
   await env.DB.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES (?, ?, ?, ?, ?)").bind(identityProvider, subject, user.id, normalized, new Date().toISOString()).run();
   const confirmed = await env.DB.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (!confirmed || confirmed.user_id !== user.id) throw new Error("Provider identity is already linked to a different account.");
+  await saveOAuthIdentityProfile(env, {
+    provider: identityProvider, providerSubject: subject, userId: user.id,
+    username, displayName, avatarUrl, verifiedEmail, verifiedAt
+  });
   return { blocked: false, user };
 }
 
@@ -330,7 +419,8 @@ export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
     return {
       id: claims.sub,
       email,
-      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80)
+      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80),
+      picture: String(claims.picture || "").slice(0, 2048) || null
     };
   } catch (error) {
     console.error("Google ID token verification failed:", error);
@@ -462,7 +552,14 @@ async function handleGoogleOAuth(request, env) {
       }
 
       failureStage = "database-user-lookup-or-creation";
-      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "google", providerSubject: identity.id });
+      const account = await findOrCreateOAuthUser(env, {
+        ...identity,
+        provider: "google",
+        providerSubject: identity.id,
+        providerDisplayName: identity.name,
+        providerAvatarUrl: identity.picture,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -604,7 +701,16 @@ async function handleGithubOAuth(request, env) {
         .trim()
         .slice(0, 80);
       if (!Number.isSafeInteger(profile.id) || profile.id <= 0) return finishError("ID akun GitHub tidak valid.");
-      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName, provider: "github", providerSubject: String(profile.id) });
+      const account = await findOrCreateOAuthUser(env, {
+        email,
+        name: fallbackName,
+        provider: "github",
+        providerSubject: String(profile.id),
+        providerUsername: profile.login,
+        providerDisplayName: fallbackName,
+        providerAvatarUrl: profile.avatar_url,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -689,6 +795,7 @@ export async function handleAuth(request, env) {
           googleFallback: false,
           github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
         },
+        passwordResetAvailable: Boolean(env.RESEND_API_KEY && env.AUTH_EMAIL_FROM),
         supabaseUrl: env.SUPABASE_URL || null,
         supabasePublishableKey: env.SUPABASE_PUBLISHABLE_KEY || null
       });
@@ -760,6 +867,24 @@ export async function handleAuth(request, env) {
       return json({ success: false, error: "Database belum tersedia." }, 503);
     }
 
+    if (action === "account_card") {
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      const issuedCard = await ensureAccountCard(env, authentication.user);
+      // Keep the issuance fingerprint internal; it is not part of the dashboard card payload.
+      const card = {
+        accountId: issuedCard.accountId,
+        serial: issuedCard.serial,
+        issuedAt: issuedCard.issuedAt,
+        status: issuedCard.status,
+        name: issuedCard.name,
+        email: issuedCard.email
+      };
+      const response = json({ success: true, card });
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
+
     if (action === "supabase_exchange") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
       if (!identity) {
@@ -780,6 +905,144 @@ export async function handleAuth(request, env) {
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
+    }
+
+    if (action === "password_reset_request") {
+      if (!env.RESEND_API_KEY || !env.AUTH_EMAIL_FROM) {
+        return noStore(json({
+          success: false,
+          code: "PASSWORD_RESET_EMAIL_UNAVAILABLE",
+          error: "Layanan email reset belum dikonfigurasi. Hubungi administrator NEILTzy AI."
+        }, 503));
+      }
+      const email = normalizeEmail(body.email);
+      if (email && email.length <= 254 && EMAIL_REGEX.test(email)) {
+        const emailKey = await hashToken(email);
+        const emailLimit = await enforceRateLimit(
+          env,
+          "AUTH_RATE_LIMITER",
+          "reset:" + emailKey.slice(0, 48)
+        );
+        if (!emailLimit) {
+          const user = await env.DB.prepare(
+            "SELECT id FROM users WHERE email = ? LIMIT 1"
+          ).bind(email).first();
+          if (user) {
+            const token = randomBase64Url(32);
+            const tokenHash = await hashToken(token);
+            const now = new Date();
+            const expiresAt = new Date(now.getTime() + 30 * 60 * 1000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM password_reset_tokens WHERE user_id = ?"
+            ).bind(user.id).run();
+            await env.DB.prepare(`
+              INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at)
+              VALUES (?, ?, ?, ?, ?)
+            `).bind(
+              crypto.randomUUID(),
+              user.id,
+              tokenHash,
+              expiresAt,
+              now.toISOString()
+            ).run();
+            const resetUrl = new URL("/", request.url);
+            resetUrl.searchParams.set("reset_token", token);
+            try {
+              await sendPasswordResetEmail(env, email, resetUrl.toString());
+            } catch (error) {
+              console.error("Password reset email delivery failed:", {
+                errorName: error && error.name ? String(error.name).slice(0, 80) : "UnknownError"
+              });
+            }
+          }
+        }
+      }
+      return passwordResetRequestResponse();
+    }
+
+    if (action === "password_reset_complete") {
+      const token = String(body.token || "");
+      const password = body.password;
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !validNewPassword(password)) {
+        return noStore(json({
+          success: false,
+          code: "INVALID_RESET_REQUEST",
+          error: "Tautan reset tidak valid atau password baru belum memenuhi persyaratan."
+        }, 400));
+      }
+
+      const now = new Date().toISOString();
+      const tokenHash = await hashToken(token);
+      const claimed = await env.DB.prepare(`
+        UPDATE password_reset_tokens
+        SET used_at = ?
+        WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+        RETURNING user_id
+      `).bind(now, tokenHash, now).first();
+
+      if (!claimed || !claimed.user_id) {
+        return noStore(json({
+          success: false,
+          code: "RESET_TOKEN_INVALID_OR_EXPIRED",
+          error: "Tautan reset tidak valid, sudah digunakan, atau telah kedaluwarsa. Minta tautan baru."
+        }, 400));
+      }
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const passwordHash = await hashPassword(password, salt);
+      await env.DB.prepare(
+        "UPDATE users SET password_hash = ?, password_salt = ? WHERE id = ?"
+      ).bind(passwordHash, toHex(salt), claimed.user_id).run();
+      await env.DB.prepare(
+        "DELETE FROM sessions WHERE user_id = ?"
+      ).bind(claimed.user_id).run();
+      await env.DB.prepare(`
+        INSERT INTO account_security_events (id, actor_user_id, target_user_id, event_type, details, created_at)
+        VALUES (?, NULL, ?, 'password_reset_completed', 'Password changed through verified email reset.', ?)
+      `).bind(crypto.randomUUID(), claimed.user_id, now).run();
+
+      return noStore(json({
+        success: true,
+        message: "Password berhasil diperbarui. Silakan masuk menggunakan password baru."
+      }));
+    }
+
+    if (action === "developer_account_directory") {
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      const developerEmails = parseDeveloperEmails(env);
+      if (!developerEmails.includes(normalizeEmail(authentication.user.email))) {
+        return noStore(json({ success: false, error: "Akses developer diperlukan." }, 403));
+      }
+      const requestedLimit = Number(body.limit);
+      const limit = Number.isInteger(requestedLimit)
+        ? Math.min(Math.max(requestedLimit, 1), 100)
+        : 50;
+      const result = await env.DB.prepare(`
+        SELECT
+          u.id,
+          u.name,
+          u.email,
+          u.created_at,
+          u.account_status,
+          (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_session_created_at,
+          (SELECT GROUP_CONCAT(i.provider, ',') FROM user_identities i WHERE i.user_id = u.id) AS identity_providers
+        FROM users u
+        ORDER BY u.created_at DESC
+        LIMIT ?
+      `).bind(limit).all();
+      const accounts = (result.results || []).map((user) => ({
+        id: user.id,
+        name: user.name || "",
+        email: user.email,
+        createdAt: user.created_at,
+        status: user.account_status || "active",
+        lastSessionCreatedAt: user.last_session_created_at || null,
+        identityProviders: user.identity_providers
+          ? String(user.identity_providers).split(",").filter(Boolean)
+          : ["email"]
+      }));
+      return noStore(json({ success: true, accounts }));
     }
 
     if (action === "admin_set_account_status") {
@@ -852,8 +1115,25 @@ export async function handleAuth(request, env) {
 
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
+      const identityMetadataSelect = action === "session"
+        ? `COALESCE((
+            SELECT json_group_array(json_object(
+              'provider', i.provider,
+              'email', i.provider_email,
+              'emailVerified', COALESCE(p.email_verified, 0),
+              'username', p.provider_username,
+              'displayName', p.provider_display_name,
+              'avatarUrl', p.provider_avatar_url
+            ))
+            FROM user_identities i
+            LEFT JOIN user_identity_profiles p
+              ON p.provider = i.provider AND p.provider_subject = i.provider_subject
+            WHERE i.user_id = u.id
+          ), '[]') AS identities_json`
+        : "'[]' AS identities_json";
       const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id,
+          ${identityMetadataSelect}
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
@@ -867,6 +1147,22 @@ export async function handleAuth(request, env) {
 
       const sessionId = user.session_id || user.sessionId;
       const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
+      let identities = [];
+      try {
+        const parsedIdentities = JSON.parse(user.identities_json || "[]");
+        if (Array.isArray(parsedIdentities)) {
+          identities = parsedIdentities.map((identity) => ({
+            provider: String(identity.provider || ""),
+            email: String(identity.email || ""),
+            emailVerified: identity.emailVerified === true || identity.emailVerified === 1,
+            username: String(identity.username || ""),
+            displayName: String(identity.displayName || ""),
+            avatarUrl: String(identity.avatarUrl || "")
+          })).filter((identity) => ["google", "github", "supabase-google"].includes(identity.provider));
+        }
+      } catch (_) {
+        identities = [];
+      }
 
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
@@ -881,6 +1177,7 @@ export async function handleAuth(request, env) {
         online: true,
         lastSeenAt: now,
         user: publicUser,
+        identities,
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
@@ -963,6 +1260,18 @@ export async function handleAuth(request, env) {
         INSERT INTO users (id, name, email, password_hash, password_salt, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
+
+      // Card issuance is independent from account creation and authentication.
+      // A temporary card/database failure must never invalidate the newly created account.
+      // The authenticated dashboard can safely retry issuance through the account_card action.
+      try {
+        await ensureAccountCard(env, { id, name, email });
+      } catch (cardError) {
+        console.error("Account card issuance deferred:", {
+          userId: id,
+          errorName: cardError && cardError.name ? String(cardError.name).slice(0, 80) : "UnknownError"
+        });
+      }
 
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);

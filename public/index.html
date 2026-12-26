@@ -1,11 +1,32 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <meta name="referrer" content="no-referrer" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1024" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
   <link rel="stylesheet" href="/style.css?v=20261219-title-bg-final2" />
   <link rel="stylesheet" href="/auth.css?v=20261222-signup-entry1" />
+  <style>
+    body:not(.auth-locked){background:#f5f5f5;color:#171717}
+    body:not(.auth-locked) .topbar{background:#fff;color:#111;border-bottom:1px solid #dedede}
+    body:not(.auth-locked) .top-banner{background:#111;color:#fff}
+    .nt-dashboard{color:#151515;margin:24px 0}
+    .nt-dashboard-hero{border-radius:22px;overflow:hidden;min-height:340px;display:flex;align-items:center;background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.96) 35%,rgba(255,255,255,.55) 62%,rgba(255,255,255,.08)),url('/images/hero.jpg') center/cover no-repeat;color:#111;box-shadow:0 8px 26px rgba(0,0,0,.09)}
+    .nt-dashboard-copy{padding:clamp(24px,5vw,64px);max-width:590px}
+    .nt-dashboard-kicker{display:inline-block;border:1px solid #aaa;border-radius:24px;padding:6px 12px;font-size:12px;background:#fff}
+    .nt-dashboard h1{color:#111;font-size:clamp(32px,4vw,54px);line-height:1.1;margin:18px 0;font-weight:800;letter-spacing:-.035em}
+    .nt-dashboard p{color:#383838;line-height:1.6}
+    .nt-dashboard-cta{display:inline-block;background:#151515;color:#fff!important;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:10px}
+    .nt-dashboard h2{font-size:23px;margin:30px 0 14px;color:#151515}
+    .nt-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .nt-dashboard-grid a{display:flex;flex-direction:column;gap:8px;background:#fff;color:#111;border:1px solid #dedede;border-radius:16px;padding:22px;text-decoration:none;box-shadow:0 5px 16px rgba(0,0,0,.06)}
+    .nt-dashboard-grid a span{color:#505050;font-size:14px}
+    .nt-dashboard a:focus-visible{outline:3px solid #555;outline-offset:3px}
+    .nt-dashboard-promo{margin-top:22px;background:#111;color:white;border-radius:18px;padding:24px}
+    .nt-dashboard-promo strong{font-size:20px}.nt-dashboard-promo p{color:#ddd;margin-bottom:0}
+    @media(max-width:700px){.nt-dashboard-grid{grid-template-columns:1fr}.nt-dashboard-hero{min-height:260px;background-position:center}.nt-dashboard-copy{padding:24px}.nt-dashboard-hero{background-image:linear-gradient(90deg,rgba(255,255,255,.97),rgba(255,255,255,.78)),url('/images/hero.jpg')}}
+  </style>
 </head>
 <body class="auth-locked">
   <div class="top-banner">
@@ -40,16 +61,22 @@
 
   <main class="container page">
 
-    <section class="hero" style="background: url('/images/hero.jpg?v=20261219-title-bg-final2') center center / cover no-repeat !important; background-color: transparent !important;">
-      <h1>NEILTzy AI 2027 Workspace</h1>
-      <p class="hero-sub">
-        Ruang chat, perancang prompt, dan pengujian logika AI dengan antarmuka tajam dan terstruktur.
-      </p>
-      <div class="pills">
-        <span class="pill">⚡ Multi-Engine Routing</span>
-        <span class="pill">✦ Mode Terfokus</span>
-        <span class="pill">🛡️ Validasi Respon</span>
+    <section class="nt-dashboard" aria-label="Beranda NEILTzy AI">
+      <div class="nt-dashboard-hero">
+        <div class="nt-dashboard-copy">
+          <span class="nt-dashboard-kicker">NEILTzy AI 2027 · Platform AI Indonesia</span>
+          <h1>AI Cerdas, Solusi Nyata untuk Indonesia</h1>
+          <p>Akses cepat · Workspace AI untuk berkarya, mengelola ide, dan merencanakan pengembangan usaha lokal.</p>
+          <a class="nt-dashboard-cta" href="#workspace">Buka Workspace →</a>
+        </div>
       </div>
+      <h2>Jelajahi ruang kerja</h2>
+      <div class="nt-dashboard-grid">
+        <a href="#workspace"><strong>Chat AI</strong><span>Diskusikan ide dan solusi →</span></a>
+        <a href="#workspace"><strong>Prompt Generator</strong><span>Susun prompt di Workspace →</span></a>
+        <a href="#workspace"><strong>Uji &amp; Debug</strong><span>Uji skenario dan logika →</span></a>
+      </div>
+      <div class="nt-dashboard-promo"><strong>NEILTzy AI untuk usaha lokal</strong><p>Mulai dari ide promosi hingga strategi usaha. Gunakan Workspace untuk menyusun materi dan rencana bisnis dengan bantuan AI.</p></div>
     </section>
 
     <section id="workspace" class="workspace-card" aria-label="Ruang Kerja AI">
@@ -113,7 +140,53 @@
         </p>
       </article>
     </section>
+
+    <section class="nt-responsibility" aria-labelledby="ntResponsibilityTitle">
+      <p class="nt-responsibility-eyebrow">TRUST • IDENTITY • DIGITAL RESPONSIBILITY</p>
+      <h2 id="ntResponsibilityTitle">Technology gives us access.<br />Responsibility gives that access meaning.</h2>
+      <p class="nt-responsibility-copy">
+        Teknologi memberi kita kemudahan dan kemampuan baru. Gunakan setiap akses dengan kesadaran:
+        lindungi data pribadi, periksa informasi penting, pahami izin yang diberikan, serta hormati
+        hak dan keselamatan orang lain.
+      </p>
+      <p class="nt-responsibility-note">Kemajuan teknologi bukan hanya tentang apa yang bisa kita lakukan, tetapi juga bagaimana kita memilih untuk menggunakannya.</p>
+    </section>
   </main>
+
+
+
+    <footer class="nt-public-footer" aria-label="Informasi dan referensi NEILTzy AI">
+      <div class="nt-footer-inner">
+        <div class="nt-footer-intro">
+          <a class="nt-footer-brand" href="/" aria-label="NEILTzy AI halaman utama">NEILTzy <span>AI</span> <small>2027</small></a>
+          <p>Platform AI yang dikembangkan secara bertahap dengan perhatian pada struktur, transparansi, privasi, dan tanggung jawab digital.</p>
+          <p class="nt-footer-motto">Technology gives us access. Responsibility gives that access meaning.</p>
+        </div>
+        <nav class="nt-footer-column" aria-label="Tentang platform">
+          <h2>Platform</h2>
+          <a href="/references.html#platform">Tentang NEILTzy AI</a>
+          <a href="/references.html#architecture">Arsitektur & teknologi</a>
+          <a href="/references.html#development">Status pengembangan</a>
+        </nav>
+        <nav class="nt-footer-column" aria-label="Kepercayaan dan tanggung jawab">
+          <h2>Trust & Responsibility</h2>
+          <a href="/references.html#security">Prinsip keamanan</a>
+          <a href="/references.html#privacy">Privasi & data</a>
+          <a href="/references.html#responsibility">Tanggung jawab digital</a>
+        </nav>
+        <nav class="nt-footer-column" aria-label="Dokumentasi dan referensi">
+          <h2>Dokumentasi</h2>
+          <a href="/references.html#references">Referensi teknis</a>
+          <a href="/references.html#source">Kode sumber & riwayat</a>
+          <a href="/references.html#api">Dokumentasi layanan/API</a>
+        </nav>
+      </div>
+      <div class="nt-footer-bottom">
+        <span>© 2026 NEILTzy AI 2027</span>
+        <a href="/references.html">Pusat Informasi & Referensi</a>
+        <span>Informasi mengikuti status implementasi yang dapat diverifikasi.</span>
+      </div>
+    </footer>
 
 
   <section id="neiltzyAuthModal" class="nt-auth-backdrop" aria-hidden="false">
@@ -168,7 +241,7 @@
         </div>
         <p id="ntOAuthNotice" class="nt-auth-note">Masuk dengan email, Google, atau GitHub.</p>
         <p class="nt-auth-legal">Dengan melanjutkan, kamu menyetujui ketentuan layanan dan kebijakan privasi NEILTzy AI.</p>
-        <button type="button" id="ntCreateAccountOutside" class="nt-auth-create-entry">Create Account</button>
+        <button type="button" id="ntCreateAccountOutside" class="nt-auth-create-entry">Register</button>
       </div>
       <div id="ntAuthEmailScreen" class="nt-auth-screen" hidden>
         <button class="nt-auth-back" type="button" id="ntAuthBack">← Kembali ke pilihan login</button>
@@ -178,16 +251,20 @@
           <label class="nt-auth-field" id="ntNameField">Name
             <input id="ntAuthName" name="name" autocomplete="name" maxlength="80" placeholder="Nama lengkap" required />
           </label>
-          <label class="nt-auth-field">Email
+          <label class="nt-auth-field" id="ntEmailField">Email
             <input id="ntAuthEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required />
           </label>
-          <label class="nt-auth-field" for="ntAuthPassword">Password
+          <label class="nt-auth-field" id="ntPasswordField" for="ntAuthPassword">Password
             <span class="nt-password-wrap">
               <input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Buat password NEILTzy AI" required />
               <button class="nt-password-toggle" id="ntPasswordToggle" type="button" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
                 <svg class="nt-eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </span>
+          </label>
+          <button type="button" id="ntForgotPassword" class="nt-auth-switch-link" hidden>Lupa password?</button>
+          <label class="nt-auth-field" id="ntConfirmPasswordField" for="ntAuthPasswordConfirm" hidden>Konfirmasi password baru
+            <input id="ntAuthPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Ulangi password baru" />
           </label>
           <ul id="ntPasswordRules" class="nt-auth-password-rules" aria-live="polite" hidden><li data-rule="length">8 karakter minimum</li><li data-rule="lower">1 huruf kecil</li><li data-rule="upper">1 huruf besar</li><li data-rule="number">1 angka</li><li data-rule="special">1 karakter spesial</li><li data-rule="space">Tidak boleh ada spasi</li></ul>
           <div id="ntCaptchaContainer" class="nt-auth-captcha nt-internal-captcha" hidden>
@@ -207,6 +284,7 @@
         </aside>
         <p id="ntEmailStatus" class="nt-auth-form-status" role="status" aria-live="polite"></p>
         <p class="nt-auth-switch" id="ntAuthSwitchText" hidden></p>
+        <button type="button" id="ntAuthModeBack" class="nt-auth-switch-link" hidden>Kembali ke Sign In</button>
       </div>
     </div>
   </section>

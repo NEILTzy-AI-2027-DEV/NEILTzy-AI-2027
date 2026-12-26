@@ -361,6 +361,12 @@ export async function handleChat(request, env, ctx) {
       engineProfile
     });
 
+    // Knowledge ownership is derived only from the verified session or the
+    // server-validated guest cookie hash; never from request JSON.
+    const coreContext = userId
+      ? { auth: { userId } }
+      : { session: { guestId: guestHash || "guest:ephemeral" } };
+
     // Every chat request enters the same NEILTzy Core control plane.
     // API handlers do not independently select engines or bypass Core.
     const result = await runAI({
@@ -375,6 +381,7 @@ export async function handleChat(request, env, ctx) {
       teacherConsultation: body?.teacherConsultation === true,
       retainForLearning: body?.retainForLearning === true,
       learningConsent: body?.learningConsent === true,
+      coreContext,
       mode
     });
 
