@@ -82,3 +82,54 @@ test("AI Chat returns static code diagnostics as metadata and does not execute s
   assert.equal(result.body.autonomous.execution.codeWasExecuted, false);
   assert.equal(result.body.autonomous.execution.codeDiagnostics, "issues_found");
 });
+
+
+test("Guest quota is atomically consumed before AI and the same guest cookie cannot exceed ten attempts", async () => {
+  const env = makeEnv();
+  let cookie = "";
+  for (let attempt = 1; attempt <= 10; attempt += 1) {
+    const request = new Request("https://neiltzy.test/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {})
+      },
+      body: JSON.stringify({ message: "Konversi 5 km ke m" })
+    });
+    const response = await handleChat(request, env, {});
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.guestQuota.used, attempt);
+    assert.equal(body.guestQuota.remaining, 10 - attempt);
+    if (!cookie) {
+      cookie = (response.headers.get("set-cookie") || "").split(";")[0];
+      assert.match(cookie, /^neiltzy_guest_token=/);
+    }
+  }
+
+  const blockedRequest = new Request("https://neiltzy.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ message: "Percobaan ke sebelas" })
+  });
+  const blocked = await handleChat(blockedRequest, env, {});
+  const blockedBody = await blocked.json();
+  assert.equal(blocked.status, 429);
+  assert.equal(blockedBody.code, "GUEST_QUOTA_EXCEEDED");
+  assert.equal(blockedBody.guestQuota.remaining, 0);
+});
+
+test("Guest chat fails closed when D1 quota storage is unavailable", async () => {
+  const env = {
+    CHAT_RATE_LIMITER: { async limit() { return { success: true }; } }
+  };
+  const request = new Request("https://neiltzy.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "Jalankan prompt" })
+  });
+  const response = await handleChat(request, env, {});
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.code, "GUEST_QUOTA_UNAVAILABLE");
+});
