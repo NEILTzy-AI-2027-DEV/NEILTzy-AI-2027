@@ -264,15 +264,18 @@ if (promptInput && chatForm) {
           data.historySaved === false ? "error" : ""
         );
       }
-    } catch {
+    } catch (err) {
+      console.error("Chat /api/chat error:", err);
       if (pending) pending.remove();
+      const detail = err && err.message ? ` (${err.message})` : "";
       addMsg(
         "ai",
-        "Gagal menghubungi /api/chat. Periksa status deployment Worker.",
+        `Gagal memproses balasan dari /api/chat${detail}. Coba kirim ulang beberapa saat lagi.`,
         "Jaringan • Error",
         true
       );
-      setStatus("Offline", "error");
+      setStatus("Siap", "ready");
+    }
     } finally {
       sending = false;
       if (sendBtn) sendBtn.disabled = false;
