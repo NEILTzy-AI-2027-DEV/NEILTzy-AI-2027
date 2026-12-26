@@ -974,8 +974,17 @@ export async function handleAuth(request, env) {
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
 
-      // Issue the permanent account identity card once at successful registration.
-      await ensureAccountCard(env, { id, name, email });
+      // Card issuance is independent from account creation and authentication.
+      // A temporary card/database failure must never invalidate the newly created account.
+      // The authenticated dashboard can safely retry issuance through the account_card action.
+      try {
+        await ensureAccountCard(env, { id, name, email });
+      } catch (cardError) {
+        console.error("Account card issuance deferred:", {
+          userId: id,
+          errorName: cardError && cardError.name ? String(cardError.name).slice(0, 80) : "UnknownError"
+        });
+      }
 
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
