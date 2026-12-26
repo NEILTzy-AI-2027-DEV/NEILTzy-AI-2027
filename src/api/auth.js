@@ -928,9 +928,8 @@ export async function handleAuth(request, env) {
 
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
-      const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id,
-          COALESCE((
+      const identityMetadataSelect = action === "session"
+        ? `COALESCE((
             SELECT json_group_array(json_object(
               'provider', i.provider,
               'email', i.provider_email,
@@ -943,7 +942,11 @@ export async function handleAuth(request, env) {
             LEFT JOIN user_identity_profiles p
               ON p.provider = i.provider AND p.provider_subject = i.provider_subject
             WHERE i.user_id = u.id
-          ), '[]') AS identities_json
+          ), '[]') AS identities_json`
+        : "'[]' AS identities_json";
+      const user = await env.DB.prepare(`
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id,
+          ${identityMetadataSelect}
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
