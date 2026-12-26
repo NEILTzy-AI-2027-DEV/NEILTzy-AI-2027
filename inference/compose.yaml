@@ -1,0 +1,34 @@
+services:
+  neiltzy-model:
+    image: vllm/vllm-openai:v0.10.1
+    container_name: neiltzy-gpt-oss-20b
+    restart: unless-stopped
+    ipc: host
+    command:
+      - openai/gpt-oss-20b
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --api-key
+      - ${NEILTZY_MODEL_API_KEY:?Set NEILTZY_MODEL_API_KEY in inference/.env}
+    environment:
+      HF_HOME: /model-cache
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - model-cache:/model-cache
+    # Keep inference private on the host. Put an authenticated TLS reverse
+    # proxy in front; do not expose port 8000 directly to the public internet.
+    ports:
+      - "127.0.0.1:8000:8000"
+    shm_size: "16gb"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  model-cache:
