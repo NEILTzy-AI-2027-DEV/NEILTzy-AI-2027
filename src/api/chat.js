@@ -292,10 +292,12 @@ export async function handleChat(request, env, ctx) {
     }
 
     let guestHash = null;
-    let currentGuestUsed = 0;
+    let guestQuotaPayload = null;
     const nowIso = new Date().toISOString();
 
     if (!userId) {
+      // Fail closed: anonymous requests never reach an AI provider without D1 quota enforcement.
+      if (!env?.DB) return jsonWithHeaders({ success: false, code: "GUEST_QUOTA_UNAVAILABLE", error: "Mode tamu sementara tidak tersedia karena kuota belum dapat diverifikasi." }, 503);
       const existingToken = cookies.get(GUEST_COOKIE_NAME);
       let guestToken = null;
 
@@ -308,11 +310,8 @@ export async function handleChat(request, env, ctx) {
 
       guestHash = await sha256Hex(guestToken);
 
-      if (env?.DB) {
-        const initState = await getOrInitGuestQuotaRow(env.DB, guestHash, nowIso);
-        currentGuestUsed = initState.used;
-
-        if (currentGuestUsed >= GUEST_QUOTA_LIMIT) {
+      const initState = await getOrInitGuestQuotaRow(env.DB, guestHash, nowIso);
+      if (initState.used >= GUEST_QUOTA_LIMIT) {
           const headers = guestSetCookieHeader ? { "Set-Cookie": guestSetCookieHeader } : {};
           return jsonWithHeaders(
             {
@@ -331,13 +330,17 @@ export async function handleChat(request, env, ctx) {
             429,
             headers
           );
-        }
       }
     }
 
-    const rateLimitIdentity = userId
-      ? "user:" + userId
-      : "guest:" + (guestHash || request.headers.get("CF-Connecting-IP") || "unknown");
+    if (!userId) {
+      // Secondary network throttle limits rapid cookie rotation by anonymous visitors.
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const ipLimit = await enforceRateLimit(env, "CHAT_RATE_LIMITER", "guest-ip:" + clientIp);
+      if (ipLimit) return ipLimit;
+    }
+
+    const rateLimitIdentity = userId ? "user:" + userId : "guest:" + guestHash;
     const rateLimitResponse = await enforceRateLimit(env, "CHAT_RATE_LIMITER", rateLimitIdentity);
     if (rateLimitResponse) {
       if (guestSetCookieHeader) {
@@ -360,6 +363,28 @@ export async function handleChat(request, env, ctx) {
       mode,
       engineProfile
     });
+
+    // Reserve the guest attempt atomically BEFORE calling any AI provider.
+    // Even failed provider calls count: provider-side work may already consume credits.
+    if (!userId) {
+      const reservation = await consumeGuestQuotaAtomically(env.DB, guestHash, nowIso);
+      if (!reservation.consumed) {
+        const headers = guestSetCookieHeader ? { "Set-Cookie": guestSetCookieHeader } : {};
+        return jsonWithHeaders(
+          {
+            success: false,
+            code: "GUEST_QUOTA_EXCEEDED",
+            requireAuth: true,
+            authRequired: true,
+            error: "Kuota 10 percobaan gratis mode tamu telah habis. Silakan Login atau Sign Up untuk melanjutkan.",
+            guestQuota: { limit: GUEST_QUOTA_LIMIT, used: GUEST_QUOTA_LIMIT, remaining: 0 }
+          },
+          429,
+          headers
+        );
+      }
+      guestQuotaPayload = { limit: GUEST_QUOTA_LIMIT, used: reservation.used, remaining: reservation.remaining };
+    }
 
     // Knowledge ownership is derived only from the verified session or the
     // server-validated guest cookie hash; never from request JSON.
@@ -386,46 +411,6 @@ export async function handleChat(request, env, ctx) {
     });
 
     const aiSucceeded = isSuccessfulAIResult(result);
-
-    // Untuk tamu, kuota hanya berkurang setelah pemrosesan AI berhasil.
-    let guestQuotaPayload = null;
-    if (!userId && env?.DB && guestHash) {
-      if (!aiSucceeded) {
-        guestQuotaPayload = {
-          limit: GUEST_QUOTA_LIMIT,
-          used: currentGuestUsed,
-          remaining: Math.max(0, GUEST_QUOTA_LIMIT - currentGuestUsed)
-        };
-      } else {
-        const consumed = await consumeGuestQuotaAtomically(env.DB, guestHash, nowIso);
-        if (!consumed.consumed) {
-          const headers = guestSetCookieHeader ? { "Set-Cookie": guestSetCookieHeader } : {};
-          return jsonWithHeaders(
-            {
-              success: false,
-              code: "GUEST_QUOTA_EXCEEDED",
-              requireAuth: true,
-              authRequired: true,
-              error:
-                "Kuota 10 pertanyaan gratis mode tamu telah habis. Silakan Login atau Sign Up untuk melanjutkan.",
-              guestQuota: {
-                limit: GUEST_QUOTA_LIMIT,
-                used: GUEST_QUOTA_LIMIT,
-                remaining: 0
-              }
-            },
-            429,
-            headers
-          );
-        }
-
-        guestQuotaPayload = {
-          limit: GUEST_QUOTA_LIMIT,
-          used: consumed.used,
-          remaining: consumed.remaining
-        };
-      }
-    }
 
     const responseText =
       result?.response || result?.reply || result?.message || result?.text || "";
@@ -489,6 +474,7 @@ export async function handleChat(request, env, ctx) {
       {
         success: false,
         ...(error?.code ? { code: error.code } : {}),
+        ...(guestQuotaPayload ? { guestQuota: guestQuotaPayload } : {}),
         error: selectedProviderError || providerExecutionError
           ? error.message
           : "NEILTzy gagal memproses pesan."
