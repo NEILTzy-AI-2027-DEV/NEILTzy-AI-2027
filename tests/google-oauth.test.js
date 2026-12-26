@@ -102,6 +102,62 @@ test("OAuth callback helper binds verified provider subject to the email account
   assert.equal(identityRows.size, 1);
 });
 
+test("authenticated session returns persisted Google and GitHub profile metadata", async () => {
+  const token = "a".repeat(64);
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(token));
+  const tokenHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const sessionUser = {
+    id: "user-profile",
+    name: "NEILTzy User",
+    email: "user@example.com",
+    account_status: "active",
+    session_id: "session-profile",
+    identities_json: JSON.stringify([
+      { provider: "google", email: "user@example.com", emailVerified: 1, username: "", displayName: "Google User", avatarUrl: "https://lh3.googleusercontent.com/avatar" },
+      { provider: "github", email: "user@example.com", emailVerified: 1, username: "neiltzy-dev", displayName: "NEILTzy Dev", avatarUrl: "https://avatars.githubusercontent.com/u/123" }
+    ])
+  };
+  const env = {
+    AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
+    DB: {
+      prepare(sql) {
+        const normalized = sql.replace(/\\s+/g, " ").trim();
+        return {
+          bind(...values) {
+            return {
+              async first() {
+                if (normalized.includes("FROM sessions s JOIN users u")) {
+                  assert.equal(values[0], tokenHash);
+                  return sessionUser;
+                }
+                return null;
+              },
+              async run() {
+                return { success: true, meta: { changes: 1 } };
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+  const response = await handleAuth(new Request("https://app.test/api/auth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: "neiltzy_session=" + token
+    },
+    body: JSON.stringify({ action: "session" })
+  }), env);
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.status, "authenticated");
+  assert.equal(payload.identities.length, 2);
+  assert.equal(payload.identities.find(item => item.provider === "google").emailVerified, true);
+  assert.equal(payload.identities.find(item => item.provider === "github").username, "neiltzy-dev");
+  assert.equal(JSON.stringify(payload).includes(token), false);
+});
+
 test("OAuth identity helper rejects unsupported or missing provider subjects", async () => {
   await assert.rejects(
     findOrCreateOAuthUser({ DB: {} }, { email: "verified@example.com", name: "User", provider: "google", providerSubject: "" }),
