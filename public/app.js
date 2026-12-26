@@ -858,17 +858,18 @@ function getGuestState() {
     } catch (_) {}
   }
 
+  // Guest quota in sessionStorage is a display cache only. Keep it across
+  // reloads; D1 on the Worker remains the authoritative quota source.
   function clearGuestEphemeralData() {
     if (isLoggedIn()) return;
     try {
-      sessionStorage.removeItem(GUEST_STORAGE_KEY);
       const listEl = document.getElementById("messages") || document.querySelector(".messages");
       if (listEl) listEl.innerHTML = "";
     } catch (_) {}
   }
 
-  window.addEventListener("pagehide", clearGuestEphemeralData);
-  window.addEventListener("beforeunload", clearGuestEphemeralData);
+  // Deliberately do not clear GUEST_STORAGE_KEY on pagehide/beforeunload.
+  
 
   function openLoginPrompt(customTitle, customMessage) {
     let backdrop = document.getElementById("guestLoginModalBackdrop");
