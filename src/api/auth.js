@@ -974,6 +974,9 @@ export async function handleAuth(request, env) {
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
 
+      // Issue the permanent account identity card once at successful registration.
+      await ensureAccountCard(env, { id, name, email });
+
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
       response.headers.append("Set-Cookie", `neiltzy_session=${encodeURIComponent(session.token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`);
