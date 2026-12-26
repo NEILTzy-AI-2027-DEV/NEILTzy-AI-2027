@@ -78,6 +78,12 @@ test("email registration sets the HttpOnly cookie from the newly created session
         if (/INSERT INTO users/.test(sql)) {
           return { bind() { return { async run() { return { success: true }; } }; } };
         }
+        if (/SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards/.test(sql)) {
+          return { bind(userId) { return { async first() { return { user_id: userId, card_serial: "NTZ-TEST-CARD", verification_fingerprint: "f".repeat(64), issued_at: "2026-12-26T00:00:00.000Z", status: "active" }; } }; } };
+        }
+        if (/INSERT OR IGNORE INTO account_identity_cards/.test(sql)) {
+          return { bind() { return { async run() { return { success: true }; } }; } };
+        }
         if (/INSERT INTO sessions/.test(sql)) {
           return { bind(id, userId, tokenHash, expiresAt, createdAt) { insertedSession = { id, userId, tokenHash, expiresAt, createdAt }; return { async run() { return { success: true }; } }; } };
         }
@@ -113,6 +119,7 @@ test("email registration sets the HttpOnly cookie from the newly created session
 test("email registration persists an isolated user record that the same email can later authenticate against", async () => {
   const users = new Map();
   const sessions = new Map();
+  const cards = new Map();
   let captchaConsumed = false;
 
   const env = {
@@ -130,6 +137,9 @@ test("email registration persists an isolated user record that the same email ca
                 if (query.startsWith("SELECT id, name, email, password_hash, password_salt, account_status FROM users")) {
                   return users.get(values[0]) || null;
                 }
+                if (query.startsWith("SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards")) {
+                  return cards.get(values[0]) || null;
+                }
                 throw new Error("Unexpected first() SQL: " + query);
               },
               async run() {
@@ -144,6 +154,11 @@ test("email registration persists an isolated user record that the same email ca
                     id, name, email, password_hash, password_salt, created_at,
                     account_status: "active"
                   });
+                  return { success: true };
+                }
+                if (query.startsWith("INSERT OR IGNORE INTO account_identity_cards")) {
+                  const [user_id, card_serial, verification_fingerprint, issued_at, status] = values;
+                  if (!cards.has(user_id)) cards.set(user_id, { user_id, card_serial, verification_fingerprint, issued_at, status });
                   return { success: true };
                 }
                 if (query.startsWith("INSERT INTO sessions")) {
