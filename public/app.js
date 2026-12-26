@@ -245,8 +245,18 @@ if (promptInput && chatForm) {
       if (pending) pending.remove();
 
       if (!res.ok) {
-        const isGuestQuotaExceeded = res.status === 429 || (data && (data.code === "GUEST_QUOTA_EXCEEDED" || (data.guestQuota && Number(data.guestQuota.remaining) === 0)));
-        if (isGuestQuotaExceeded) { syncGuestQuotaAndShowLogin(data, typeof text === "string" ? text : ""); }
+        const isGuestQuotaExceeded = Boolean(
+          data &&
+          (data.code === "GUEST_QUOTA_EXCEEDED" ||
+            ((data.requireAuth === true || data.authRequired === true) &&
+              data.guestQuota &&
+              Number(data.guestQuota.remaining) === 0))
+        );
+        if (isGuestQuotaExceeded) {
+          syncGuestQuotaAndShowLogin(data, typeof text === "string" ? text : "");
+        } else if (window.__NEILTZY_ROLLBACK_GUEST_ATTEMPT__) {
+          window.__NEILTZY_ROLLBACK_GUEST_ATTEMPT__();
+        }
         addMsg(
           "ai",
           data.error || data.message || `Error HTTP ${res.status}`,
@@ -259,20 +269,31 @@ if (promptInput && chatForm) {
           data.reply || data.response || data.message || data.text || "Tidak ada balasan.";
         if (data.conversationId) conversationId = data.conversationId;
         addMsg("ai", reply, `NEILTzy AI • ${data.provider || providerName}`);
+        if (data.guestQuota && window.__NEILTZY_SYNC_GUEST_QUOTA__) {
+          window.__NEILTZY_SYNC_GUEST_QUOTA__(data.guestQuota);
+        }
         setStatus(
           data.historySaved === false ? "Balasan siap • riwayat belum tersimpan" : "Siap",
           data.historySaved === false ? "error" : ""
         );
       }
-    } catch {
+    } catch (error) {
       if (pending) pending.remove();
+      if (promptInput && !promptInput.value) promptInput.value = text;
+      if (window.__NEILTZY_ROLLBACK_GUEST_ATTEMPT__) {
+        window.__NEILTZY_ROLLBACK_GUEST_ATTEMPT__();
+      }
+      console.warn("NEILTzy chat request failed before a response was received:", error);
+      const browserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
       addMsg(
         "ai",
-        "Gagal menghubungi /api/chat. Periksa status deployment Worker.",
-        "Jaringan • Error",
+        browserOffline
+          ? "Perangkat terdeteksi tidak memiliki koneksi internet. Pesan tetap disimpan di kolom input agar dapat dikirim ulang."
+          : "Koneksi ke /api/chat terputus sebelum server memberikan respons. Pesan tetap disimpan di kolom input. Coba kirim ulang; jika berulang, periksa log Worker.",
+        "Jaringan • Gangguan koneksi",
         true
       );
-      setStatus("Offline", "error");
+      setStatus(browserOffline ? "Offline" : "Koneksi terganggu", "error");
     } finally {
       sending = false;
       if (sendBtn) sendBtn.disabled = false;
@@ -838,10 +859,17 @@ function syncGuestQuotaAndShowLogin(payload, draftText) {
   } catch (_) {}
 
   try {
-    if (typeof showChooser === "function") {
-      showChooser();
+    if (typeof window.__NEILTZY_SHOW_AUTH_CHOOSER__ === "function") {
+      window.__NEILTZY_SHOW_AUTH_CHOOSER__();
+    } else {
+      const loginTrigger =
+        document.querySelector("[data-open-login]") ||
+        document.querySelector("#neiltzyOpenAuth, #loginBtn, .login-btn");
+      if (loginTrigger) loginTrigger.click();
     }
-  } catch (_) {}
+  } catch (error) {
+    console.warn("Unable to reopen the NEILTzy authentication chooser:", error);
+  }
 }
 
 function getGuestState() {
@@ -857,6 +885,22 @@ function getGuestState() {
       sessionStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(state));
     } catch (_) {}
   }
+
+  // Server quota is authoritative; failed requests must not consume local quota.
+  window.__NEILTZY_SYNC_GUEST_QUOTA__ = function syncGuestQuota(quota) {
+    if (isLoggedIn() || !quota || !Number.isFinite(Number(quota.used))) return;
+    const state = getGuestState();
+    state.messagesUsed = Math.max(0, Math.min(GUEST_MSG_LIMIT, Number(quota.used)));
+    saveGuestState(state);
+    renderBanner();
+  };
+  window.__NEILTZY_ROLLBACK_GUEST_ATTEMPT__ = function rollbackGuestAttempt() {
+    if (isLoggedIn()) return;
+    const state = getGuestState();
+    state.messagesUsed = Math.max(0, Number(state.messagesUsed || 0) - 1);
+    saveGuestState(state);
+    renderBanner();
+  };
 
   function clearGuestEphemeralData() {
     if (isLoggedIn()) return;
@@ -1363,11 +1407,15 @@ function getGuestState() {
       root.hidden = false;
       root.classList.remove("hidden");
       root.style.display = "";
+      root.setAttribute("aria-hidden", "false");
     }
+    document.body.classList.add("auth-locked");
     if (chooser) chooser.hidden = false;
-    emailScreen.hidden=true;
+    if (emailScreen) emailScreen.hidden = true;
     showStatus("");
   }
+  // Expose only the narrow UI action needed by the separate guest-quota module.
+  window.__NEILTZY_SHOW_AUTH_CHOOSER__ = showChooser;
   function showEmail(nextMode){
     mode=nextMode;
     chooser.hidden=true;
