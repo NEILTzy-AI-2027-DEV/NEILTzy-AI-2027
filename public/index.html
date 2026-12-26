@@ -2,10 +2,30 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1024" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
   <link rel="stylesheet" href="/style.css?v=20261219-title-bg-final2" />
   <link rel="stylesheet" href="/auth.css?v=20261222-signup-entry1" />
+  <style>
+    body:not(.auth-locked){background:#f5f5f5;color:#171717}
+    body:not(.auth-locked) .topbar{background:#fff;color:#111;border-bottom:1px solid #dedede}
+    body:not(.auth-locked) .top-banner{background:#111;color:#fff}
+    .nt-dashboard{color:#151515;margin:24px 0}
+    .nt-dashboard-hero{border-radius:22px;overflow:hidden;min-height:340px;display:flex;align-items:center;background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.96) 35%,rgba(255,255,255,.55) 62%,rgba(255,255,255,.08)),url('/images/hero.jpg') center/cover no-repeat;color:#111;box-shadow:0 8px 26px rgba(0,0,0,.09)}
+    .nt-dashboard-copy{padding:clamp(24px,5vw,64px);max-width:590px}
+    .nt-dashboard-kicker{display:inline-block;border:1px solid #aaa;border-radius:24px;padding:6px 12px;font-size:12px;background:#fff}
+    .nt-dashboard h1{color:#111;font-size:clamp(32px,4vw,54px);line-height:1.1;margin:18px 0;font-weight:800;letter-spacing:-.035em}
+    .nt-dashboard p{color:#383838;line-height:1.6}
+    .nt-dashboard-cta{display:inline-block;background:#151515;color:#fff!important;padding:13px 22px;border-radius:12px;text-decoration:none;font-weight:700;margin-top:10px}
+    .nt-dashboard h2{font-size:23px;margin:30px 0 14px;color:#151515}
+    .nt-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .nt-dashboard-grid a{display:flex;flex-direction:column;gap:8px;background:#fff;color:#111;border:1px solid #dedede;border-radius:16px;padding:22px;text-decoration:none;box-shadow:0 5px 16px rgba(0,0,0,.06)}
+    .nt-dashboard-grid a span{color:#505050;font-size:14px}
+    .nt-dashboard a:focus-visible{outline:3px solid #555;outline-offset:3px}
+    .nt-dashboard-promo{margin-top:22px;background:#111;color:white;border-radius:18px;padding:24px}
+    .nt-dashboard-promo strong{font-size:20px}.nt-dashboard-promo p{color:#ddd;margin-bottom:0}
+    @media(max-width:700px){.nt-dashboard-grid{grid-template-columns:1fr}.nt-dashboard-hero{min-height:260px;background-position:center}.nt-dashboard-copy{padding:24px}.nt-dashboard-hero{background-image:linear-gradient(90deg,rgba(255,255,255,.97),rgba(255,255,255,.78)),url('/images/hero.jpg')}}
+  </style>
 </head>
 <body class="auth-locked">
   <div class="top-banner">
@@ -40,16 +60,22 @@
 
   <main class="container page">
 
-    <section class="hero" style="background: url('/images/hero.jpg?v=20261219-title-bg-final2') center center / cover no-repeat !important; background-color: transparent !important;">
-      <h1>NEILTzy AI 2027 Workspace</h1>
-      <p class="hero-sub">
-        Ruang chat, perancang prompt, dan pengujian logika AI dengan antarmuka tajam dan terstruktur.
-      </p>
-      <div class="pills">
-        <span class="pill">⚡ Multi-Engine Routing</span>
-        <span class="pill">✦ Mode Terfokus</span>
-        <span class="pill">🛡️ Validasi Respon</span>
+    <section class="nt-dashboard" aria-label="Beranda NEILTzy AI">
+      <div class="nt-dashboard-hero">
+        <div class="nt-dashboard-copy">
+          <span class="nt-dashboard-kicker">NEILTzy AI 2027 · Platform AI Indonesia</span>
+          <h1>AI Cerdas, Solusi Nyata untuk Indonesia</h1>
+          <p>Akses cepat · Workspace AI untuk berkarya, mengelola ide, dan merencanakan pengembangan usaha lokal.</p>
+          <a class="nt-dashboard-cta" href="#workspace">Buka Workspace →</a>
+        </div>
       </div>
+      <h2>Jelajahi ruang kerja</h2>
+      <div class="nt-dashboard-grid">
+        <a href="#workspace"><strong>Chat AI</strong><span>Diskusikan ide dan solusi →</span></a>
+        <a href="#workspace"><strong>Prompt Generator</strong><span>Susun prompt di Workspace →</span></a>
+        <a href="#workspace"><strong>Uji &amp; Debug</strong><span>Uji skenario dan logika →</span></a>
+      </div>
+      <div class="nt-dashboard-promo"><strong>NEILTzy AI untuk usaha lokal</strong><p>Mulai dari ide promosi hingga strategi usaha. Gunakan Workspace untuk menyusun materi dan rencana bisnis dengan bantuan AI.</p></div>
     </section>
 
     <section id="workspace" class="workspace-card" aria-label="Ruang Kerja AI">
