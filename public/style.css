@@ -1790,3 +1790,94 @@ body.high-contrast .neiltzy-callouts {
   }
 }
 /* === END NEILTzy DIGITAL RESPONSIBILITY STATEMENT === */
+
+
+/* === NEILTzy PUBLIC INFORMATION FOOTER === */
+.nt-public-footer {
+  margin-top: 38px;
+  border-top: 1px solid rgba(112, 177, 220, .2);
+  background: linear-gradient(180deg, rgba(8, 16, 30, .96), #060b14);
+  color: #d7e3f1;
+}
+.nt-footer-inner {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(140px, 1fr));
+  gap: 30px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 42px 24px 32px;
+}
+.nt-footer-intro p {
+  max-width: 340px;
+  color: #9eafc4;
+  font-size: .84rem;
+  line-height: 1.75;
+}
+.nt-footer-brand {
+  color: #f2f7ff;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: .025em;
+  text-decoration: none;
+}
+.nt-footer-brand span { color: #55bdf0; }
+.nt-footer-brand small {
+  margin-left: 4px;
+  color: #8fa8c4;
+  font-size: .68rem;
+}
+.nt-footer-intro .nt-footer-motto {
+  margin-top: 16px;
+  color: #83c9ed;
+  font-size: .78rem;
+  font-style: italic;
+}
+.nt-footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.nt-footer-column h2 {
+  margin: 2px 0 5px;
+  color: #f0f6ff;
+  font-size: .86rem;
+  font-weight: 750;
+}
+.nt-footer-column a,
+.nt-footer-bottom a {
+  color: #aebed1;
+  font-size: .8rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+.nt-footer-column a:hover,
+.nt-footer-bottom a:hover {
+  color: #75ccf5;
+  text-decoration: underline;
+}
+.nt-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 17px 24px 22px;
+  border-top: 1px solid rgba(112, 177, 220, .14);
+  color: #7f91a8;
+  font-size: .72rem;
+}
+@media (max-width: 760px) {
+  .nt-footer-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 20px;
+    padding: 32px 20px 26px;
+  }
+  .nt-footer-intro { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .nt-footer-inner { grid-template-columns: 1fr 1fr; }
+  .nt-footer-bottom { flex-direction: column; padding-inline: 20px; }
+}
+/* === END NEILTzy PUBLIC INFORMATION FOOTER === */
