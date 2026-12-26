@@ -77,6 +77,9 @@ jobs:
       - name: Apply guest quota migration
         run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0007_guest_quota.sql
 
+      - name: Apply Account Vault ID Card migration
+        run: npx wrangler d1 execute neiltzy-ai-2027-db --remote --file=database/migrations/0009_account_identity_cards.sql
+
       - name: Deploy to Cloudflare Workers
         run: npx wrangler deploy
 
