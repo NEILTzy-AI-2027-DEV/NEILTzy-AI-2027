@@ -150,7 +150,6 @@ async function hashToken(token) {
 }
 
 async function createSession(env, user) {
-  await ensureAccountCard(env, user);
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await hashToken(token);
   const now = new Date();
@@ -876,7 +875,6 @@ export async function handleAuth(request, env) {
         return blockedAccountResponse();
       }
 
-      await ensureAccountCard(env, user);
       const sessionId = user.session_id || user.sessionId;
       const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
 
