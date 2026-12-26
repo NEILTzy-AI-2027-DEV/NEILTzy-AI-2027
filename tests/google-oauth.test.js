@@ -43,6 +43,7 @@ test("Google ID token verification checks RS256 signature, audience, nonce and v
 
 test("OAuth callback helper binds verified provider subject to the email account", async () => {
   const identityRows = new Map();
+  const profileRows = new Map();
   const existingUser = { id: "user-verified", name: "Existing User", email: "verified@example.com", account_status: "active" };
   const env = { DB: { prepare(sql) {
     return { bind(...values) {
@@ -61,19 +62,21 @@ test("OAuth callback helper binds verified provider subject to the email account
         async run() {
           if (sql.includes("INSERT OR IGNORE INTO user_identities")) {
             const key = values[0] + ":" + values[1];
-            if (!identityRows.has(key)) identityRows.set(key, {
-              user_id: values[2], provider_username: values[5], provider_display_name: values[6],
-              provider_avatar_url: values[7], email_verified: values[8], email_verified_at: values[9]
-            });
+            if (!identityRows.has(key)) identityRows.set(key, { user_id: values[2] });
           } else if (sql.includes("UPDATE user_identities")) {
-            const key = values[7] + ":" + values[8];
+            const key = values[1] + ":" + values[2];
             const row = identityRows.get(key);
-            if (row) Object.assign(row, {
-              provider_email: values[0], provider_username: values[1] || row.provider_username,
-              provider_display_name: values[2] || row.provider_display_name,
-              provider_avatar_url: values[3] || row.provider_avatar_url,
-              email_verified: values[4] ? 1 : row.email_verified,
-              email_verified_at: values[6] || row.email_verified_at
+            if (row) row.provider_email = values[0];
+          } else if (sql.includes("INSERT INTO user_identity_profiles")) {
+            const key = values[0] + ":" + values[1];
+            const previous = profileRows.get(key) || {};
+            profileRows.set(key, {
+              user_id: values[2],
+              provider_username: values[3] || previous.provider_username || null,
+              provider_display_name: values[4] || previous.provider_display_name || null,
+              provider_avatar_url: values[5] || previous.provider_avatar_url || null,
+              email_verified: Math.max(previous.email_verified || 0, values[6] || 0),
+              email_verified_at: previous.email_verified_at || values[7] || null
             });
           }
           return { success: true };
@@ -87,9 +90,10 @@ test("OAuth callback helper binds verified provider subject to the email account
   });
   assert.equal(first.user.id, "user-verified");
   assert.equal(identityRows.get("google:google-subject-1").user_id, "user-verified");
-  assert.equal(identityRows.get("google:google-subject-1").provider_display_name, "Provider Name");
-  assert.equal(identityRows.get("google:google-subject-1").provider_avatar_url, "https://lh3.googleusercontent.com/avatar");
-  assert.equal(identityRows.get("google:google-subject-1").email_verified, 1);
+  assert.equal(profileRows.get("google:google-subject-1").user_id, "user-verified");
+  assert.equal(profileRows.get("google:google-subject-1").provider_display_name, "Provider Name");
+  assert.equal(profileRows.get("google:google-subject-1").provider_avatar_url, "https://lh3.googleusercontent.com/avatar");
+  assert.equal(profileRows.get("google:google-subject-1").email_verified, 1);
   const second = await findOrCreateOAuthUser(env, {
     email: "verified@example.com", name: "Provider Name", provider: "google", providerSubject: "google-subject-1",
     providerDisplayName: "Provider Name", providerAvatarUrl: "https://lh3.googleusercontent.com/avatar", emailVerified: true
