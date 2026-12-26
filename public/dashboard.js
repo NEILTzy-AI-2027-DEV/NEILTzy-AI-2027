@@ -452,10 +452,13 @@ if (!document.body.dataset.sideOutsideBound) {
       const googleIdentity = identities.find((identity) => identity.provider === "google" || identity.provider === "supabase-google");
       const githubIdentity = identities.find((identity) => identity.provider === "github");
       setValue("fieldGoogle", googleIdentity
-        ? [googleIdentity.displayName || "Terhubung", googleIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].join(" • ")
+        ? [googleIdentity.displayName || "Terhubung", googleIdentity.email || "", googleIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].filter(Boolean).join(" • ")
         : "Belum terhubung");
       setValue("fieldGithub", githubIdentity
         ? (githubIdentity.username ? "@" + githubIdentity.username : "Terhubung")
+        : "Belum terhubung");
+      setValue("fieldGithubVerification", githubIdentity
+        ? [githubIdentity.email || "", githubIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].filter(Boolean).join(" • ")
         : "Belum terhubung");
       if (status) {
         const linkedProviders = [];
