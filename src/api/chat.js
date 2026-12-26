@@ -330,7 +330,6 @@ export async function handleChat(request, env, ctx) {
             429,
             headers
           );
-        }
       }
     }
 
