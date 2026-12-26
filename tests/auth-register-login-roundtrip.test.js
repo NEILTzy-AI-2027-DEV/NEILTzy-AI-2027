@@ -5,12 +5,28 @@ import { handleAuth } from "../src/api/auth.js";
 function createAuthDatabase() {
   const users = new Map();
   const sessions = new Map();
+  const cards = new Map();
+  const state = { failCardWrites: false };
 
   return {
     users,
     sessions,
+    cards,
+    state,
     prepare(sql) {
-      const statement = sql.replace(/\\s+/g, " ").trim();
+      const statement = sql.replace(/\s+/g, " ").trim();
+
+      if (statement.startsWith("SELECT user_id, card_serial, verification_fingerprint, issued_at, status FROM account_identity_cards")) {
+        return {
+          bind(userId) {
+            return {
+              async first() {
+                return cards.get(userId) || null;
+              }
+            };
+          }
+        };
+      }
 
       if (statement.startsWith("SELECT id FROM users WHERE email = ?")) {
         return {
@@ -67,6 +83,26 @@ function createAuthDatabase() {
             return {
               async first() {
                 return users.get(email) || null;
+              }
+            };
+          }
+        };
+      }
+
+      if (statement.startsWith("INSERT OR IGNORE INTO account_identity_cards")) {
+        return {
+          bind(userId, serial, fingerprint, issuedAt, status) {
+            return {
+              async run() {
+                if (state.failCardWrites) throw new Error("simulated account card storage failure");
+                if (!cards.has(userId)) cards.set(userId, {
+                  user_id: userId,
+                  card_serial: serial,
+                  verification_fingerprint: fingerprint,
+                  issued_at: issuedAt,
+                  status
+                });
+                return { success: true, meta: { changes: 1 } };
               }
             };
           }
@@ -148,9 +184,46 @@ test("Create Account data is the same record used by Sign in with Email", async 
   assert.equal(signInBody.user.id, registrationBody.user.id);
   assert.equal(signInBody.user.email, registrationBody.user.email);
   assert.equal(DB.users.size, 1);
+  assert.equal(DB.cards.size, 1, "registration should issue one persistent card for the account");
   assert.equal(DB.sessions.size, 2, "registration and sign in should create sessions for the same user");
   assert.ok([...DB.sessions.values()].every(session => session.user_id === storedUser.id));
   assert.match(signIn.headers.get("Set-Cookie") || "", /^neiltzy_session=[a-f0-9]{64}; HttpOnly; Secure; SameSite=Lax;/i);
+});
+
+
+test("card issuance failure does not invalidate a created account or require re-registration", async () => {
+  const DB = createAuthDatabase();
+  DB.state.failCardWrites = true;
+  const env = authEnvironment(DB);
+  const email = "recoverable@example.com";
+  const password = "ValidPassword123!";
+
+  const registration = await sendAuth(env, {
+    action: "register",
+    name: "Recoverable User",
+    email,
+    password,
+    captchaPassToken: "f".repeat(64)
+  });
+  const registrationBody = await registration.json();
+
+  assert.equal(registration.status, 201);
+  assert.equal(registrationBody.success, true);
+  assert.equal(DB.users.size, 1);
+  assert.equal(DB.sessions.size, 1);
+  assert.equal(DB.cards.size, 0);
+  const originalUserId = DB.users.get(email).id;
+  assert.equal(registrationBody.user.id, originalUserId);
+
+  DB.state.failCardWrites = false;
+  const signIn = await sendAuth(env, { action: "login", email, password });
+  const signInBody = await signIn.json();
+
+  assert.equal(signIn.status, 200);
+  assert.equal(signInBody.success, true);
+  assert.equal(signInBody.user.id, originalUserId);
+  assert.equal(DB.users.size, 1, "recovery must reuse the existing account");
+  assert.equal(DB.sessions.size, 2);
 });
 
 test("Sign in rejects a wrong password and does not create another account or session", async () => {

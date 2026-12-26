@@ -1,6 +1,7 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
+import { ensureAccountCard } from "./account-card.js";
 
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -214,15 +215,51 @@ async function createSession(env, user) {
   };
 }
 
-export async function findOrCreateOAuthUser(env, { email, name, provider, providerSubject }) {
+async function saveOAuthIdentityProfile(env, {
+  provider, providerSubject, userId, username, displayName, avatarUrl, verifiedEmail, verifiedAt
+}) {
+  await env.DB.prepare(`
+    INSERT INTO user_identity_profiles (
+      provider, provider_subject, user_id, provider_username, provider_display_name,
+      provider_avatar_url, email_verified, email_verified_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(provider, provider_subject) DO UPDATE SET
+      provider_username = COALESCE(excluded.provider_username, user_identity_profiles.provider_username),
+      provider_display_name = COALESCE(excluded.provider_display_name, user_identity_profiles.provider_display_name),
+      provider_avatar_url = COALESCE(excluded.provider_avatar_url, user_identity_profiles.provider_avatar_url),
+      email_verified = MAX(user_identity_profiles.email_verified, excluded.email_verified),
+      email_verified_at = COALESCE(user_identity_profiles.email_verified_at, excluded.email_verified_at),
+      updated_at = excluded.updated_at
+  `).bind(
+    provider, providerSubject, userId, username, displayName, avatarUrl,
+    verifiedEmail ? 1 : 0, verifiedAt, new Date().toISOString()
+  ).run();
+}
+
+export async function findOrCreateOAuthUser(env, {
+  email, name, provider, providerSubject, providerUsername, providerDisplayName, providerAvatarUrl, emailVerified
+}) {
   const normalized = normalizeEmail(email);
   const identityProvider = String(provider || "");
   const subject = String(providerSubject || "");
+  const username = String(providerUsername || "").trim().slice(0, 100) || null;
+  const displayName = String(providerDisplayName || name || "").trim().slice(0, 80) || null;
+  let avatarUrl = null;
+  try {
+    const parsedAvatar = new URL(String(providerAvatarUrl || ""));
+    if (parsedAvatar.protocol === "https:" && parsedAvatar.href.length <= 2048) avatarUrl = parsedAvatar.href;
+  } catch (_) {}
+  const verifiedEmail = emailVerified === true;
+  const verifiedAt = verifiedEmail ? new Date().toISOString() : null;
   if (!normalized || normalized.length > 254 || !EMAIL_REGEX.test(normalized) || !["google", "github", "supabase-google"].includes(identityProvider) || !subject || subject.length > 255) throw new Error("Verified provider identity is incomplete.");
   const linked = await env.DB.prepare("SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (linked) {
     if (linked.account_status !== "active") return { blocked: true, user: null };
     await env.DB.prepare("UPDATE user_identities SET provider_email = ? WHERE provider = ? AND provider_subject = ?").bind(normalized, identityProvider, subject).run();
+    await saveOAuthIdentityProfile(env, {
+      provider: identityProvider, providerSubject: subject, userId: linked.id,
+      username, displayName, avatarUrl, verifiedEmail, verifiedAt
+    });
     return { blocked: false, user: linked };
   }
   let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
@@ -243,6 +280,10 @@ export async function findOrCreateOAuthUser(env, { email, name, provider, provid
   await env.DB.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES (?, ?, ?, ?, ?)").bind(identityProvider, subject, user.id, normalized, new Date().toISOString()).run();
   const confirmed = await env.DB.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (!confirmed || confirmed.user_id !== user.id) throw new Error("Provider identity is already linked to a different account.");
+  await saveOAuthIdentityProfile(env, {
+    provider: identityProvider, providerSubject: subject, userId: user.id,
+    username, displayName, avatarUrl, verifiedEmail, verifiedAt
+  });
   return { blocked: false, user };
 }
 
@@ -378,7 +419,8 @@ export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
     return {
       id: claims.sub,
       email,
-      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80)
+      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80),
+      picture: String(claims.picture || "").slice(0, 2048) || null
     };
   } catch (error) {
     console.error("Google ID token verification failed:", error);
@@ -510,7 +552,14 @@ async function handleGoogleOAuth(request, env) {
       }
 
       failureStage = "database-user-lookup-or-creation";
-      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "google", providerSubject: identity.id });
+      const account = await findOrCreateOAuthUser(env, {
+        ...identity,
+        provider: "google",
+        providerSubject: identity.id,
+        providerDisplayName: identity.name,
+        providerAvatarUrl: identity.picture,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -652,7 +701,16 @@ async function handleGithubOAuth(request, env) {
         .trim()
         .slice(0, 80);
       if (!Number.isSafeInteger(profile.id) || profile.id <= 0) return finishError("ID akun GitHub tidak valid.");
-      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName, provider: "github", providerSubject: String(profile.id) });
+      const account = await findOrCreateOAuthUser(env, {
+        email,
+        name: fallbackName,
+        provider: "github",
+        providerSubject: String(profile.id),
+        providerUsername: profile.login,
+        providerDisplayName: fallbackName,
+        providerAvatarUrl: profile.avatar_url,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -807,6 +865,24 @@ export async function handleAuth(request, env) {
 
     if (!env.DB) {
       return json({ success: false, error: "Database belum tersedia." }, 503);
+    }
+
+    if (action === "account_card") {
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      const issuedCard = await ensureAccountCard(env, authentication.user);
+      // Keep the issuance fingerprint internal; it is not part of the dashboard card payload.
+      const card = {
+        accountId: issuedCard.accountId,
+        serial: issuedCard.serial,
+        issuedAt: issuedCard.issuedAt,
+        status: issuedCard.status,
+        name: issuedCard.name,
+        email: issuedCard.email
+      };
+      const response = json({ success: true, card });
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
     }
 
     if (action === "supabase_exchange") {
@@ -1039,8 +1115,25 @@ export async function handleAuth(request, env) {
 
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
+      const identityMetadataSelect = action === "session"
+        ? `COALESCE((
+            SELECT json_group_array(json_object(
+              'provider', i.provider,
+              'email', i.provider_email,
+              'emailVerified', COALESCE(p.email_verified, 0),
+              'username', p.provider_username,
+              'displayName', p.provider_display_name,
+              'avatarUrl', p.provider_avatar_url
+            ))
+            FROM user_identities i
+            LEFT JOIN user_identity_profiles p
+              ON p.provider = i.provider AND p.provider_subject = i.provider_subject
+            WHERE i.user_id = u.id
+          ), '[]') AS identities_json`
+        : "'[]' AS identities_json";
       const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id,
+          ${identityMetadataSelect}
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
@@ -1054,6 +1147,22 @@ export async function handleAuth(request, env) {
 
       const sessionId = user.session_id || user.sessionId;
       const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
+      let identities = [];
+      try {
+        const parsedIdentities = JSON.parse(user.identities_json || "[]");
+        if (Array.isArray(parsedIdentities)) {
+          identities = parsedIdentities.map((identity) => ({
+            provider: String(identity.provider || ""),
+            email: String(identity.email || ""),
+            emailVerified: identity.emailVerified === true || identity.emailVerified === 1,
+            username: String(identity.username || ""),
+            displayName: String(identity.displayName || ""),
+            avatarUrl: String(identity.avatarUrl || "")
+          })).filter((identity) => ["google", "github", "supabase-google"].includes(identity.provider));
+        }
+      } catch (_) {
+        identities = [];
+      }
 
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
@@ -1068,6 +1177,7 @@ export async function handleAuth(request, env) {
         online: true,
         lastSeenAt: now,
         user: publicUser,
+        identities,
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
@@ -1150,6 +1260,18 @@ export async function handleAuth(request, env) {
         INSERT INTO users (id, name, email, password_hash, password_salt, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
       `).bind(id, name, email, passwordHash, toHex(salt), new Date().toISOString()).run();
+
+      // Card issuance is independent from account creation and authentication.
+      // A temporary card/database failure must never invalidate the newly created account.
+      // The authenticated dashboard can safely retry issuance through the account_card action.
+      try {
+        await ensureAccountCard(env, { id, name, email });
+      } catch (cardError) {
+        console.error("Account card issuance deferred:", {
+          userId: id,
+          errorName: cardError && cardError.name ? String(cardError.name).slice(0, 80) : "UnknownError"
+        });
+      }
 
       const session = await createSession(env, { id, name, email });
       const response = json({ success: true, message: "Registrasi berhasil.", user: session.user }, 201);
