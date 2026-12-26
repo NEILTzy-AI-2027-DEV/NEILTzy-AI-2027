@@ -1896,3 +1896,11 @@ button[type="submit"]:hover,[class*="send"]:hover,[class*="submit"]:hover{
 .neiltzy-hero-sharp-bg img,.neiltzy-hero-sharp-bg canvas,.neiltzy-hero-sharp-bg .hero-bg,.neiltzy-hero-sharp-bg .banner-bg{
   filter:none!important;transform:none!important;image-rendering:auto!important
 }
+
+.neltzy-ai-accent{color:#fff!important}
+.nt-site-mark{filter:none!important}
+.neltzy-social-btn:hover{border-color:#fff!important}
+.neltzy-custom-logo-badge,.neltzy-platform-chip{background:#000!important;color:#fff!important;border-color:#fff!important}
+.nt-responsibility{background:#000!important;color:#fff!important;border-color:#fff!important;box-shadow:none!important}
+.nt-responsibility::before{content:none!important;display:none!important}
+.nt-responsibility-eyebrow,.nt-responsibility p,.nt-responsibility h2{color:#fff!important}
