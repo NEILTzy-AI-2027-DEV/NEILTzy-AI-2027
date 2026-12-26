@@ -1,6 +1,7 @@
 import { enforceRateLimit } from "../middleware/rate-limit.js";
 import { authenticateRequest, hashSessionToken, readSessionCookie, SESSION_COOKIE_NAME } from "../middleware/auth.js";
 import { createCaptchaChallenge, verifyCaptchaChallenge, consumeCaptchaPass } from "./captcha.js";
+import { ensureAccountCard } from "./account-card.js";
 
 const SESSION_DAYS = 7;
 const APP_ORIGIN = "https://neiltzy-ai-2027.hafiiedwahyu.workers.dev";
@@ -149,6 +150,7 @@ async function hashToken(token) {
 }
 
 async function createSession(env, user) {
+  await ensureAccountCard(env, user);
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await hashToken(token);
   const now = new Date();
@@ -760,6 +762,15 @@ export async function handleAuth(request, env) {
       return json({ success: false, error: "Database belum tersedia." }, 503);
     }
 
+    if (action === "account_card") {
+      const authentication = await authenticateRequest(request, env);
+      if (!authentication.authenticated) return authentication.response;
+      const card = await ensureAccountCard(env, authentication.user);
+      const response = json({ success: true, card });
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
+
     if (action === "supabase_exchange") {
       const identity = await verifySupabaseAccessToken(env, body.accessToken);
       if (!identity) {
@@ -865,6 +876,7 @@ export async function handleAuth(request, env) {
         return blockedAccountResponse();
       }
 
+      await ensureAccountCard(env, user);
       const sessionId = user.session_id || user.sessionId;
       const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
 
