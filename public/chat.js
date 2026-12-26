@@ -214,8 +214,8 @@
   };
 
   const openSidebar = () => {
-    if (sidebar) sidebar.classList.add("open");
-    if (backdrop) backdrop.classList.add("open");
+    if (sidebar) { sidebar.classList.toggle("open"); }
+    if (backdrop) { backdrop.classList.toggle("open", Boolean(sidebar && sidebar.classList.contains("open"))); }
   };
   const closeSidebar = () => {
     if (sidebar) sidebar.classList.remove("open");
