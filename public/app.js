@@ -1349,7 +1349,7 @@ function getGuestState() {
     status.classList.toggle("success",Boolean(success));
   }
   function submitLabel(){
-    return mode==="signup"?"Get Started Now":mode==="forgot"?"Kirim tautan reset":mode==="reset"?"Simpan password baru":"Sign In";
+    return mode==="signup"?"Register":mode==="forgot"?"Kirim tautan reset":mode==="reset"?"Simpan password baru":"Get Started";
   }
   function setBusy(busy){
     if(busy)submit.disabled=true;
