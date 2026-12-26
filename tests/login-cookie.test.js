@@ -108,3 +108,103 @@ test("email registration sets the HttpOnly cookie from the newly created session
   const expectedHash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
   assert.equal(insertedSession.tokenHash, expectedHash);
 });
+
+
+test("email registration persists an isolated user record that the same email can later authenticate against", async () => {
+  const users = new Map();
+  const sessions = new Map();
+  let captchaConsumed = false;
+
+  const env = {
+    ...rateLimiters(),
+    DB: {
+      prepare(sql) {
+        const query = sql.replace(/\s+/g, " ").trim();
+        return {
+          bind(...values) {
+            return {
+              async first() {
+                if (query.startsWith("SELECT id FROM users WHERE email")) {
+                  return users.get(values[0]) ? { id: users.get(values[0]).id } : null;
+                }
+                if (query.startsWith("SELECT id, name, email, password_hash, password_salt, account_status FROM users")) {
+                  return users.get(values[0]) || null;
+                }
+                throw new Error("Unexpected first() SQL: " + query);
+              },
+              async run() {
+                if (query.startsWith("UPDATE captcha_challenges SET consumed_at")) {
+                  captchaConsumed = true;
+                  return { meta: { changes: 1 } };
+                }
+                if (query.startsWith("INSERT INTO users")) {
+                  const [id, name, email, password_hash, password_salt, created_at] = values;
+                  assert.equal(users.has(email), false);
+                  users.set(email, {
+                    id, name, email, password_hash, password_salt, created_at,
+                    account_status: "active"
+                  });
+                  return { success: true };
+                }
+                if (query.startsWith("INSERT INTO sessions")) {
+                  const [id, user_id, token_hash, expires_at, created_at] = values;
+                  assert.ok(users.has([...users.keys()].find(email => users.get(email).id === user_id)));
+                  sessions.set(token_hash, { id, user_id, token_hash, expires_at, created_at });
+                  return { success: true };
+                }
+                throw new Error("Unexpected run() SQL: " + query);
+              }
+            };
+          }
+        };
+      }
+    }
+  };
+
+  const password = "ValidPassword123!";
+  const registerResponse = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "register",
+      name: "Persisted User",
+      email: "  Persisted@Example.com ",
+      password,
+      captchaPassToken: "a".repeat(64)
+    })
+  }), env);
+  const registered = await registerResponse.json();
+
+  assert.equal(registerResponse.status, 201);
+  assert.equal(registered.success, true);
+  assert.equal(captchaConsumed, true);
+  assert.equal(users.size, 1);
+  const stored = users.get("persisted@example.com");
+  assert.ok(stored);
+  assert.equal(stored.name, "Persisted User");
+  assert.notEqual(stored.password_hash, password);
+  assert.notEqual(stored.password_salt, password);
+  assert.equal(sessions.size, 1);
+  assert.equal([...sessions.values()][0].user_id, stored.id);
+  sessionCookie(registerResponse);
+
+  const loginResponse = await handleAuth(new Request("https://unit.test/api/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "login",
+      email: "PERSISTED@example.com",
+      password
+    })
+  }), env);
+  const loggedIn = await loginResponse.json();
+
+  assert.equal(loginResponse.status, 200);
+  assert.equal(loggedIn.success, true);
+  assert.equal(loggedIn.user.id, stored.id);
+  assert.equal(loggedIn.user.email, "persisted@example.com");
+  assert.equal(users.size, 1);
+  assert.equal(sessions.size, 2);
+  assert.ok([...sessions.values()].every(session => session.user_id === stored.id));
+  sessionCookie(loginResponse);
+});
