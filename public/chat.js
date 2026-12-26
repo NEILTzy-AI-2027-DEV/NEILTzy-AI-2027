@@ -20,70 +20,11 @@
   let isSending = false;
   let conversationLoadVersion = 0;
 
-  // 1. Highlight semua blok kode & tambahkan header bahasa + tombol copy
-  containerEl.querySelectorAll("pre code").forEach((codeEl) => {
-    if (codeEl.dataset.enhanced === "1") return;
-    codeEl.dataset.enhanced = "1";
-
-    const preEl = codeEl.parentElement;
-    if (!preEl || preEl.parentElement?.classList.contains("neiltzy-code-card")) return;
-
-    const langMatch = [...codeEl.classList]
-      .map((c) => c.replace(/^language-/, ""))
-      .find((c) => c && c !== "hljs");
-    const langLabel = (langMatch || "code").toUpperCase();
-
-    if (typeof hljs !== "undefined" && !codeEl.classList.contains("hljs")) {
-      try {
-        if (langMatch && hljs.getLanguage(langMatch)) {
-          hljs.highlightElement(codeEl);
-        } else {
-          hljs.highlightElement(codeEl);
-        }
-      } catch (_) {}
-    }
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "neiltzy-code-card";
-
-    const header = document.createElement("div");
-    header.className = "neiltzy-code-header";
-
-    const badge = document.createElement("span");
-    badge.className = "neiltzy-code-lang";
-    badge.textContent = langLabel;
-
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "neiltzy-code-copy";
-    copyBtn.textContent = "Salin Kode";
-    copyBtn.addEventListener("click", async () => {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(content);
-      copyBtn.textContent = "Tersalin!";
-      setTimeout(() => (copyBtn.textContent = "Salin jawaban"), 1500);
-    }
-  } catch (_) {}
-});
-
-    header.appendChild(badge);
-    header.appendChild(copyBtn);
-
-    preEl.parentNode.insertBefore(wrapper, preEl);
-    wrapper.appendChild(header);
-    wrapper.appendChild(preEl);
-  const highlightCode = (code, lang) => {
-    const cleanLang = (lang || "").trim().toLowerCase();
-    try {
-      if (typeof hljs !== "undefined") {
-        if (cleanLang && hljs.getLanguage(cleanLang)) {
-          return hljs.highlight(code, { language: cleanLang, ignoreIllegals: true }).value;
-        }
-        return hljs.highlightAuto(code).value;
-      }
-    } catch (_) {}
-    return escapeHtml(code);
+  const setStatus = (label) => {
+    if (!statusBadge) return;
+    statusBadge.replaceChildren();
+    const dot = document.createElement("i");
+    statusBadge.append(dot, document.createTextNode(" " + label));
   };
 
   const escapeHtml = (value) => String(value == null ? "" : value)
@@ -214,8 +155,8 @@
   };
 
   const openSidebar = () => {
-    if (sidebar) { sidebar.classList.toggle("open"); }
-    if (backdrop) { backdrop.classList.toggle("open", Boolean(sidebar && sidebar.classList.contains("open"))); }
+    if (sidebar) sidebar.classList.add("open");
+    if (backdrop) backdrop.classList.add("open");
   };
   const closeSidebar = () => {
     if (sidebar) sidebar.classList.remove("open");
@@ -225,52 +166,6 @@
     promptInput.style.height = "auto";
     promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + "px";
   };
-
-  if (typeof toggleSidebarBtn !== "undefined" && toggleSidebarBtn) toggleSidebarBtn.addEventListener("click", openSidebar);
-  if (typeof closeSidebarBtn !== "undefined" && closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
-  backdrop.addEventListener("click", closeSidebar);
-
-  document.querySelectorAll(".cw-mode").forEach((btn) => {
-  if (btn.dataset.chatModeBound === "1") return;
-  btn.dataset.chatModeBound = "1";
-  btn.addEventListener("click", (e) => {
-    e.preventDefault();
-    document.querySelectorAll(".cw-mode").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeMode = btn.dataset.mode || "general";
-    if (typeof promptInput !== "undefined" && promptInput) {
-      promptInput.focus();
-    }
-  });
-});
-  });
-
-  // 2. Tandai paragraf / blockquote dengan indikasi warna & badge transparan
-  containerEl.querySelectorAll("p, blockquote").forEach((el) => {
-    if (el.closest(".neiltzy-code-card") || el.dataset.tagged === "1") return;
-    el.dataset.tagged = "1";
-
-    const info = classifyImportance(el.textContent || "");
-    if (info.level !== "normal") {
-      el.classList.add("neiltzy-callouts", `neiltzy-callouts--${info.level}`);
-      const pill = document.createElement("span");
-      pill.className = "neiltzy-pill";
-      pill.textContent = info.label;
-      el.prepend(pill);
-    }
-  });
-}
-
-function renderAiMarkdown(markdownText, targetEl) {
-  if (!targetEl) return;
-  const raw = String(markdownText || "");
-  if (typeof marked !== "undefined" && typeof marked.parse === "function") {
-    targetEl.innerHTML = marked.parse(raw);
-  } else {
-    targetEl.innerHTML = `<pre>${escapeHtml(raw)}</pre>`;
-  }
-  enhanceRenderedChatContainer(targetEl);
-}
   const resetChatView = () => {
     if (isSending) return;
     activeConversationId = "";
@@ -394,86 +289,47 @@ function renderAiMarkdown(markdownText, targetEl) {
       appendMessage("assistant", error.message || "Gagal memuat percakapan.", "Status: error");
       if (error.status === 401) window.location.assign("/");
     } finally {
-      if (processingRow && processingRow.parentNode) {
-        processingRow.parentNode.removeChild(processingRow);
-      }
       setStatus("READY");
     }
   };
 
-  if (typeof promptInput !== "undefined" && promptInput && promptInput.dataset.enterKeyBound !== "1") {
-  promptInput.dataset.enterKeyBound = "1";
-  promptInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      if (chatForm && typeof chatForm.requestSubmit === "function") {
-        chatForm.requestSubmit();
-      } else if (chatForm) {
-        chatForm.dispatchEvent(new Event("submit", { cancelable: true }));
-      }
-    }
-  });
-}
-
-if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
-  chatForm.dataset.chatSubmitBound = "1";
-  chatForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const message = (promptInput && promptInput.value ? promptInput.value : "").trim();
-    if (!message) {
-      if (promptInput) promptInput.focus();
-      return;
-    }
-
-    if (sendBtn) sendBtn.disabled = true;
-    if (promptInput) {
-      promptInput.value = "";
-      promptInput.disabled = true;
-    }
-
+  const sendMessage = async (event) => {
+    event.preventDefault();
+    if (isSending) return;
+    const message = promptInput.value.trim();
+    if (!message) { promptInput.focus(); return; }
+    isSending = true;
+    sendBtn.disabled = true;
+    promptInput.disabled = true;
+    setStatus("THINKING");
     appendMessage("user", message);
-
-    const processingRow = typeof appendMessage === "function"
-      ? appendMessage("assistant", "Sedang memproses pesan...", "Status: memproses")
-      : null;
-
+    promptInput.value = "";
+    autoResize();
+    const thinkingRow = appendMessage("assistant", "Sedang memproses pesan...", "Status: memproses");
+    const provider = engineSelect && engineSelect.value ? engineSelect.value : "auto";
     try {
       const response = await fetch("/api/chat", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
-          message,
-          engine: provider,
-          mode: activeMode,
-          ...(typeof currentConversationId !== "undefined" && currentConversationId
-            ? { conversationId: currentConversationId }
-            : {})
+          message, engine: provider, mode: activeMode,
+          ...(activeConversationId ? { conversationId: activeConversationId } : {})
         })
       });
-
-      let data = {};
-      try {
-        data = await res.json();
-      } catch (_) {
-        data = {};
-      }
-
-      if (!res.ok) {
-        const errMsg = data.error || data.message || `Permintaan gagal (HTTP ${res.status}).`;
-        appendMessage("assistant", errMsg, "Status: error");
-        return;
-      }
-
-      const nextConvId = data.conversationId || data.conversation_id || (data.conversation && data.conversation.id) || "";
-      if (nextConvId && typeof currentConversationId !== "undefined") {
-        currentConversationId = nextConvId;
-      }
-      const reply = data.response || data.reply || data.message || data.text || data.error || "Tidak ada respons dari server.";
-      const usedEngine = data.provider || data.engine || provider;
-      appendMessage("assistant", reply, `Engine: ${usedEngine}`);
-    } catch (err) {
-      const netMsg = (err && err.message) ? err.message : "Gagal menghubungi layanan chat.";
-      appendMessage("assistant", netMsg, "Status: jaringan");
+      const data = await parseResponse(response);
+      if (thinkingRow.parentNode) thinkingRow.remove();
+      const nextId = data.conversationId || data.conversation_id ||
+        (data.conversation && data.conversation.id) || "";
+      if (nextId) activeConversationId = nextId;
+      const reply = data.response || data.reply || data.message || data.text ||
+        "Server tidak mengirimkan isi respons.";
+      const usedEngine = data.engineLabel || data.provider || data.engine || provider;
+      appendMessage("assistant", reply, "Engine: " + usedEngine);
+      await loadConversations();
+    } catch (error) {
+      if (thinkingRow.parentNode) thinkingRow.remove();
+      appendMessage("assistant", error.message || "Gagal menghubungi layanan chat.", "Status: error");
+      if (error.status === 401) window.location.assign("/");
     } finally {
       isSending = false;
       sendBtn.disabled = false;
@@ -515,7 +371,7 @@ if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
   });
   chatForm.addEventListener("submit", sendMessage);
 
-if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBound !== "1") {
+  if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBound !== "1") {
   logoutBtn.dataset.logoutBound = "1";
   logoutBtn.addEventListener("click", async () => {
     const confirmed = window.confirm("Yakin ingin keluar dari akun?");
@@ -556,5 +412,5 @@ if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBou
   });
 }
 
-loadConversations();
+  loadConversations();
 })();
