@@ -275,14 +275,14 @@ if (promptInput && chatForm) {
         true
       );
       setStatus("Siap", "ready");
-    }
     } finally {
       sending = false;
       if (sendBtn) sendBtn.disabled = false;
-      promptInput.focus();
+      if (promptInput) promptInput.focus();
     }
   });
 }
+
 /* === COMMUNITY-GUARD START === */
 (function initRedViolationGuard() {
   function normalizeInput(rawText) {

@@ -20,7 +20,6 @@
   let isSending = false;
   let conversationLoadVersion = 0;
 
-<<<<<<< HEAD
   // 1. Highlight semua blok kode & tambahkan header bahasa + tombol copy
   containerEl.querySelectorAll("pre code").forEach((codeEl) => {
     if (codeEl.dataset.enhanced === "1") return;
@@ -85,13 +84,6 @@
       }
     } catch (_) {}
     return escapeHtml(code);
-=======
-  const setStatus = (label) => {
-    if (!statusBadge) return;
-    statusBadge.replaceChildren();
-    const dot = document.createElement("i");
-    statusBadge.append(dot, document.createTextNode(" " + label));
->>>>>>> 7c207532892d04f21e6f4c18d3a9e1a5a0f777bf
   };
 
   const escapeHtml = (value) => String(value == null ? "" : value)
@@ -233,7 +225,6 @@
     promptInput.style.height = "auto";
     promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + "px";
   };
-<<<<<<< HEAD
 
   if (typeof toggleSidebarBtn !== "undefined" && toggleSidebarBtn) toggleSidebarBtn.addEventListener("click", openSidebar);
   if (typeof closeSidebarBtn !== "undefined" && closeSidebarBtn) closeSidebarBtn.addEventListener("click", closeSidebar);
@@ -280,8 +271,6 @@ function renderAiMarkdown(markdownText, targetEl) {
   }
   enhanceRenderedChatContainer(targetEl);
 }
-=======
->>>>>>> 7c207532892d04f21e6f4c18d3a9e1a5a0f777bf
   const resetChatView = () => {
     if (isSending) return;
     activeConversationId = "";
@@ -412,7 +401,6 @@ function renderAiMarkdown(markdownText, targetEl) {
     }
   };
 
-<<<<<<< HEAD
   if (typeof promptInput !== "undefined" && promptInput && promptInput.dataset.enterKeyBound !== "1") {
   promptInput.dataset.enterKeyBound = "1";
   promptInput.addEventListener("keydown", (e) => {
@@ -449,28 +437,11 @@ if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
       ? appendMessage("assistant", "Sedang memproses pesan...", "Status: memproses")
       : null;
 
-=======
-  const sendMessage = async (event) => {
-    event.preventDefault();
-    if (isSending) return;
-    const message = promptInput.value.trim();
-    if (!message) { promptInput.focus(); return; }
-    isSending = true;
-    sendBtn.disabled = true;
-    promptInput.disabled = true;
-    setStatus("THINKING");
-    appendMessage("user", message);
-    promptInput.value = "";
-    autoResize();
-    const thinkingRow = appendMessage("assistant", "Sedang memproses pesan...", "Status: memproses");
-    const provider = engineSelect && engineSelect.value ? engineSelect.value : "auto";
->>>>>>> 7c207532892d04f21e6f4c18d3a9e1a5a0f777bf
     try {
       const response = await fetch("/api/chat", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({
-<<<<<<< HEAD
           message,
           engine: provider,
           mode: activeMode,
@@ -503,26 +474,6 @@ if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
     } catch (err) {
       const netMsg = (err && err.message) ? err.message : "Gagal menghubungi layanan chat.";
       appendMessage("assistant", netMsg, "Status: jaringan");
-=======
-          message, engine: provider, mode: activeMode,
-          ...(activeConversationId ? { conversationId: activeConversationId } : {})
-        })
-      });
-      const data = await parseResponse(response);
-      if (thinkingRow.parentNode) thinkingRow.remove();
-      const nextId = data.conversationId || data.conversation_id ||
-        (data.conversation && data.conversation.id) || "";
-      if (nextId) activeConversationId = nextId;
-      const reply = data.response || data.reply || data.message || data.text ||
-        "Server tidak mengirimkan isi respons.";
-      const usedEngine = data.engineLabel || data.provider || data.engine || provider;
-      appendMessage("assistant", reply, "Engine: " + usedEngine);
-      await loadConversations();
-    } catch (error) {
-      if (thinkingRow.parentNode) thinkingRow.remove();
-      appendMessage("assistant", error.message || "Gagal menghubungi layanan chat.", "Status: error");
-      if (error.status === 401) window.location.assign("/");
->>>>>>> 7c207532892d04f21e6f4c18d3a9e1a5a0f777bf
     } finally {
       isSending = false;
       sendBtn.disabled = false;
@@ -564,7 +515,6 @@ if (chatForm && chatForm.dataset.chatSubmitBound !== "1") {
   });
   chatForm.addEventListener("submit", sendMessage);
 
-<<<<<<< HEAD
 if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBound !== "1") {
   logoutBtn.dataset.logoutBound = "1";
   logoutBtn.addEventListener("click", async () => {
@@ -608,37 +558,3 @@ if (typeof logoutBtn !== "undefined" && logoutBtn && logoutBtn.dataset.logoutBou
 
 loadConversations();
 })();
-=======
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      if (!window.confirm("Yakin ingin keluar dari akun?")) return;
-      logoutBtn.disabled = true;
-      const previousText = logoutBtn.textContent;
-      logoutBtn.textContent = "Keluar...";
-      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timeout = controller ? window.setTimeout(() => controller.abort(), 10000) : null;
-      try {
-        const response = await fetch("/api/auth/logout", {
-          method: "POST", credentials: "same-origin",
-          ...(controller ? { signal: controller.signal } : {})
-        });
-        const payload = await response.json().catch(() => null);
-        if (!response.ok || !payload || payload.success === false)
-          throw new Error((payload && payload.error) || "Server belum mengonfirmasi logout.");
-        try { localStorage.removeItem("neiltzy_token"); localStorage.removeItem("auth_token"); } catch (_) {}
-        window.location.assign("/");
-      } catch (error) {
-        window.alert(error.name === "AbortError"
-          ? "Logout melewati batas waktu. Sesi belum dipastikan dicabut; silakan coba lagi."
-          : "Logout gagal: " + (error.message || "server belum mengonfirmasi logout."));
-      } finally {
-        if (timeout) window.clearTimeout(timeout);
-        logoutBtn.disabled = false;
-        logoutBtn.textContent = previousText;
-      }
-    });
-  }
-
-  loadConversations();
-})();
->>>>>>> 7c207532892d04f21e6f4c18d3a9e1a5a0f777bf
