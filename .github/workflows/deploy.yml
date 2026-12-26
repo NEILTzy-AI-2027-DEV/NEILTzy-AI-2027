@@ -58,7 +58,8 @@ jobs:
           for file in \
             database/migrations/0005_neiltzy_captcha.sql \
             database/migrations/0006_google_user_identities.sql \
-            database/migrations/0007_guest_quota.sql
+            database/migrations/0007_guest_quota.sql \
+            database/migrations/0009_account_identity_cards.sql
           do
             if [ ! -s "$file" ]; then
               echo "::error::Missing or empty migration: $file"
