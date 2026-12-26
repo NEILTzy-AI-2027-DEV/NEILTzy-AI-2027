@@ -621,12 +621,12 @@ if (promptInput && chatForm) {
     if (/\bNEILTzy\s+AI\b/.test(raw) && !el.dataset.topbarAiSynced) {
       el.innerHTML = raw.replace(
         /\bNEILTzy\s+AI\b/g,
-        'NEILTzy <span class="neltzy-ai-accent" style="color:#34d399 !important;">AI</span>'
+        'NEILTzy <span class="neltzy-ai-accent" style="color:#ffffff !important;">AI</span>'
       );
       el.dataset.topbarAiSynced = "1";
     } else if (/^AI$/.test(raw.trim()) && el.parentElement && /NEILTzy/i.test(el.parentElement.textContent || "")) {
       el.classList.add("neltzy-ai-accent");
-      el.style.setProperty("color", "#34d399", "important");
+      el.style.setProperty("color", "#ffffff", "important");
     }
   });
 })();
