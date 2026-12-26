@@ -226,12 +226,15 @@ if (promptInput && chatForm) {
       const res = await fetch("/api/chat", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
         body: JSON.stringify({
           message: text,
+          engine: providerName,
           mode,
-          provider: providerName,
-          conversationId
+          ...(conversationId ? { conversationId } : {})
         })
       });
 
