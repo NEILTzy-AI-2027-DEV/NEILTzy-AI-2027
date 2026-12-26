@@ -167,15 +167,35 @@ async function createSession(env, user) {
   };
 }
 
-export async function findOrCreateOAuthUser(env, { email, name, provider, providerSubject }) {
+export async function findOrCreateOAuthUser(env, {
+  email, name, provider, providerSubject, providerUsername, providerDisplayName, providerAvatarUrl, emailVerified
+}) {
   const normalized = normalizeEmail(email);
   const identityProvider = String(provider || "");
   const subject = String(providerSubject || "");
+  const username = String(providerUsername || "").trim().slice(0, 100) || null;
+  const displayName = String(providerDisplayName || name || "").trim().slice(0, 80) || null;
+  let avatarUrl = null;
+  try {
+    const parsedAvatar = new URL(String(providerAvatarUrl || ""));
+    if (parsedAvatar.protocol === "https:" && parsedAvatar.href.length <= 2048) avatarUrl = parsedAvatar.href;
+  } catch (_) {}
+  const verifiedEmail = emailVerified === true;
+  const verifiedAt = verifiedEmail ? new Date().toISOString() : null;
   if (!normalized || normalized.length > 254 || !EMAIL_REGEX.test(normalized) || !["google", "github", "supabase-google"].includes(identityProvider) || !subject || subject.length > 255) throw new Error("Verified provider identity is incomplete.");
   const linked = await env.DB.prepare("SELECT u.id, u.name, u.email, u.account_status FROM user_identities i JOIN users u ON u.id = i.user_id WHERE i.provider = ? AND i.provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (linked) {
     if (linked.account_status !== "active") return { blocked: true, user: null };
-    await env.DB.prepare("UPDATE user_identities SET provider_email = ? WHERE provider = ? AND provider_subject = ?").bind(normalized, identityProvider, subject).run();
+    await env.DB.prepare(`
+      UPDATE user_identities
+      SET provider_email = ?,
+          provider_username = COALESCE(?, provider_username),
+          provider_display_name = COALESCE(?, provider_display_name),
+          provider_avatar_url = COALESCE(?, provider_avatar_url),
+          email_verified = CASE WHEN ? = 1 THEN 1 ELSE email_verified END,
+          email_verified_at = CASE WHEN ? = 1 THEN COALESCE(email_verified_at, ?) ELSE email_verified_at END
+      WHERE provider = ? AND provider_subject = ?
+    `).bind(normalized, username, displayName, avatarUrl, verifiedEmail ? 1 : 0, verifiedEmail ? 1 : 0, verifiedAt, identityProvider, subject).run();
     return { blocked: false, user: linked };
   }
   let user = await env.DB.prepare("SELECT id, name, email, account_status FROM users WHERE email = ? LIMIT 1").bind(normalized).first();
@@ -193,7 +213,15 @@ export async function findOrCreateOAuthUser(env, { email, name, provider, provid
       if (user.account_status !== "active") return { blocked: true, user: null };
     }
   }
-  await env.DB.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_subject, user_id, provider_email, created_at) VALUES (?, ?, ?, ?, ?)").bind(identityProvider, subject, user.id, normalized, new Date().toISOString()).run();
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO user_identities (
+      provider, provider_subject, user_id, provider_email, created_at,
+      provider_username, provider_display_name, provider_avatar_url, email_verified, email_verified_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(
+    identityProvider, subject, user.id, normalized, new Date().toISOString(),
+    username, displayName, avatarUrl, verifiedEmail ? 1 : 0, verifiedAt
+  ).run();
   const confirmed = await env.DB.prepare("SELECT user_id FROM user_identities WHERE provider = ? AND provider_subject = ? LIMIT 1").bind(identityProvider, subject).first();
   if (!confirmed || confirmed.user_id !== user.id) throw new Error("Provider identity is already linked to a different account.");
   return { blocked: false, user };
@@ -331,7 +359,8 @@ export async function verifyGoogleIdToken(env, idToken, expectedNonce) {
     return {
       id: claims.sub,
       email,
-      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80)
+      name: String(claims.name || claims.given_name || email.split("@")[0]).trim().slice(0, 80),
+      picture: String(claims.picture || "").slice(0, 2048) || null
     };
   } catch (error) {
     console.error("Google ID token verification failed:", error);
@@ -463,7 +492,14 @@ async function handleGoogleOAuth(request, env) {
       }
 
       failureStage = "database-user-lookup-or-creation";
-      const account = await findOrCreateOAuthUser(env, { ...identity, provider: "google", providerSubject: identity.id });
+      const account = await findOrCreateOAuthUser(env, {
+        ...identity,
+        provider: "google",
+        providerSubject: identity.id,
+        providerDisplayName: identity.name,
+        providerAvatarUrl: identity.picture,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -605,7 +641,16 @@ async function handleGithubOAuth(request, env) {
         .trim()
         .slice(0, 80);
       if (!Number.isSafeInteger(profile.id) || profile.id <= 0) return finishError("ID akun GitHub tidak valid.");
-      const account = await findOrCreateOAuthUser(env, { email, name: fallbackName, provider: "github", providerSubject: String(profile.id) });
+      const account = await findOrCreateOAuthUser(env, {
+        email,
+        name: fallbackName,
+        provider: "github",
+        providerSubject: String(profile.id),
+        providerUsername: profile.login,
+        providerDisplayName: fallbackName,
+        providerAvatarUrl: profile.avatar_url,
+        emailVerified: true
+      });
       if (account.blocked) {
         return finishError(
           "Akun ini sedang dibatasi. Hubungi tim NEILTzy AI untuk pemeriksaan."
@@ -872,7 +917,18 @@ export async function handleAuth(request, env) {
       const tokenHash = await hashToken(token);
       const now = new Date().toISOString();
       const user = await env.DB.prepare(`
-        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id
+        SELECT u.id, u.name, u.email, u.account_status, s.id AS session_id,
+          COALESCE((
+            SELECT json_group_array(json_object(
+              'provider', i.provider,
+              'email', i.provider_email,
+              'emailVerified', i.email_verified,
+              'username', i.provider_username,
+              'displayName', i.provider_display_name,
+              'avatarUrl', i.provider_avatar_url
+            ))
+            FROM user_identities i WHERE i.user_id = u.id
+          ), '[]') AS identities_json
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1
       `).bind(tokenHash, now).first();
@@ -886,6 +942,22 @@ export async function handleAuth(request, env) {
 
       const sessionId = user.session_id || user.sessionId;
       const publicUser = { id: user.id || user.user_id, name: user.name, email: user.email };
+      let identities = [];
+      try {
+        const parsedIdentities = JSON.parse(user.identities_json || "[]");
+        if (Array.isArray(parsedIdentities)) {
+          identities = parsedIdentities.map((identity) => ({
+            provider: String(identity.provider || ""),
+            email: String(identity.email || ""),
+            emailVerified: identity.emailVerified === true || identity.emailVerified === 1,
+            username: String(identity.username || ""),
+            displayName: String(identity.displayName || ""),
+            avatarUrl: String(identity.avatarUrl || "")
+          })).filter((identity) => ["google", "github", "supabase-google"].includes(identity.provider));
+        }
+      } catch (_) {
+        identities = [];
+      }
 
       await env.DB.prepare(`
         INSERT OR REPLACE INTO session_activity (session_id, last_seen_at)
@@ -900,6 +972,7 @@ export async function handleAuth(request, env) {
         online: true,
         lastSeenAt: now,
         user: publicUser,
+        identities,
         isDeveloper,
         role: isDeveloper ? "developer" : "user"
       });
