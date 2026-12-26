@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <meta name="referrer" content="no-referrer" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>NEILTzy AI 2027 — AI Workspace</title>
@@ -250,16 +251,20 @@
           <label class="nt-auth-field" id="ntNameField">Name
             <input id="ntAuthName" name="name" autocomplete="name" maxlength="80" placeholder="Nama lengkap" required />
           </label>
-          <label class="nt-auth-field">Email
+          <label class="nt-auth-field" id="ntEmailField">Email
             <input id="ntAuthEmail" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required />
           </label>
-          <label class="nt-auth-field" for="ntAuthPassword">Password
+          <label class="nt-auth-field" id="ntPasswordField" for="ntAuthPassword">Password
             <span class="nt-password-wrap">
               <input id="ntAuthPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Buat password NEILTzy AI" required />
               <button class="nt-password-toggle" id="ntPasswordToggle" type="button" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
                 <svg class="nt-eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </span>
+          </label>
+          <button type="button" id="ntForgotPassword" class="nt-auth-switch-link" hidden>Lupa password?</button>
+          <label class="nt-auth-field" id="ntConfirmPasswordField" for="ntAuthPasswordConfirm" hidden>Konfirmasi password baru
+            <input id="ntAuthPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Ulangi password baru" />
           </label>
           <ul id="ntPasswordRules" class="nt-auth-password-rules" aria-live="polite" hidden><li data-rule="length">8 karakter minimum</li><li data-rule="lower">1 huruf kecil</li><li data-rule="upper">1 huruf besar</li><li data-rule="number">1 angka</li><li data-rule="special">1 karakter spesial</li><li data-rule="space">Tidak boleh ada spasi</li></ul>
           <div id="ntCaptchaContainer" class="nt-auth-captcha nt-internal-captcha" hidden>
@@ -279,6 +284,7 @@
         </aside>
         <p id="ntEmailStatus" class="nt-auth-form-status" role="status" aria-live="polite"></p>
         <p class="nt-auth-switch" id="ntAuthSwitchText" hidden></p>
+        <button type="button" id="ntAuthModeBack" class="nt-auth-switch-link" hidden>Kembali ke Sign In</button>
       </div>
     </div>
   </section>
