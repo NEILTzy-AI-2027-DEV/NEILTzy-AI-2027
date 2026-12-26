@@ -9,6 +9,7 @@ export async function runAI({
   teacherConsultation = false,
   retainForLearning = false,
   learningConsent = false,
+  coreContext = {},
   mode = "chat"
 }) {
   if (typeof message !== "string" || !message.trim()) {
@@ -24,6 +25,7 @@ export async function runAI({
     teacherConsultation,
     retainForLearning,
     learningConsent,
+    coreContext,
     mode
   });
 }

@@ -28,10 +28,12 @@ export class UniversalIntelligenceCore {
       context?.session?.userId ??
       context?.verifiedUserId ??
       context?.userId;
+    // Unidentified requests receive a one-request namespace. Never reuse a
+    // Worker-isolate guest ID, which could mix knowledge across visitors.
     const trustedGuestId =
       context?.session?.guestId ??
       context?.guestSessionId ??
-      (this._ephemeralGuestId ||= `guest_${crypto.randomUUID()}`);
+      `guest_${crypto.randomUUID()}`;
     const ownerId = trustedAuthId
       ? String(trustedAuthId)
       : `guest:${String(trustedGuestId)}`;
