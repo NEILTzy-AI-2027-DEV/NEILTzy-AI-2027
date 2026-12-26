@@ -358,6 +358,48 @@ if (!document.body.dataset.sideOutsideBound) {
     }
   }
 
+
+  async function loadAccountCard() {
+    const status = $("idCardStatus"), message = $("idCardMessage"), visual = $("idCardVisual");
+    const printButton = $("idCardPrint");
+    if (!status || !message || !visual) return;
+    status.textContent = "Memverifikasi…";
+    message.textContent = "Mengambil catatan kartu dari server NEILTzy.";
+    visual.hidden = true;
+    if (printButton) printButton.disabled = true;
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "account_card" })
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success || !payload.card) {
+        throw new Error(payload?.error || "Kartu tidak dapat diverifikasi. Silakan masuk kembali.");
+      }
+      const card = payload.card;
+      $("idCardName").textContent = card.name || "Pengguna NEILTzy";
+      $("idCardEmail").textContent = card.email || "—";
+      $("idCardAccountId").textContent = card.accountId || "—";
+      $("idCardSerial").textContent = card.serial || "—";
+      $("idCardIssued").textContent = card.issuedAt ? new Date(card.issuedAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+      $("idCardState").textContent = card.status === "active" ? "ACTIVE" : "INACTIVE";
+      visual.hidden = false;
+      status.textContent = card.status === "active" ? "SERVER VERIFIED" : "NONAKTIF";
+      message.textContent = "Kartu ditemukan pada Account Vault dan cocok dengan akun yang sedang Sign In.";
+      if (printButton) printButton.disabled = card.status !== "active";
+    } catch (error) {
+      status.textContent = "BELUM TERVERIFIKASI";
+      message.textContent = error?.message || "Terjadi kendala saat memverifikasi kartu.";
+    }
+  }
+
+  $("idCardRefresh")?.addEventListener("click", loadAccountCard);
+  $("idCardPrint")?.addEventListener("click", () => {
+    if (!$("idCardVisual") || $("idCardVisual").hidden) return;
+    window.print();
+  });
+
   async function requestVerifiedSession() {
     let attempt = 0;
     const options = {
@@ -371,6 +413,72 @@ if (!document.body.dataset.sideOutsideBound) {
       attempt++ < 2 ? tryFetch() : Promise.reject(err)
     ));
     return tryFetch();
+  }
+
+  async function loadAccountProfile() {
+    const status = $("accountProvider");
+    const setText = (id, value) => {
+      const element = $(id);
+      if (element) element.textContent = value;
+    };
+    const setValue = (id, value) => {
+      const element = $(id);
+      if (element && "value" in element) element.value = value;
+    };
+
+    if (status) status.textContent = "Memuat identitas akun…";
+    try {
+      const response = await requestVerifiedSession();
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.success || payload.status !== "authenticated" || !payload.user) {
+        throw new Error(payload?.error || "Sesi akun tidak dapat diverifikasi.");
+      }
+
+      const user = payload.user;
+      const name = String(user.name || "").trim();
+      const email = String(user.email || "").trim();
+      const displayName = name || "Pengguna NEILTzy";
+
+      setText("accountName", displayName);
+      setText("accountEmail", email || "Email belum tersedia");
+      setText("accountProvider", "Sesi akun terverifikasi");
+      setText("welcomeName", displayName);
+      setText("miniName", displayName);
+      setText("miniEmail", email || "—");
+
+      setValue("fieldName", name);
+      setValue("fieldEmail", email);
+      const identities = Array.isArray(payload.identities) ? payload.identities : [];
+      const googleIdentity = identities.find((identity) => identity.provider === "google" || identity.provider === "supabase-google");
+      const githubIdentity = identities.find((identity) => identity.provider === "github");
+      setValue("fieldGoogle", googleIdentity
+        ? [googleIdentity.displayName || "Terhubung", googleIdentity.email || "", googleIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].filter(Boolean).join(" • ")
+        : "Belum terhubung");
+      setValue("fieldGithub", githubIdentity
+        ? (githubIdentity.username ? "@" + githubIdentity.username : "Terhubung")
+        : "Belum terhubung");
+      setValue("fieldGithubVerification", githubIdentity
+        ? [githubIdentity.email || "", githubIdentity.emailVerified ? "email terverifikasi" : "email belum terverifikasi"].filter(Boolean).join(" • ")
+        : "Belum terhubung");
+      if (status) {
+        const linkedProviders = [];
+        if (googleIdentity) linkedProviders.push("Google terhubung");
+        if (githubIdentity) linkedProviders.push("GitHub terhubung");
+        status.textContent = linkedProviders.length
+          ? "Sesi akun terverifikasi • " + linkedProviders.join(" • ")
+          : "Sesi akun terverifikasi";
+      }
+
+      const initials = (name || email || "U").trim().charAt(0).toUpperCase();
+      setText("accountAvatar", initials);
+      setText("miniAvatar", initials);
+      setText("profileButton", initials);
+    } catch (error) {
+      if (status) status.textContent = "Profil belum dapat dimuat";
+      setText("accountName", "Profil belum tersedia");
+      setText("accountEmail", "Data profil belum berhasil diambil dari server.");
+      console.warn("NEILTzy account profile could not be loaded:", error);
+    }
   }
 
 function openLogoutModal() {
@@ -471,6 +579,8 @@ async function handleDashboardLogout() {
 function initDashboard() {
     initVersionBadge();
     initTheme();
+    loadAccountProfile();
+    loadAccountCard();
     initFileContextUpload();
     initPromptAndResearch();
     const logoutButton = $("logout");
