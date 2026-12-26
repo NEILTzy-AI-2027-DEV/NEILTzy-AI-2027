@@ -121,7 +121,7 @@ test("authenticated session returns persisted Google and GitHub profile metadata
     AUTH_RATE_LIMITER: { async limit() { return { success: true }; } },
     DB: {
       prepare(sql) {
-        const normalized = sql.replace(/\\s+/g, " ").trim();
+        const normalized = sql.replace(/\s+/g, " ").trim();
         return {
           bind(...values) {
             return {
