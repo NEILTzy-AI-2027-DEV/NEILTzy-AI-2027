@@ -391,3 +391,22 @@ body.auth-locked::after{
   #neiltzyAuthModal .nt-auth-switch{margin-top:18px;padding-top:14px;font-size:14px;}
   #neiltzyAuthModal .nt-auth-switch button{min-height:42px;font-size:14px;}
 }
+
+/* === NEILTzy monochrome authentication surface === */
+:root{--nt-ink:#000;--nt-muted:#333;--nt-green:#000;--nt-blue:#000;--nt-line:#000;--nt-soft:#fff}
+body.auth-locked,html:has(body.auth-locked),html:has(body.auth-locked) body{background:#000!important;color:#fff!important}
+body.auth-locked::before{background:#000!important;opacity:1!important}
+body.auth-locked::after{content:none!important;display:none!important}
+#neiltzyAuthModal.nt-auth-backdrop{background:rgba(0,0,0,.88)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#neiltzyAuthModal .nt-auth-shell{background:#fff!important;color:#000!important;border:1px solid #fff!important;box-shadow:0 18px 48px rgba(0,0,0,.55)!important}
+#neiltzyAuthModal .nt-auth-brand,#neiltzyAuthModal .nt-auth-screen h1{color:#000!important;text-shadow:none!important}
+#neiltzyAuthModal .nt-auth-brand span{color:#000!important;text-shadow:none!important}
+#neiltzyAuthModal .nt-auth-brand-rule,#neiltzyAuthModal .nt-auth-screen h1::before{background:#000!important;box-shadow:none!important}
+#neiltzyAuthModal .nt-auth-subtitle,#neiltzyAuthModal .nt-auth-legal,#neiltzyAuthModal .nt-auth-note{color:#222!important}
+#neiltzyAuthModal .nt-auth-note{background:#fff!important;border:1px solid #000!important}
+#neiltzyAuthModal .nt-auth-action,#neiltzyAuthModal .nt-auth-action.nt-auth-email,#neiltzyAuthModal .nt-auth-action.nt-auth-submit{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important}
+#neiltzyAuthModal .nt-auth-action:hover:not(:disabled){background:#000!important;color:#fff!important;border-color:#000!important}
+#neiltzyAuthModal .nt-auth-field,#neiltzyAuthModal .nt-auth-switch,#neiltzyAuthModal .nt-auth-form-status{color:#000!important}
+#neiltzyAuthModal .nt-auth-field input{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important}
+#neiltzyAuthModal .nt-auth-back-top{background:#fff!important;color:#000!important;border:1px solid #000!important;box-shadow:none!important}
+#neiltzyAuthModal .nt-auth-switch button{color:#000!important}
