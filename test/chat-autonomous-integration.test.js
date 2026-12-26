@@ -3,7 +3,46 @@ import assert from "node:assert/strict";
 import { handleChat } from "../src/api/chat.js";
 
 function makeEnv() {
+  const guestRows = new Map();
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          if (sql.includes("INSERT OR IGNORE INTO guest_quotas")) {
+            const [hash] = args;
+            return {
+              async run() {
+                if (!guestRows.has(hash)) guestRows.set(hash, 0);
+                return { meta: { changes: 1 } };
+              }
+            };
+          }
+          if (sql.includes("UPDATE guest_quotas")) {
+            const [, , hash, limit] = args;
+            return {
+              async run() {
+                const used = guestRows.get(hash) ?? 0;
+                if (used >= limit) return { meta: { changes: 0 } };
+                guestRows.set(hash, used + 1);
+                return { meta: { changes: 1 } };
+              }
+            };
+          }
+          if (sql.includes("SELECT guest_hash, messages_used")) {
+            const [hash] = args;
+            return { async first() { return guestRows.has(hash) ? { guest_hash: hash, messages_used: guestRows.get(hash) } : null; } };
+          }
+          if (sql.includes("SELECT messages_used")) {
+            const [hash] = args;
+            return { async first() { return guestRows.has(hash) ? { messages_used: guestRows.get(hash) } : null; } };
+          }
+          throw new Error("Unexpected guest quota SQL in test: " + sql);
+        }
+      };
+    }
+  };
   return {
+    DB,
     CHAT_RATE_LIMITER: {
       async limit() { return { success: true }; }
     }
