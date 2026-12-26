@@ -646,43 +646,16 @@ if (promptInput && chatForm) {
     const anchor = document.querySelector("section.info-grid") || document.getElementById("messages") || document.querySelector("main");
     if (!anchor || !anchor.parentNode) return;
 
-    if (!document.getElementById("neltzySliderMotionStyle")) {
-      const st = document.createElement("style");
-      st.id = "neltzySliderMotionStyle";
-      st.textContent = `
-        @keyframes neltzyKenBurns {
-          0% { transform: scale(1) translate3d(0, 0, 0); }
-          50% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
-          100% { transform: scale(1) translate3d(0, 0, 0); }
-        }
-        @keyframes neltzyGlowPulse {
-          0%, 100% { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(52, 211, 153, 0.16); }
-          50% { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), 0 0 18px rgba(52, 211, 153, 0.24); }
-        }
-        #neltzyPromoSlider {
-          animation: neltzyGlowPulse 5s ease-in-out infinite;
-        }
-        #neltzyPromoSlider .neltzy-slide-img {
-          will-change: transform;
-          transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
-        }
-        #neltzyPromoSlider .neltzy-slide-img.is-active {
-          animation: neltzyKenBurns 9s ease-in-out infinite;
-        }
-      `;
-      document.head.appendChild(st);
-    }
-
     const section = document.createElement("section");
     section.id = "neltzyPromoSlider";
     section.setAttribute("aria-label", "Promo Slider Fitur AI");
-    section.style.cssText = "margin:16px 0;padding:12px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);box-shadow:0 10px 28px rgba(0,0,0,0.28);";
+    section.style.cssText = "margin:16px 0;padding:16px;border-radius:12px;background:#000;border:1px solid #fff;box-shadow:none;";
 
     const grid = document.createElement("div");
-    grid.style.cssText = "display:grid;grid-template-columns:1.15fr 0.85fr;gap:12px;align-items:stretch;";
+    grid.style.cssText = "display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;";
 
     const stage = document.createElement("div");
-    stage.style.cssText = "position:relative;overflow:hidden;border-radius:12px;aspect-ratio:16/9;background:#090d16;";
+    stage.style.cssText = "position:relative;overflow:hidden;border-radius:10px;aspect-ratio:16/9;background:#000;border:1px solid #fff;";
 
     const track = document.createElement("div");
     track.style.cssText = "display:flex;height:100%;transition:transform 0.35s ease;touch-action:pan-y;";
@@ -695,7 +668,7 @@ if (promptInput && chatForm) {
       img.alt = item.alt;
       img.loading = "lazy";
       img.className = "neltzy-slide-img";
-      img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+      img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;background:#000;";
       slide.appendChild(img);
       track.appendChild(slide);
     });
@@ -716,26 +689,16 @@ if (promptInput && chatForm) {
     stage.appendChild(prevBtn);
     stage.appendChild(nextBtn);
 
-    const animBox = document.createElement("div");
-    animBox.style.cssText = "position:relative;overflow:hidden;border-radius:12px;background:#090d16;border:1px solid rgba(52,211,153,0.28);min-height:120px;";
-    const animMedia = document.createElement("img");
-    animMedia.src = "/images/eaf9d218-6c69-478f-874b-688e8f3bca85.gif";
-    animMedia.alt = "Animasi NeilTzy AI";
-    animMedia.loading = "lazy";
-    animMedia.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
-    animBox.appendChild(animMedia);
-
     grid.appendChild(stage);
-    grid.appendChild(animBox);
 
     const footerBar = document.createElement("div");
     footerBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap;";
     const captionWrap = document.createElement("div");
     captionWrap.style.cssText = "min-width:0;flex:1;";
     const titleEl = document.createElement("div");
-    titleEl.style.cssText = "font-weight:700;font-size:14px;color:#f8fafc;";
+    titleEl.style.cssText = "font-weight:700;font-size:14px;color:#fff;";
     const descEl = document.createElement("div");
-    descEl.style.cssText = "font-size:12px;color:#cbd5e1;margin-top:2px;";
+    descEl.style.cssText = "font-size:12px;color:#fff;margin-top:4px;";
     captionWrap.appendChild(titleEl);
     captionWrap.appendChild(descEl);
 
@@ -768,7 +731,7 @@ if (promptInput && chatForm) {
       dots.forEach((d, i) => {
         const active = i === index;
         d.style.width = active ? "20px" : "8px";
-        d.style.background = active ? "#34d399" : "rgba(148,163,184,0.45)";
+        d.style.background = active ? "#fff" : "rgba(255,255,255,0.35)";
       });
     }
 
@@ -865,10 +828,9 @@ function syncGuestQuotaAndShowLogin(payload, draftText) {
     if (typeof window.__NEILTZY_SHOW_AUTH_CHOOSER__ === "function") {
       window.__NEILTZY_SHOW_AUTH_CHOOSER__();
     } else {
-      const loginTrigger =
-        document.querySelector("[data-open-login]") ||
-        document.querySelector("#neiltzyOpenAuth, #loginBtn, .login-btn");
+      const loginTrigger = document.getElementById("neiltzyOpenAuth");
       if (loginTrigger) loginTrigger.click();
+      else console.warn("NEILTzy authentication chooser is unavailable on this page.");
     }
   } catch (error) {
     console.warn("Unable to reopen the NEILTzy authentication chooser:", error);
@@ -943,23 +905,16 @@ function getGuestState() {
 
       backdrop.querySelector("#guestModalLoginBtn").addEventListener("click", () => {
         backdrop.classList.remove("is-open");
-        const loginTrigger =
-          document.querySelector("[data-open-login]") ||
-          document.querySelector("#loginBtn, .login-btn, a[href*='login']");
+        if (typeof window.__NEILTZY_SHOW_AUTH_CHOOSER__ === "function") {
+          window.__NEILTZY_SHOW_AUTH_CHOOSER__();
+          return;
+        }
+        const loginTrigger = document.getElementById("neiltzyOpenAuth");
         if (loginTrigger) {
           loginTrigger.click();
           return;
         }
-        const authModal = document.getElementById("neiltzyAuthModal");
-        if (authModal) {
-          authModal.classList.remove("hidden");
-          authModal.classList.add("is-open", "active");
-          authModal.style.display = "flex";
-          const chooser = document.getElementById("ntAuthChooser");
-          if (chooser) chooser.classList.remove("hidden");
-          return;
-        }
-        window.location.assign("/");
+        console.warn("NEILTzy authentication chooser is unavailable on this page.");
       });
     }
 
