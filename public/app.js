@@ -246,7 +246,7 @@ if (promptInput && chatForm) {
 
       if (!res.ok) {
         const isGuestQuotaExceeded = res.status === 429 || (data && (data.code === "GUEST_QUOTA_EXCEEDED" || (data.guestQuota && Number(data.guestQuota.remaining) === 0)));
-        if (isGuestQuotaExceeded) { syncGuestQuotaAndShowLogin(data, typeof text === "string" ? text : ""); }
+        if (isGuestQuotaExceeded) { typeof syncGuestQuotaAndShowLogin === "function" && syncGuestQuotaAndShowLogin(data, typeof text === "string" ? text : ""); }
         addMsg(
           "ai",
           data.error || data.message || `Error HTTP ${res.status}`,
